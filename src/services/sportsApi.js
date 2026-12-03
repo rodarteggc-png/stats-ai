@@ -899,9 +899,9 @@ async function fetchRealMlbSchedule(dateRange) {
         const awayPitcherId = awayTeam.probablePitcher?.id;
 
         const baseHomeElo = Math.round(1350 + homePct * 300);
-        const homeElo = getDynamicElo(homeTeam.team?.name, baseHomeElo);
+        const homeElo = getDynamicElo(homeTeam.team?.name, baseHomeElo, 'mlb');
         const baseAwayElo = Math.round(1350 + awayPct * 300);
-        const awayElo = getDynamicElo(awayTeam.team?.name, baseAwayElo);
+        const awayElo = getDynamicElo(awayTeam.team?.name, baseAwayElo, 'mlb');
 
         // Fetch estadísticas REALES de bateo, pitcheo y abridores anunciados
         const [hStats, aStats, hPitcherStats, aPitcherStats] = await Promise.all([
@@ -1499,7 +1499,7 @@ async function fetchRealSoccerSchedule(dateRange) {
           streak: streakFromForm(home.form),
           record: hStats.record,
           xG: isNaN(homeXG) ? hStats.xG : homeXG,
-          elo: getDynamicElo(home.team?.displayName, hStats.elo),
+          elo: getDynamicElo(home.team?.displayName, hStats.elo, 'futbol'),
           daysRest: soccerDaysRest,
           cornersAvg: (3.5 + (parseFloat(homeXG) || 1) * 1.8).toFixed(1),
           cardsAvg: (2.8 - (parseFloat(homeXG) || 1) * 0.3).toFixed(1),
@@ -1511,7 +1511,7 @@ async function fetchRealSoccerSchedule(dateRange) {
           streak: streakFromForm(away.form),
           record: aStats.record,
           xG: isNaN(awayXG) ? aStats.xG : awayXG,
-          elo: getDynamicElo(away.team?.displayName, aStats.elo),
+          elo: getDynamicElo(away.team?.displayName, aStats.elo, 'futbol'),
           daysRest: soccerDaysRest,
           cornersAvg: (3.0 + (parseFloat(awayXG) || 1) * 1.5).toFixed(1),
           cardsAvg: (3.0 - (parseFloat(awayXG) || 1) * 0.2).toFixed(1),
@@ -2551,7 +2551,7 @@ export async function fetchNcaafWeekSchedule(options = {}) {
         qb: effectiveHomeQb,
         ypp: hStats.ypp,
         turnoverDiff: hStats.to,
-        elo: getDynamicElo(homeBaseName, effectiveHomeElo),
+        elo: getDynamicElo(homeBaseName, effectiveHomeElo, 'ncaaf'),
         epaNet: effectiveHomeEpa,
         teamStats: hStats
       },
@@ -2566,7 +2566,7 @@ export async function fetchNcaafWeekSchedule(options = {}) {
         qb: effectiveAwayQb,
         ypp: aStats.ypp,
         turnoverDiff: aStats.to,
-        elo: getDynamicElo(awayBaseName, effectiveAwayElo),
+        elo: getDynamicElo(awayBaseName, effectiveAwayElo, 'ncaaf'),
         epaNet: effectiveAwayEpa,
         teamStats: aStats
       },
@@ -2902,8 +2902,8 @@ export async function fetchMatchData(query, sport) {
 
     const realHomeXg = homeStats ? (homeStats.homeOffenseXg || homeStats.xG) : "1.65";
     const realAwayXg = awayStats ? (awayStats.awayOffenseXg || awayStats.xG) : "1.15";
-    const realHomeElo = getDynamicElo(homeName, homeStats ? homeStats.elo : 1540);
-    const realAwayElo = getDynamicElo(awayName, awayStats ? awayStats.elo : 1480);
+    const realHomeElo = getDynamicElo(homeName, homeStats ? homeStats.elo : 1540, 'futbol');
+    const realAwayElo = getDynamicElo(awayName, awayStats ? awayStats.elo : 1480, 'futbol');
 
     return {
       sport: 'futbol',

@@ -174,7 +174,7 @@ export async function loadFutureModelData(options = {}) {
     const plays = stat('totalOffensivePlays');
     const turnover = stat('turnOverDifferential');
     if (!(yards > 0) || !(plays > 0) || turnover === null) throw new Error('Estadisticas de equipo incompletas.');
-    return { ...team, ypp: yards / plays, netYardsPerPlay: yards / plays, turnoverDiff: turnover, turnoverDifferential: turnover, elo: getDynamicElo(team.name) };
+    return { ...team, ypp: yards / plays, netYardsPerPlay: yards / plays, turnoverDiff: turnover, turnoverDifferential: turnover, elo: getDynamicElo(team.name, 1500, sport) };
   }
   async function loadAmericanSport(sport) {
     const config = sports[sport];
@@ -251,7 +251,7 @@ export async function loadFutureModelData(options = {}) {
             const ops = Number(batting.stats?.[0]?.splits?.[0]?.stat?.ops);
             const whip = Number(pitching.stats?.[0]?.splits?.[0]?.stat?.whip);
             if (!(ops > 0) || !(whip > 0)) throw new Error('Sin OPS o WHIP oficiales.');
-            return { ...team, ops, pitcher: { name: team.pitcherName, whip }, elo: getDynamicElo(team.name) };
+            return { ...team, ops, pitcher: { name: team.pitcherName, whip }, elo: getDynamicElo(team.name, 1500, 'mlb') };
           };
           [match.home, match.away] = await Promise.all([teamStats(game.home), teamStats(game.away)]);
         }
@@ -309,7 +309,7 @@ export async function loadFutureModelData(options = {}) {
           // para ese tipo de competición. Ligas regulares siguen en 5.
           const minPlayed = minPlayedForLeague(fixture.league?.type);
           if (!(average > 0) || !(stats?.fixtures?.played?.total >= minPlayed)) throw new Error('Muestra de goles insuficiente para modelar.');
-          return { name: team.name, xG: average, elo: getDynamicElo(team.name) };
+          return { name: team.name, xG: average, elo: getDynamicElo(team.name, 1500, 'futbol') };
         };
         const [home, away] = await Promise.all([teamStats(fixture.teams.home), teamStats(fixture.teams.away)]);
         const bet = name => book.bets?.find(bet => bet.name === name)?.values || [];
@@ -393,7 +393,7 @@ export async function loadFutureModelData(options = {}) {
       const goals = value(['goals', 'totalgoals', 'goalsscored']);
       const games = value(['gamesplayed', 'appearances', 'matchesplayed', 'games']);
       if (!(goals > 0) || !(games >= 5)) throw new Error('Sin promedio de goles ESPN suficiente para modelar.');
-      return { name: team.displayName, xG: goals / games, elo: getDynamicElo(team.displayName) };
+      return { name: team.displayName, xG: goals / games, elo: getDynamicElo(team.displayName, 1500, 'futbol') };
     };
     for (const fixture of picked) {
       try {

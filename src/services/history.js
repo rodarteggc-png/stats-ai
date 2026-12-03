@@ -28,16 +28,62 @@ seedInitialMemory();
 let nodeEloMemoryCache = null;
 let nodeLessonsMemoryCache = null;
 
+// --- ELO DINÁMICO CON ESPACIO POR DEPORTE (fix colisión cross-sport 2026-12-03) ---
+// El store era plano (una sola llave por nombre de equipo) y getDynamicElo
+// devolvía la PRIMERA llave que casara con isTeamMatch, sin importar el
+// deporte: 'San Francisco 49ers' (NFL) heredaba el Elo 1384 de
+// 'san francisco giants' (MLB) por la palabra 'francisco', y
+// 'New York Giants' (NFL) por el alias suelto 'giants'. Desde este fix las
+// llaves llevan espacio: `deporte:nombre` (ej. `nfl:san francisco 49ers`).
+// Las llaves planas viejas quedan huérfanas: ningún lookup con deporte las
+// lee, y se podan cuando el store se vuelve a guardar.
+const ELO_SPORT_ALIASES = {
+  futbol: 'futbol', 'fútbol': 'futbol', soccer: 'futbol',
+  nfl: 'nfl', 'futbol americano': 'nfl', 'fútbol americano': 'nfl', americano: 'nfl',
+  ncaaf: 'ncaaf', colegial: 'ncaaf', ncaa: 'ncaaf',
+  nba: 'nba', baloncesto: 'nba', basketball: 'nba', basquetbol: 'nba',
+  mlb: 'mlb', beisbol: 'mlb', 'béisbol': 'mlb', baseball: 'mlb',
+};
+
+export function normalizeEloSport(sport) {
+  if (!sport) return null;
+  const key = String(sport).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+  return ELO_SPORT_ALIASES[key] || null;
+}
+
+function eloStoreKey(sport, teamName) {
+  const ns = normalizeEloSport(sport);
+  const norm = normalizeTeamName(teamName);
+  return ns ? `${ns}:${norm}` : norm;
+}
+
+// Poda llaves planas legacy (sin espacio `deporte:`): huérfanas desde el
+// namespacing, ningún lookup con deporte las vuelve a leer.
+function pruneLegacyEloKeys(store) {
+  if (!store || typeof store !== 'object') return;
+  for (const key of Object.keys(store)) {
+    if (!key.includes(':')) delete store[key];
+  }
+}
+
 export function hydrateDynamicEloFromCloud(cloudElo = {}) {
   if (!cloudElo || typeof cloudElo !== 'object') return;
+  // Del cloud solo sobreviven llaves namespaced: las planas legacy no
+  // tienen deporte asignable y se descartan (ya son ilegibles).
+  const namespaced = {};
+  for (const [key, elo] of Object.entries(cloudElo)) {
+    if (typeof key === 'string' && key.includes(':')) namespaced[key] = elo;
+  }
   if (!nodeEloMemoryCache) {
     nodeEloMemoryCache = (defaultEloData && typeof defaultEloData === 'object') ? { ...defaultEloData } : {};
   }
-  Object.assign(nodeEloMemoryCache, cloudElo);
+  pruneLegacyEloKeys(nodeEloMemoryCache);
+  Object.assign(nodeEloMemoryCache, namespaced);
   if (typeof window !== 'undefined' && window.localStorage) {
     try {
       const existing = JSON.parse(localStorage.getItem(DYNAMIC_ELO_KEY) || '{}');
-      const merged = { ...existing, ...cloudElo };
+      pruneLegacyEloKeys(existing);
+      const merged = { ...existing, ...namespaced };
       localStorage.setItem(DYNAMIC_ELO_KEY, JSON.stringify(merged));
     } catch (e) {}
   }
@@ -69,13 +115,25 @@ export function getDynamicEloStore() {
   return nodeEloMemoryCache;
 }
 
-export function getDynamicElo(teamName, defaultElo = 1500) {
+export function getDynamicElo(teamName, defaultElo = 1500, sport = null) {
   if (!teamName) return defaultElo;
   const store = getDynamicEloStore();
   const normalized = normalizeTeamName(teamName);
+  const ns = normalizeEloSport(sport);
   for (const [key, elo] of Object.entries(store)) {
-    if (isTeamMatch(teamName, key) || key === normalized) {
-      return elo;
+    if (ns) {
+      // Solo llaves de este deporte; las planas legacy nunca casan aquí.
+      if (!key.startsWith(ns + ':')) continue;
+      const keyName = key.slice(ns.length + 1);
+      if (isTeamMatch(teamName, keyName) || keyName === normalized) {
+        return elo;
+      }
+    } else {
+      // Sin deporte: solo llaves planas legacy (las namespaced requieren su espacio).
+      if (key.includes(':')) continue;
+      if (isTeamMatch(teamName, key) || key === normalized) {
+        return elo;
+      }
     }
   }
   return defaultElo;
@@ -85,11 +143,9 @@ export function updateDynamicElo(sport, homeTeam, awayTeam, homeScore, awayScore
   if (!homeTeam || !awayTeam || isNaN(homeScore) || isNaN(awayScore)) return;
 
   const store = getDynamicEloStore();
-  const hNorm = normalizeTeamName(homeTeam);
-  const aNorm = normalizeTeamName(awayTeam);
 
-  const hElo = getDynamicElo(homeTeam, 1500);
-  const aElo = getDynamicElo(awayTeam, 1500);
+  const hElo = getDynamicElo(homeTeam, 1500, sport);
+  const aElo = getDynamicElo(awayTeam, 1500, sport);
 
   // 1. Ventaja de Localía (Home Field Advantage) en puntos Elo
   let hfa = 0;
@@ -131,11 +187,15 @@ export function updateDynamicElo(sport, homeTeam, awayTeam, homeScore, awayScore
   const newHomeElo = Math.round(hElo + kFactor * (actualHome - expectedHome));
   const newAwayElo = Math.round(aElo + kFactor * (actualAway - expectedAway));
 
-  store[hNorm] = newHomeElo;
-  store[aNorm] = newAwayElo;
+  // Llaves con espacio por deporte; las planas legacy se podan al guardar.
+  const hKey = eloStoreKey(sport, homeTeam);
+  const aKey = eloStoreKey(sport, awayTeam);
+  pruneLegacyEloKeys(store);
+  store[hKey] = newHomeElo;
+  store[aKey] = newAwayElo;
   if (nodeEloMemoryCache) {
-    nodeEloMemoryCache[hNorm] = newHomeElo;
-    nodeEloMemoryCache[aNorm] = newAwayElo;
+    nodeEloMemoryCache[hKey] = newHomeElo;
+    nodeEloMemoryCache[aKey] = newAwayElo;
   }
 
   if (typeof window !== 'undefined' && window.localStorage) {
@@ -229,39 +289,44 @@ function extractOddsFromEspn(oddsObj) {
 
 // Catálogo exhaustivo de alias y variaciones de nombres de equipos para cruces 100% infalibles
 export const TEAM_ALIASES = [
-  // NFL
-  ['dallas', 'cowboys', 'dal'],
-  ['kansas city', 'chiefs', 'kc'],
-  ['san francisco', '49ers', 'niners', 'sf'],
-  ['philadelphia', 'eagles', 'phi'],
-  ['green bay', 'packers', 'gb'],
-  ['baltimore', 'ravens', 'bal'],
-  ['buffalo', 'bills', 'buf'],
-  ['detroit', 'lions', 'det'],
-  ['houston', 'texans', 'hou'],
-  ['miami', 'dolphins', 'mia'],
+  // NFL (sin alias de ciudad: la ciudad sola es ambigua entre deportes —
+  // 'dallas' casaba Cowboys con FC Dallas, 'san francisco' 49ers con
+  // Giants de MLB, 'houston' Texans con Astros — y sin apodos sueltos
+  // compartidos con otro deporte: 'giants' con SF Giants, 'cardinals' con
+  // St. Louis Cardinals). Quedan apodo + abreviatura, que es lo que usan
+  // los feeds para variantes de nombre.
+  ['cowboys', 'dal'],
+  ['chiefs', 'kc'],
+  ['49ers', 'niners', 'sf'],
+  ['eagles', 'phi'],
+  ['packers', 'gb'],
+  ['ravens', 'bal'],
+  ['bills', 'buf'],
+  ['lions', 'det'],
+  ['texans', 'hou'],
+  ['dolphins', 'mia'],
   ['new york jets', 'jets', 'nyj'],
-  ['new york giants', 'giants', 'nyg'],
-  ['new england', 'patriots', 'ne', 'pats'],
-  ['seattle', 'seahawks', 'sea'],
-  ['cincinnati', 'bengals', 'cin'],
-  ['cleveland', 'browns', 'cle'],
-  ['pittsburgh', 'steelers', 'pit'],
+  ['new york giants', 'nyg'],
+  ['patriots', 'ne', 'pats'],
+  ['seahawks', 'sea'],
+  ['bengals', 'cin'],
+  ['browns', 'cle'],
+  ['steelers', 'pit'],
   ['los angeles rams', 'la rams', 'rams', 'lar'],
   ['los angeles chargers', 'la chargers', 'chargers', 'lac'],
-  ['denver', 'broncos', 'den'],
-  ['las vegas', 'raiders', 'lv'],
-  ['arizona', 'cardinals', 'ari'],
-  ['tampa bay', 'buccaneers', 'bucs', 'tb'],
-  ['new orleans', 'saints', 'no'],
-  ['atlanta', 'falcons', 'atl'],
-  ['carolina', 'panthers', 'car'],
-  ['chicago', 'bears', 'chi'],
-  ['minnesota', 'vikings', 'min'],
-  ['indianapolis', 'colts', 'ind'],
-  ['jacksonville', 'jaguars', 'jax'],
-  ['tennessee', 'titans', 'ten'],
-  ['washington', 'commanders', 'was'],
+  ['broncos', 'den'],
+  ['raiders', 'lv'],
+  ['arizona cardinals', 'ari'],
+  ['buccaneers', 'bucs', 'tb'],
+  ['saints', 'no'],
+  ['falcons', 'atl'],
+  ['panthers', 'car'],
+  ['bears', 'chi'],
+  ['vikings', 'min'],
+  ['colts', 'ind'],
+  ['jaguars', 'jax'],
+  ['titans', 'ten'],
+  ['commanders', 'was'],
   // Fútbol Liga MX & Internacional
   ['monterrey', 'cf monterrey', 'rayados'],
   ['tigres', 'uanl', 'tigres uanl'],
@@ -317,7 +382,7 @@ export const TEAM_ALIASES = [
   ['atlanta braves', 'braves'],
   ['philadelphia phillies', 'phillies'],
   ['san diego padres', 'padres'],
-  ['san francisco giants', 'sf giants', 'giants']
+  ['san francisco giants', 'sf giants']
 ];
 
 export function normalizeTeamName(str) {
@@ -356,12 +421,23 @@ export function isTeamMatch(t1, t2) {
   }
 
   // 2. Cruce por palabras clave distintivas (excluyendo palabras genéricas de clubes/ciudades compartidas)
+  // Ciudades: la misma ciudad en otro deporte NO distingue equipos
+  // ('francisco' casaba 49ers con Giants de MLB; 'chicago' casaba Cubs con
+  // White Sox del mismo béisbol). Apodos compartidos entre deportes
+  // ('giants' MLB/NFL, 'cardinals' MLB/NFL, 'tigers' MLB/NCAAF) tampoco.
   const generics = [
     'cf', 'fc', 'club', 'de', 'el', 'la', 'los', 'las', 'the', 'cd', 'sc', 'ac', 'as',
     'real', 'city', 'united', 'athletic', 'atletico', 'sporting', 'deportivo',
     'san', 'new', 'york', 'angeles', 'bay', 'st', 'saint', 'santa',
     'town', 'rovers', 'wanderers', 'albion', 'county', 'union', 'dynamo',
-    'nacional', 'internacional', 'universidad', 'femenil', 'femenino', 'women', 'wfc'
+    'nacional', 'internacional', 'universidad', 'femenil', 'femenino', 'women', 'wfc',
+    'francisco', 'boston', 'chicago', 'dallas', 'houston', 'atlanta',
+    'philadelphia', 'detroit', 'denver', 'seattle', 'miami', 'cleveland',
+    'colorado', 'kansas', 'pittsburgh', 'cincinnati', 'baltimore',
+    'minnesota', 'arizona', 'washington', 'orleans', 'vegas', 'portland',
+    'orlando', 'nashville', 'charlotte', 'indianapolis', 'tampa', 'louis',
+    'milwaukee', 'toronto', 'utah', 'salt', 'guadalajara', 'manchester',
+    'giants', 'cardinals', 'tigers'
   ];
   const w1 = n1.split(/\s+/).filter(w => w.length >= 4 && !generics.includes(w));
   const w2 = n2.split(/\s+/).filter(w => w.length >= 4 && !generics.includes(w));
@@ -719,7 +795,18 @@ export async function getLearnedAdjustmentsForMatch(matchData = {}) {
     return 0.25;                        // 25% (35-45 días)
   };
 
-  const relevantLessons = lessons.filter(l => isTeamMatch(homeTeam, l.team) || isTeamMatch(awayTeam, l.team));
+  // El filtro de lecciones también era cross-sport: una lección de un equipo
+  // podía aplicar al partido de otro deporte que compartiera palabra (la
+  // misma colisión que el Elo). Las lecciones llevan `sport`, así que se
+  // exige mismo deporte cuando ambos lados lo conocen; si alguno no lo
+  // trae, se mantiene el comportamiento anterior (solo nombre).
+  const matchSport = normalizeEloSport(matchData.sport);
+  const relevantLessons = lessons.filter(l => {
+    if (!isTeamMatch(homeTeam, l.team) && !isTeamMatch(awayTeam, l.team)) return false;
+    const lessonSport = normalizeEloSport(l.sport);
+    if (matchSport && lessonSport) return lessonSport === matchSport;
+    return true;
+  });
 
   if (relevantLessons.length > 0) {
     // 1. Generar contexto textual del partido actual
@@ -929,8 +1016,8 @@ export async function syncTelegramLedgerToHistory() {
             id: tp.id,
             sport: sportKey,
             league: tp.league || tp.sport || 'Oficial',
-            home: { name: homeName, elo: getDynamicElo(homeName, 1500) },
-            away: { name: awayName, elo: getDynamicElo(awayName, 1500) },
+            home: { name: homeName, elo: getDynamicElo(homeName, 1500, sportKey) },
+            away: { name: awayName, elo: getDynamicElo(awayName, 1500, sportKey) },
             market: { homeOdds: tp.odds, current: tp.odds }
           },
           probs: {

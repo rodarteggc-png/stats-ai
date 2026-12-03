@@ -336,8 +336,8 @@ async function backtestMlb(dateList) {
           const hOps = Math.min(0.810, Math.max(0.670, 0.720 + (hPct - 0.5) * 0.4)).toFixed(3);
           const aOps = Math.min(0.810, Math.max(0.670, 0.720 + (aPct - 0.5) * 0.4)).toFixed(3);
 
-          const hElo = getDynamicElo(homeTeam, Math.round(1350 + hPct * 300));
-          const aElo = getDynamicElo(awayTeam, Math.round(1350 + aPct * 300));
+          const hElo = getDynamicElo(homeTeam, Math.round(1350 + hPct * 300), 'mlb');
+          const aElo = getDynamicElo(awayTeam, Math.round(1350 + aPct * 300), 'mlb');
 
           const hWhip = hPct >= aPct ? 1.18 : 1.35;
           const aWhip = aPct >= hPct ? 1.18 : 1.35;

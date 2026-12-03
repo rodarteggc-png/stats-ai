@@ -259,12 +259,13 @@ test('fetchNflWeekSchedule: Elo de standings aunque el store dinámico esté con
   const clean = await fetchNflWeekSchedule(15);
   assert.deepEqual(readElos(clean.games), expected, 'Elo de standings en vivo');
 
-  // Contaminar el store dinámico con la clave MLB que colisiona: antes
-  // del fix, SF 49ers y NY Giants leían el Elo del béisbol (1384 ambos).
-  updateDynamicElo('mlb', 'San Francisco Giants', 'Los Angeles Dodgers', 5, 3);
-  // La colisión existe en la búsqueda compartida (esto es el bug):
-  assert.notEqual(getDynamicElo('San Francisco 49ers', 1671), 1671, 'el lookup difuso colisiona con la clave MLB');
-  assert.notEqual(getDynamicElo('New York Giants', 1591), 1591, 'el lookup difuso colisiona con la clave MLB');
+  // Contaminar el store dinámico con la clave MLB que antes colisionaba:
+  // SF 49ers y NY Giants leían el Elo del béisbol (1384 ambos). Con el
+  // espacio por deporte (2026-12-03) el lookup NFL ya no ve la llave MLB.
+  const poisoned = updateDynamicElo('mlb', 'San Francisco Giants', 'Los Angeles Dodgers', 5, 3);
+  assert.equal(getDynamicElo('San Francisco Giants', 1500, 'mlb'), poisoned.homeElo, 'mismo deporte sí resuelve');
+  assert.equal(getDynamicElo('San Francisco 49ers', 1671, 'nfl'), 1671, 'NFL no hereda el Elo MLB');
+  assert.equal(getDynamicElo('New York Giants', 1591, 'nfl'), 1591, 'NY Giants no hereda el Elo MLB');
 
   // ...pero la vista semanal ya no pasa por ese store:
   const afterPoison = await fetchNflWeekSchedule(15);
