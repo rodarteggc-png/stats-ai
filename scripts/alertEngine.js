@@ -112,6 +112,13 @@ export function isTier1League(leagueName = '', sport = '') {
   if (l.includes('premier league')) return true;
   if (l.includes('laliga') || l.includes('la liga') || l.includes('primera división de españa')) return true;
   if (l.includes('serie a') && !l.includes('serie a ecuador') && !l.includes('serie a brasil')) return true;
+  // Copas nacionales (2026-12-03): se evalúan con las mismas reglas que
+  // cualquier liga tier-1 (EV, consenso, candados, outlier). Sus equipos
+  // llegan con estadísticas reales de sus ligas domésticas; el equipo sin
+  // estadísticas se salta en el loader con motivo, nunca se evalúa con
+  // números fabricados.
+  if (l.includes('coppa italia')) return true;
+  if (l.includes('knvb')) return true;
   if (l.includes('bundesliga')) return true;
   if (l.includes('champions league') || l.includes('uefa champions')) return true;
   if (l.includes('europa league')) return true;
@@ -4529,6 +4536,11 @@ export async function runAlertEngine(options = {}) {
   if (isVerbose) {
     console.log(`⚽ Fútbol: ${soccerMatches.length} | ⚾ MLB: ${mlbMatches.length} | 🏈 NFL: ${nflMatches.length} | 🎓 NCAAF: ${ncaafMatches.length} | 🏀 NBA: ${nbaMatches.length}`);
   }
+  // Partidos de copa saltados por falta de estadísticas reales (fail-closed
+  // en el loader): se registran con su motivo, no desaparecen en silencio.
+  (soccerRaw.skippedNoStats || []).forEach(s => {
+    console.log(`⚽ Copa saltada sin estadísticas: ${s.game} (${s.league}) — ${s.reason}`);
+  });
 
   // 1. Enriquecimiento Meteorológico en tiempo real (Open-Meteo) para NFL y NCAAF
   await Promise.allSettled(

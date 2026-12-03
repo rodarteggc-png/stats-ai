@@ -618,6 +618,7 @@ export async function fetchClosingOddsForPick(pick) {
     else if (l.includes('premier')) sportApiSport = 'soccer_epl';
     else if (l.includes('laliga') || l.includes('la liga')) sportApiSport = 'soccer_spain_la_liga';
     else if (l.includes('serie a')) sportApiSport = 'soccer_italy_serie_a';
+    else if (l.includes('coppa italia')) sportApiSport = 'soccer_italy_coppa_italia';
     else if (l.includes('bundesliga')) sportApiSport = 'soccer_germany_bundesliga';
     else if (l.includes('ligue 1')) sportApiSport = 'soccer_france_ligue_one';
     else if (l.includes('liga mx')) sportApiSport = 'soccer_mexico_ligamx';
@@ -1219,10 +1220,10 @@ export async function fetchLiveSoccerStandings(leagueCode) {
 }
 
 // ================= MONITOREO DINÁMICO DE FATIGA Y DESCANSO EN FÚTBOL =================
-function getSoccerDaysRest(leagueCode, gameDateStr) {
+export function getSoccerDaysRest(leagueCode, gameDateStr) {
   if (!gameDateStr) return 5;
   const lCode = (leagueCode || '').toLowerCase();
-  const isCup = lCode.includes('champions') || lCode.includes('europa') || lCode.includes('libertadores') || lCode.includes('sudamericana') || lCode.includes('nations') || lCode.includes('caf') || lCode.includes('worldq');
+  const isCup = lCode.includes('champions') || lCode.includes('europa') || lCode.includes('libertadores') || lCode.includes('sudamericana') || lCode.includes('nations') || lCode.includes('caf') || lCode.includes('worldq') || lCode.includes('coppa') || lCode.includes('cup');
   const dayOfWeek = new Date(gameDateStr).getUTCDay();
   
   if (isCup) {
@@ -1258,51 +1259,80 @@ export function streakFromForm(form) {
 /**
  * Obtiene partidos reales de Fútbol (Liga MX, Premier League, LaLiga, Serie A, Champions League, Nations League, Femenil, etc.)
  */
+/**
+ * Cobertura de fútbol del motor (ESPN). Cada liga se descarga por su slug
+ * de ESPN; las copas nacionales NO tienen tabla de posiciones (eliminatoria),
+ * así que sus estadísticas vienen de las ligas domésticas (`statsLeagues`,
+ * fusionadas por id de equipo). Slugs verificados en vivo contra ESPN
+ * 2026-12-03: Coppa Italia = `ita.coppa_italia` (Juventus–Sassuolo con
+ * cuotas DraftKings); KNVB Beker = `ned.cup` (Ajax–Den Bosch; `ned.knvb_beker`
+ * NO existe en ESPN — devuelve 400). Stats: Serie A `ita.1` (20 equipos),
+ * Serie B `ita.2` (20), Eredivisie `ned.1` (18), Eerste Divisie `ned.2` (20).
+ */
+export const SOCCER_COVERAGE_LEAGUES = [
+  { code: 'uefa.champions', name: 'Champions League' },
+  { code: 'uefa.europa', name: 'Europa League' },
+  { code: 'uefa.europa.conf', name: 'Conference League' },
+  { code: 'esp.1', name: 'LaLiga' },
+  { code: 'eng.1', name: 'Premier League' },
+  { code: 'ita.1', name: 'Serie A' },
+  { code: 'ger.1', name: 'Bundesliga (Alemania)' },
+  { code: 'fra.1', name: 'Ligue 1 (Francia)' },
+  { code: 'mex.1', name: 'Liga MX' },
+  { code: 'conmebol.libertadores', name: 'Copa Libertadores' },
+  { code: 'conmebol.sudamericana', name: 'Copa Sudamericana' },
+  { code: 'usa.1', name: 'MLS (EE.UU.)' },
+  { code: 'ksa.1', name: 'Saudi Pro League (Arabia)' },
+  { code: 'por.1', name: 'Primeira Liga (Portugal)' },
+  { code: 'ned.1', name: 'Eredivisie (Países Bajos)' },
+  { code: 'sco.1', name: 'Scottish Premiership (Escocia)' },
+  { code: 'arg.1', name: 'Liga Profesional Argentina' },
+  { code: 'bra.1', name: 'Brasileirão' },
+  // Copas nacionales (2026-12-03): sin standings propios en ESPN.
+  { code: 'ita.coppa_italia', name: 'Coppa Italia', statsLeagues: ['ita.1', 'ita.2'] },
+  { code: 'ned.cup', name: 'Dutch KNVB Beker', statsLeagues: ['ned.1', 'ned.2'] },
+  // Selecciones / Torneos Internacionales
+  { code: 'uefa.nations', name: 'UEFA Nations League' },
+  { code: 'concacaf.nations.league', name: 'Concacaf Nations League' },
+  { code: 'caf.nations', name: 'Copa Africana de Naciones' },
+  { code: 'caf.nations_qual', name: 'Clasificación Copa Africana' },
+  { code: 'fifa.worldq.conmebol', name: 'Eliminatorias CONMEBOL' },
+  { code: 'fifa.worldq.uefa', name: 'Eliminatorias UEFA' },
+  { code: 'fifa.worldq.concacaf', name: 'Eliminatorias Concacaf' },
+  { code: 'fifa.worldq.caf', name: 'Eliminatorias CAF África' },
+  // Ligas Femeniles (Alta disparidad de nivel -> Oportunidades Sharp en Hándicaps y Totales)
+  { code: 'mex.w.1', name: 'Liga MX Femenil' },
+  { code: 'usa.nwsl', name: 'NWSL (EE.UU. Femenil)' },
+  { code: 'esp.w.1', name: 'Liga F (España Femenil)' },
+  { code: 'eng.w.1', name: 'Super League Femenil (Inglaterra)' },
+  { code: 'uefa.wchampions', name: "UEFA Women's Champions League" }
+];
+
+/**
+ * Estadísticas reales de una liga: para ligas (tabla propia en ESPN) se usa
+ * su standings; para copas (`statsLeagues`) se fusionan las tablas de las
+ * ligas domésticas por id de equipo. Un equipo que no aparece en ninguna
+ * tabla NO tiene estadísticas reales (nunca se inventan: el loader lo salta
+ * con motivo, ver fetchRealSoccerSchedule).
+ */
+export async function resolveSoccerLeagueStats(league) {
+  if (!league?.statsLeagues?.length) return fetchLiveSoccerStandings(league.code);
+  const maps = await Promise.all(league.statsLeagues.map(c => fetchLiveSoccerStandings(c)));
+  return Object.assign({}, ...maps);
+}
+
 async function fetchRealSoccerSchedule(dateRange) {
   // E4 (2026-11-16): hora de descarga del scoreboard; el gate 'odds_stale'
   // exige cuotas ESPN del escaneo actual (≤15 min).
   const oddsFetchedAt = new Date().toISOString();
   const { espnDatesList } = getDateRanges(dateRange);
-  const leagues = [
-    { code: 'uefa.champions', name: 'Champions League' },
-    { code: 'uefa.europa', name: 'Europa League' },
-    { code: 'uefa.europa.conf', name: 'Conference League' },
-    { code: 'esp.1', name: 'LaLiga' },
-    { code: 'eng.1', name: 'Premier League' },
-    { code: 'ita.1', name: 'Serie A' },
-    { code: 'ger.1', name: 'Bundesliga (Alemania)' },
-    { code: 'fra.1', name: 'Ligue 1 (Francia)' },
-    { code: 'mex.1', name: 'Liga MX' },
-    { code: 'conmebol.libertadores', name: 'Copa Libertadores' },
-    { code: 'conmebol.sudamericana', name: 'Copa Sudamericana' },
-    { code: 'usa.1', name: 'MLS (EE.UU.)' },
-    { code: 'ksa.1', name: 'Saudi Pro League (Arabia)' },
-    { code: 'por.1', name: 'Primeira Liga (Portugal)' },
-    { code: 'ned.1', name: 'Eredivisie (Países Bajos)' },
-    { code: 'sco.1', name: 'Scottish Premiership (Escocia)' },
-    { code: 'arg.1', name: 'Liga Profesional Argentina' },
-    { code: 'bra.1', name: 'Brasileirão' },
-    // Selecciones / Torneos Internacionales
-    { code: 'uefa.nations', name: 'UEFA Nations League' },
-    { code: 'concacaf.nations.league', name: 'Concacaf Nations League' },
-    { code: 'caf.nations', name: 'Copa Africana de Naciones' },
-    { code: 'caf.nations_qual', name: 'Clasificación Copa Africana' },
-    { code: 'fifa.worldq.conmebol', name: 'Eliminatorias CONMEBOL' },
-    { code: 'fifa.worldq.uefa', name: 'Eliminatorias UEFA' },
-    { code: 'fifa.worldq.concacaf', name: 'Eliminatorias Concacaf' },
-    { code: 'fifa.worldq.caf', name: 'Eliminatorias CAF África' },
-    // Ligas Femeniles (Alta disparidad de nivel -> Oportunidades Sharp en Hándicaps y Totales)
-    { code: 'mex.w.1', name: 'Liga MX Femenil' },
-    { code: 'usa.nwsl', name: 'NWSL (EE.UU. Femenil)' },
-    { code: 'esp.w.1', name: 'Liga F (España Femenil)' },
-    { code: 'eng.w.1', name: 'Super League Femenil (Inglaterra)' },
-    { code: 'uefa.wchampions', name: "UEFA Women's Champions League" }
-  ];
+  const leagues = SOCCER_COVERAGE_LEAGUES;
 
   const results = await Promise.allSettled(
     leagues.map(async (l) => {
-      // Pedir standings de la liga y scoreboards para cada fecha del rango
-      const standingsPromise = fetchLiveSoccerStandings(l.code);
+      // Pedir standings de la liga (o de sus ligas domésticas si es copa)
+      // y scoreboards para cada fecha del rango
+      const standingsPromise = resolveSoccerLeagueStats(l);
       const scoreboardsPromises = espnDatesList.map(dStr =>
         fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${l.code}/scoreboard?dates=${dStr}`)
           .then(res => (res.ok ? res.json() : { events: [] }))
@@ -1325,15 +1355,20 @@ async function fetchRealSoccerSchedule(dateRange) {
         });
       });
 
-      return allEvents.map(ev => ({ ev, leagueName: l.name, leagueCode: l.code, standings }));
+      return allEvents.map(ev => ({ ev, leagueName: l.name, leagueCode: l.code, standings, league: l }));
     })
   );
 
   const games = [];
+  // Partidos de copa saltados por falta de estadísticas reales (fail-closed):
+  // un equipo de copa que no aparece en ninguna liga doméstica cubierta no
+  // tiene xG/Elo reales y NO se evalúa con los defaults fabricados. Cada
+  // salto lleva su motivo; el runner lo registra y la re-evaluación lo lista.
+  const skippedNoStats = [];
   results.forEach(r => {
     if (r.status !== 'fulfilled' || !Array.isArray(r.value)) return;
     
-    r.value.forEach(({ ev, leagueName, leagueCode, standings }) => {
+    r.value.forEach(({ ev, leagueName, leagueCode, standings, league }) => {
       const comp = ev.competitions?.[0];
       if (!comp) return;
 
@@ -1343,6 +1378,28 @@ async function fetchRealSoccerSchedule(dateRange) {
 
       const homeId = home.team?.id;
       const awayId = away.team?.id;
+      const homeName = home.team?.displayName || 'Local';
+      const awayName = away.team?.displayName || 'Visitante';
+
+      // Copas: estadísticas solo de ligas domésticas reales. Si un equipo
+      // no está en ninguna, el partido se salta con motivo (nunca con los
+      // defaults). Ligas normales: su tabla cubre a sus equipos por
+      // construcción y se mantiene el fallback preexistente.
+      const isCupStats = Boolean(league?.statsLeagues?.length);
+      if (isCupStats) {
+        const missing = [];
+        if (!standings[homeId]) missing.push(homeName);
+        if (!standings[awayId]) missing.push(awayName);
+        if (missing.length > 0) {
+          skippedNoStats.push({
+            game: `${homeName} vs ${awayName}`,
+            league: leagueName,
+            gameDate: ev.date,
+            reason: `sin estadísticas reales: ${missing.join(' y ')} no ${missing.length > 1 ? 'están' : 'está'} en standings de ${(league.statsLeagues || []).join(' / ')}`
+          });
+          return;
+        }
+      }
 
       const hStats = standings[homeId] || { xG: "1.50", elo: 1500, homeOffenseXg: 1.6, homeDefenseXg: 1.1 };
       const aStats = standings[awayId] || { xG: "1.20", elo: 1450, awayOffenseXg: 1.1, awayDefenseXg: 1.4 };
@@ -1590,7 +1647,12 @@ async function fetchRealSoccerSchedule(dateRange) {
       'Primeira Liga (Portugal)': 'soccer_portugal_primeira_liga',
       'Copa Libertadores': 'soccer_conmebol_copa_libertadores',
       'UEFA Nations League': 'soccer_uefa_nations_league',
-      'Copa Africana de Naciones': 'soccer_africa_cup_of_nations'
+      'Copa Africana de Naciones': 'soccer_africa_cup_of_nations',
+      // Coppa Italia: clave verificada en la lista oficial de The Odds API
+      // (2026-12-03). KNVB Beker NO tiene clave en The Odds API (no existe
+      // en su lista): sin enriquecimiento ni CLV por esa vía; las cuotas
+      // ESPN/DraftKings son la fuente primaria y el CLV queda en null.
+      'Coppa Italia': 'soccer_italy_coppa_italia'
     };
 
     // Identificar qué ligas tienen partidos en esta búsqueda
@@ -1683,7 +1745,12 @@ async function fetchRealSoccerSchedule(dateRange) {
     }
   }
 
-  return games.map(g => ({ ...g, oddsFetchedAt }));
+  const out = games.map(g => ({ ...g, oddsFetchedAt }));
+  // Partidos de copa saltados por falta de estadísticas reales (ver arriba):
+  // van adjuntos al arreglo para que el runner y la re-evaluación los listen
+  // con su motivo en vez de desaparecer en silencio.
+  out.skippedNoStats = skippedNoStats;
+  return out;
 }
 
 const nflTeamRatings = {
