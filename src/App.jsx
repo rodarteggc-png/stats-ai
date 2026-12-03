@@ -246,6 +246,8 @@ export default function App() {
   const [nflWeekNumber, setNflWeekNumber] = useState(null); // null = semana actual
   const [nflWeekData, setNflWeekData] = useState(null); // { weekNumber, seasonYear, games[] }
   const [nflWeekLoading, setNflWeekLoading] = useState(false);
+  const [nflWeekLoadedAt, setNflWeekLoadedAt] = useState(null); // hora de la última carga exitosa (prueba visible de recarga)
+  const [nflWeekError, setNflWeekError] = useState(""); // error de carga (antes fallaba en silencio)
 
   useEffect(() => {
     const handleUsage = (e) => {
@@ -349,12 +351,18 @@ export default function App() {
     }
   }
 
-  async function loadNflWeek(week = null) {
+  async function loadNflWeek(week = null, options = {}) {
+    // force=true (botón "Cargar Semana") recarga sin usar cachés: antes la
+    // recarga devolvía datos cacheados en milisegundos y React ni pintaba
+    // el estado de carga, así que el botón parecía muerto.
+    const force = options.force === true;
     setNflWeekLoading(true);
+    setNflWeekError("");
     try {
-      const data = await fetchNflWeekSchedule(week);
+      const data = await fetchNflWeekSchedule(week, { force });
       setNflWeekData(data);
       setNflWeekNumber(data.weekNumber);
+      setNflWeekLoadedAt(new Date());
 
       // Auto-evaluar y guardar en Historial y Memoria los mejores picks semanales con Unanimidad 3/3
       if (data && Array.isArray(data.games) && data.games.length > 0) {
@@ -402,6 +410,7 @@ export default function App() {
       }
     } catch (err) {
       console.error("Error al cargar semana NFL:", err);
+      setNflWeekError(err?.message || "No se pudo cargar la semana NFL");
     } finally {
       setNflWeekLoading(false);
     }
@@ -3293,7 +3302,7 @@ export default function App() {
                   ))}
                 </select>
                 <button 
-                  onClick={() => loadNflWeek(nflWeekNumber)}
+                  onClick={() => loadNflWeek(nflWeekNumber, { force: true })}
                   disabled={nflWeekLoading}
                   style={{ padding: "10px 25px", background: "#ef4444", border: "none", borderRadius: 8, color: "#fff", fontWeight: 800, cursor: nflWeekLoading ? "not-allowed" : "pointer" }}>
                   {nflWeekLoading ? "Cargando..." : "Cargar Semana"}
@@ -3303,19 +3312,41 @@ export default function App() {
               {nflWeekData && (
                 <div style={{ fontSize: 12, color: "#f87171", marginTop: 5 }}>
                   ✓ Temporada {nflWeekData.seasonYear} — Semana {nflWeekData.weekNumber} — {nflWeekData.games.length} juegos cargados
+                  {nflWeekLoadedAt && (
+                    <span style={{ color: "#a8a29e" }}> · Actualizada {nflWeekLoadedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span>
+                  )}
                 </div>
               )}
             </div>
 
-            {nflWeekLoading && (
-              <div style={{ padding: 40, textAlign: "center", background: "#0f172a", borderRadius: 12, border: "1px solid #1e293b" }}>
-                <div style={{ fontSize: 24, marginBottom: 15, animation: "spin 1s linear infinite", display: "inline-block" }}>🏈</div>
-                <div style={{ color: "#f87171", fontWeight: 600, fontSize: 14 }}>Descargando calendario NFL de ESPN...</div>
+            {nflWeekError && !nflWeekLoading && (
+              <div style={{ padding: 20, textAlign: "center", background: "#450a0a", borderRadius: 12, border: "1px solid #7f1d1d" }}>
+                <div style={{ color: "#fca5a5", fontWeight: 700, fontSize: 14, marginBottom: 8 }}>⚠️ No se pudo cargar la semana NFL: {nflWeekError}</div>
+                <button
+                  onClick={() => loadNflWeek(nflWeekNumber, { force: true })}
+                  style={{ padding: "8px 20px", background: "#ef4444", border: "none", borderRadius: 8, color: "#fff", fontWeight: 800, cursor: "pointer" }}>
+                  Reintentar
+                </button>
               </div>
             )}
 
-            {nflWeekData && !nflWeekLoading && (
-              <div style={{ display: "flex", flexDirection: "column", gap: 0 }}>
+            {nflWeekLoading && !nflWeekData && (
+              <div style={{ padding: 40, textAlign: "center", background: "#0f172a", borderRadius: 12, border: "1px solid #1e293b" }}>
+                <div style={{ fontSize: 24, marginBottom: 15, animation: "spin 1s linear infinite", display: "inline-block" }}>🏈</div>
+                <div style={{ color: "#f87171", fontWeight: 600, fontSize: 14 }}>Descargando calendario NFL de ESPN...</div>
+                <div style={{ color: "#94a3b8", fontSize: 12, marginTop: 6 }}>La primera carga puede tardar ~20 segundos (calendario + estadísticas + clima de los 16 juegos).</div>
+              </div>
+            )}
+
+            {nflWeekLoading && nflWeekData && (
+              <div style={{ padding: 12, textAlign: "center", background: "#0f172a", borderRadius: 12, border: "1px solid #1e293b" }}>
+                <span style={{ fontSize: 16, animation: "spin 1s linear infinite", display: "inline-block" }}>🏈</span>
+                <span style={{ color: "#f87171", fontWeight: 600, fontSize: 13, marginLeft: 8 }}>Actualizando semana {nflWeekNumber}… (la tabla se mantiene visible mientras se recarga)</span>
+              </div>
+            )}
+
+            {nflWeekData && (
+              <div style={{ display: "flex", flexDirection: "column", gap: 0, opacity: nflWeekLoading ? 0.55 : 1, transition: "opacity 0.3s" }}>
                 {/* Header de la tabla */}
                 <div className="nfl-grid-header" style={{ gap: 0, background: "#1e293b", borderRadius: "12px 12px 0 0", padding: "12px 16px", fontWeight: 800, fontSize: 11, color: "#94a3b8", textTransform: "uppercase", letterSpacing: 0.5 }}>
                   <div>Partido</div>
@@ -3373,7 +3404,7 @@ export default function App() {
                             {game.away.name} @ {game.home.name}
                           </div>
                           <div style={{ fontSize: 10, color: "#475569", marginTop: 2 }}>
-                            QB: {game.home.qb}{game.home.keyPlayer?.statsSource === 'espn' && game.home.keyPlayer?.passYardsAvg != null ? ` (${game.home.keyPlayer.passYardsAvg} yd/j, ${game.home.keyPlayer.passTd ?? 0} TD, ${game.home.keyPlayer.passInt ?? 0} INT)` : ''} vs {game.away.qb}{game.away.keyPlayer?.statsSource === 'espn' && game.away.keyPlayer?.passYardsAvg != null ? ` (${game.away.keyPlayer.passYardsAvg} yd/j, ${game.away.keyPlayer.passTd ?? 0} TD, ${game.away.keyPlayer.passInt ?? 0} INT)` : ''}
+                            QB: {game.home.qb || 'por confirmar'}{game.home.keyPlayer?.statsSource === 'espn' && game.home.keyPlayer?.passYardsAvg != null ? ` (${game.home.keyPlayer.passYardsAvg} yd/j, ${game.home.keyPlayer.passTd ?? 0} TD, ${game.home.keyPlayer.passInt ?? 0} INT)` : ''} vs {game.away.qb || 'por confirmar'}{game.away.keyPlayer?.statsSource === 'espn' && game.away.keyPlayer?.passYardsAvg != null ? ` (${game.away.keyPlayer.passYardsAvg} yd/j, ${game.away.keyPlayer.passTd ?? 0} TD, ${game.away.keyPlayer.passInt ?? 0} INT)` : ''}
                           </div>
                         </div>
                       </div>
@@ -3404,8 +3435,8 @@ export default function App() {
                       <div style={{ textAlign: "center" }}>
                         <span className="mobile-label">Línea Vegas</span>
                         <div>
-                          <div style={{ fontSize: 14, fontWeight: 800, color: "#e2e8f0" }}>
-                            {game.vegas.details}
+                          <div style={{ fontSize: 14, fontWeight: 800, color: game.hasRealSpread ? "#e2e8f0" : "#64748b" }}>
+                            {game.hasRealSpread ? game.vegas.details : 'sin línea'}
                           </div>
                           <div style={{ fontSize: 10, color: "#64748b" }}>
                             Modelo: {analysis.predictedSpread}
@@ -3417,8 +3448,8 @@ export default function App() {
                       <div style={{ textAlign: "center" }}>
                         <span className="mobile-label">O/U Total</span>
                         <div>
-                          <div style={{ fontSize: 14, fontWeight: 800, color: "#e2e8f0" }}>
-                            {game.vegas.overUnder}
+                          <div style={{ fontSize: 14, fontWeight: 800, color: game.hasRealTotal ? "#e2e8f0" : "#64748b" }}>
+                            {game.hasRealTotal ? game.vegas.overUnder : 'sin línea'}
                           </div>
                           <div style={{ fontSize: 10, color: "#64748b" }}>
                             Proy: {analysis.predictedTotal}
@@ -3536,7 +3567,7 @@ export default function App() {
                             if (a.confidence !== "ALTA") return null;
                             return (
                               <div key={g.id} style={{ fontSize: 13, color: "#e2e8f0", marginBottom: 4 }}>
-                                ✅ <b>{a.pick.team}</b> {a.pick.detail} ({a.pick.type}) — <span style={{ color: "#10b981" }}>{Math.max(a.homeWin, a.awayWin).toFixed(0)}%</span> | Vegas: {g.vegas.details}
+                                ✅ <b>{a.pick.team}</b> {a.pick.detail} ({a.pick.type}) — <span style={{ color: "#10b981" }}>{Math.max(a.homeWin, a.awayWin).toFixed(0)}%</span> | Vegas: {g.hasRealSpread ? g.vegas.details : 'sin línea'}
                               </div>
                             );
                           })}

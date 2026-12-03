@@ -1725,9 +1725,10 @@ const nflTeamRatings = {
 const nflStandingsCache = { data: null, timestamp: 0 };
 const NFL_STANDINGS_TTL_MS = 2 * 60 * 60 * 1000; // 2 horas de caché
 
-export async function fetchLiveNflStandings() {
+export async function fetchLiveNflStandings(options = {}) {
   const now = Date.now();
-  if (nflStandingsCache.data && (now - nflStandingsCache.timestamp < NFL_STANDINGS_TTL_MS)) {
+  const force = options.force === true;
+  if (!force && nflStandingsCache.data && (now - nflStandingsCache.timestamp < NFL_STANDINGS_TTL_MS)) {
     return nflStandingsCache.data;
   }
 
@@ -1833,7 +1834,7 @@ const NFL_STADIUMS = {
 
 const stadiumWeatherCache = {};
 
-export async function fetchStadiumWeather(homeTeamName) {
+export async function fetchStadiumWeather(homeTeamName, options = {}) {
   if (!homeTeamName) return { windMph: 0, tempC: 21, isDome: false, notice: "Clima estándar" };
   const norm = homeTeamName.toLowerCase();
   
@@ -1862,7 +1863,8 @@ export async function fetchStadiumWeather(homeTeamName) {
 
   const cacheKey = matchKey;
   const now = Date.now();
-  if (stadiumWeatherCache[cacheKey] && (now - stadiumWeatherCache[cacheKey].timestamp < 2 * 60 * 60 * 1000)) {
+  const forceWeather = options.force === true;
+  if (!forceWeather && stadiumWeatherCache[cacheKey] && (now - stadiumWeatherCache[cacheKey].timestamp < 2 * 60 * 60 * 1000)) {
     return stadiumWeatherCache[cacheKey].data;
   }
 
@@ -2034,8 +2036,9 @@ export function parseEspnFootballTeamStats(categories) {
 // Cache en memoria para no saturar la API de ESPN si recargamos la misma semana
 const nflLiveStatsCache = {};
 
-async function fetchLiveNflTeamStats(teamId, fallbackElo, fallbackQb) {
-  if (nflLiveStatsCache[teamId]) return nflLiveStatsCache[teamId];
+async function fetchLiveNflTeamStats(teamId, fallbackElo, fallbackQb, options = {}) {
+  const forceStats = options.force === true;
+  if (!forceStats && nflLiveStatsCache[teamId]) return nflLiveStatsCache[teamId];
 
   try {
     const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/${teamId}/statistics`);
@@ -2079,11 +2082,54 @@ async function fetchLiveNflTeamStats(teamId, fallbackElo, fallbackQb) {
 }
 
 /**
+ * QB titular real desde el depth chart oficial de ESPN.
+ * El `passingLeader` del scoreboard es el líder de yardas de la temporada
+ * y muchas veces es el suplente que jugó por lesión del titular (ej.
+ * Kyler Murray en MIN con Kirk Cousins de titular; J.J. McCarthy en NYG,
+ * Kyle McCord en MIA, Joe Milton III en PHI, Tommy DeVito en NE), así que
+ * NO es fuente de titularidad. El depth chart sí ordena al titular primero.
+ * Sin depth chart no se inventa nombre: devuelve null y la vista muestra
+ * "por confirmar" (nunca el passingLeader ni la tabla estática de 2024).
+ */
+const nflDepthChartCache = {}; // teamId -> { qb, timestamp }
+const NFL_DEPTH_CHART_TTL_MS = 2 * 60 * 60 * 1000; // 2 horas de caché
+
+export async function fetchNflStarterQb(teamId, options = {}) {
+  if (!teamId) return null;
+  const now = Date.now();
+  const force = options.force === true;
+  const cached = nflDepthChartCache[teamId];
+  if (!force && cached && (now - cached.timestamp < NFL_DEPTH_CHART_TTL_MS)) {
+    return cached.qb;
+  }
+  try {
+    const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/${teamId}/depthcharts`);
+    if (!res.ok) throw new Error("Error en API de Depth Chart NFL");
+    const data = await res.json();
+    let qb = null;
+    for (const formation of data.depthchart || []) {
+      const athletes = formation.positions?.qb?.athletes || [];
+      if (athletes.length > 0) {
+        qb = athletes[0]?.displayName || null;
+        break;
+      }
+    }
+    nflDepthChartCache[teamId] = { qb, timestamp: now };
+    return qb;
+  } catch (err) {
+    console.warn(`No se pudo obtener depth chart para equipo ${teamId}:`, err.message);
+    return null;
+  }
+}
+
+/**
  * Obtiene TODOS los partidos de una semana NFL específica
  * @param {number} weekNumber - Número de semana (1-18 regular, 19+ playoffs)
+ * @param {object} options - { force: true } recarga sin usar cachés (botón "Cargar Semana")
  * @returns {{ weekNumber, seasonYear, games[] }}
  */
-export async function fetchNflWeekSchedule(weekNumber = null) {
+export async function fetchNflWeekSchedule(weekNumber = null, options = {}) {
+  const force = options.force === true;
   // E4 (2026-11-16): hora de descarga del scoreboard; el gate 'odds_stale'
   // exige cuotas ESPN del escaneo actual (≤15 min).
   const oddsFetchedAt = new Date().toISOString();
@@ -2094,7 +2140,7 @@ export async function fetchNflWeekSchedule(weekNumber = null) {
   // Descargar scoreboard de la semana y standings oficiales de ESPN en paralelo
   const [res, standingsMap] = await Promise.all([
     fetch(baseUrl),
-    fetchLiveNflStandings()
+    fetchLiveNflStandings({ force })
   ]);
 
   if (!res.ok) throw new Error("No se pudo conectar a la API de NFL");
@@ -2125,26 +2171,33 @@ export async function fetchNflWeekSchedule(weekNumber = null) {
     const liveHStanding = standingsMap[homeName] || Object.values(standingsMap).find(t => isTeamMatch(t.teamName, homeName));
     const liveAStanding = standingsMap[awayName] || Object.values(standingsMap).find(t => isTeamMatch(t.teamName, awayName));
 
-    // QB titular en vivo desde el reporte de líderes del scoreboard de ESPN
-    const liveHomeQb = home.leaders?.find(l => l.name === 'passingLeader')?.leaders?.[0]?.athlete?.displayName;
-    const liveAwayQb = away.leaders?.find(l => l.name === 'passingLeader')?.leaders?.[0]?.athlete?.displayName;
+    // QB titular real desde el depth chart de ESPN (ver fetchNflStarterQb).
+    // El passingLeader del scoreboard NO se usa: es el líder de yardas de
+    // la temporada y nombra suplentes como titulares (Murray en MIN,
+    // McCarthy en NYG, McCord en MIA, Milton en PHI, DeVito en NE).
+    // Tampoco se usa la tabla estática nflTeamRatings (datos de 2024).
+    // Sin depth chart el QB queda en null → la vista muestra "por confirmar".
+    const [homeStarterQb, awayStarterQb] = await Promise.all([
+      fetchNflStarterQb(homeId, { force }),
+      fetchNflStarterQb(awayId, { force })
+    ]);
 
-    // Respaldo de emergencia si falla la red
+    // Respaldo de emergencia si falla la red (solo Elo/EPA, nunca el QB)
     const fallbackHStats = nflTeamRatings[homeName] || { elo: 1500, qb: 'QB Titular', epaNet: 0.0 };
     const fallbackAStats = nflTeamRatings[awayName] || { elo: 1500, qb: 'QB Titular', epaNet: 0.0 };
 
     const effectiveHomeElo = liveHStanding?.elo || fallbackHStats.elo;
     const effectiveAwayElo = liveAStanding?.elo || fallbackAStats.elo;
-    const effectiveHomeQb = liveHomeQb || fallbackHStats.qb || 'QB Titular';
-    const effectiveAwayQb = liveAwayQb || fallbackAStats.qb || 'QB Titular';
+    const effectiveHomeQb = homeStarterQb || null;
+    const effectiveAwayQb = awayStarterQb || null;
     const effectiveHomeEpa = liveHStanding?.epaNet !== undefined ? liveHStanding.epaNet : (fallbackHStats.epaNet !== undefined ? fallbackHStats.epaNet : 0.0);
     const effectiveAwayEpa = liveAStanding?.epaNet !== undefined ? liveAStanding.epaNet : (fallbackAStats.epaNet !== undefined ? fallbackAStats.epaNet : 0.0);
 
     // ¡Descargar estadísticas REALES y VIVAS de la API de ESPN!
     const [hStats, aStats, weather] = await Promise.all([
-      fetchLiveNflTeamStats(homeId, effectiveHomeElo, effectiveHomeQb),
-      fetchLiveNflTeamStats(awayId, effectiveAwayElo, effectiveAwayQb),
-      fetchStadiumWeather(homeName)
+      fetchLiveNflTeamStats(homeId, effectiveHomeElo, effectiveHomeQb, { force }),
+      fetchLiveNflTeamStats(awayId, effectiveAwayElo, effectiveAwayQb, { force }),
+      fetchStadiumWeather(homeName, { force })
     ]);
 
     const odds = comp.odds?.find(Boolean);
@@ -2188,7 +2241,15 @@ export async function fetchNflWeekSchedule(weekNumber = null) {
         qb: effectiveHomeQb,
         ypp: hStats.ypp,
         turnoverDiff: hStats.to,
-        elo: getDynamicElo(homeName, effectiveHomeElo),
+        // Elo de standings en vivo (1500 + win%×120 + difPts×6), SIN pasar
+        // por getDynamicElo: el store local (localStorage) es compartido
+        // entre deportes y su búsqueda difusa colisiona — la clave MLB
+        // 'san francisco giants' casa con 'San Francisco 49ers' (palabra
+        // 'francisco') y con 'New York Giants' (alias 'giants'), así que
+        // ambos equipos mostraban el mismo Elo 1384 del béisbol. El Elo
+        // aquí es solo informativo en la vista (el modelo usa ypp/TO/EPA/
+        // línea/total, no el Elo), así que el cambio no toca el algoritmo.
+        elo: effectiveHomeElo,
         epaNet: effectiveHomeEpa,
         teamStats: hStats
       },
@@ -2201,7 +2262,7 @@ export async function fetchNflWeekSchedule(weekNumber = null) {
         qb: effectiveAwayQb,
         ypp: aStats.ypp,
         turnoverDiff: aStats.to,
-        elo: getDynamicElo(awayName, effectiveAwayElo),
+        elo: effectiveAwayElo,
         epaNet: effectiveAwayEpa,
         teamStats: aStats
       },
