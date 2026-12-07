@@ -27,6 +27,20 @@ export const MAX_TRIGGERS_PER_ALERT = 5;
 // Motivos de veto que NO son candados: solo estos habilitan T3.
 export const T3_ALLOWED_VETO_REASONS = ['ev_below_min', 'consensus_votes'];
 
+// Movimiento de línea que habilita T3 por la vía de línea (totales/spreads).
+export const T3_LINE_MOVE_PTS = 0.5; // línea movida ≥0.5 pts hacia el lado del modelo
+export const T3_LINE_REPEAT_DEEPEN_PTS = 0.5; // re-aviso si se profundiza ≥0.5 pts más
+// Piso de EV del motor (espejo de MIN_EV_PCT en scripts/alertEngine.js:46).
+export const EV_FLOOR_PCT = 2.0;
+// Pre-chequeo pre-inicio: ventana y anti-repetición.
+export const PRECHECK_LOOKAHEAD_MIN = 45;
+export const PRECHECK_MIN_SINCE_LAST_MIN = 25;
+export const PRECHECK_EXPIRY_HOURS = 2; // kickoff+2h sin resolver → 'expired'
+// Rango Seguro (espejo de api/_lib/safePicks.js: SAFE_MIN_CAL_PROB/ODDS).
+export const SAFE_MIN_CAL_PROB = 55;
+export const SAFE_MIN_ODDS = 1.13;
+export const SAFE_MAX_ODDS = 1.5;
+
 const num = (v) => {
   if (v === null || v === undefined || v === '') return null;
   // El motor entrega prob/rawProb como texto con '%' ("54.1%"): Number()
@@ -95,6 +109,35 @@ export function pickSide(pick, type, homeName, awayName) {
   return null;
 }
 
+// Dirección de un pick de totales: 'over' | 'under' | null.
+// Los totales no tienen lado de equipo (pickSide devuelve null), pero sí
+// tienen dirección: la línea del total sube (OVER) o baja (UNDER).
+export function totalDirection(pick, type) {
+  const s = `${type || ''} ${pick || ''}`.toUpperCase();
+  if (hasWord(s, 'OVER') || s.includes('MÁS DE') || s.includes('MAS DE')) return 'over';
+  if (hasWord(s, 'UNDER') || s.includes('MENOS DE')) return 'under';
+  return null;
+}
+
+// ¿El pick es spread/total? Espejo de la regla del motor
+// (scripts/alertEngine.js:1934, classifyOpportunity): se decide por el
+// texto del pick, no por el tipo. Sirve para el piso de prob y para saber
+// si un pick con lado de equipo es un spread (y no un ML).
+export function isSpreadOrTotalPick(pick) {
+  const pickStr = String(pick || '').toLowerCase();
+  return pickStr.includes('cubre') || pickStr.includes('hándicap') || pickStr.includes('handicap') ||
+    pickStr.includes('over') || pickStr.includes('under') || /[+-]\d+/.test(pickStr);
+}
+
+// Piso de probabilidad del pick (espejo de scripts/alertEngine.js:1937-1943):
+// spread/total 53%; ML/1X2 54% (58% si la cuota es ≤1.70). Solo lectura:
+// no cambia el piso del motor, solo lo usa el pre-chequeo para comparar.
+export function probFloorFor(opp) {
+  if (isSpreadOrTotalPick(opp?.pick)) return 53;
+  const odds = num(opp?.odds);
+  return (odds !== null && odds <= 1.70) ? 58 : 54;
+}
+
 // Divide "Local vs Visitante" en [local, visitante].
 export function splitGame(game) {
   const parts = String(game || '').split(' vs ');
@@ -126,6 +169,52 @@ export function hadSteamTowardSide(prevMarket, side, homeName, awayName) {
   const steamTeam = String(prevMarket.steamTeam || '').toLowerCase();
   const steamToward = prevMarket.isSteamMove === true && !!sideName && steamTeam.includes(sideName);
   return steamToward || (drop !== null && drop >= T3_STEAM_DROP_PCT);
+}
+
+// Referencia de línea (primera observada por componente) para un partido.
+// Es el baseline de T3 cuando el mercado no trae apertura: la NBA no
+// publica open en ESPN (nbaService.js solo trae spread/total actuales),
+// así que sin esta referencia las líneas NBA nunca podrían moverse.
+export function lineRefFromMarket(market) {
+  if (!market) return null;
+  const total = num(market.totalLine ?? market.totalClose);
+  const spread = num(market.spreadLine ?? market.spreadHomeClose);
+  if (total === null && spread === null) return null;
+  return { total, spread };
+}
+
+// Movimiento de línea hacia el lado del modelo, en puntos, o null si no
+// hay línea actual o baseline para medirlo.
+// kind 'total': dirOrSide 'over'|'under'. kind 'spread': 'home'|'away'.
+// Semántica verificada en src/services/sportsApi.js (buildMarket):
+// - totalDelta = totalClose - totalOpen: >0 la línea SUBIÓ (a favor del
+//   OVER), <0 BAJÓ (a favor del UNDER).
+// - spreadDeltaHome = spreadHomeClose - spreadHomeOpen, línea del local:
+//   <0 se movió a favor del LOCAL (ej. -1.5 -> -3.5), >0 a favor del
+//   VISITANTE (ej. -1.5 -> +1.5). Confirmado también en
+//   src/utils/rlmDetector.js:127-128.
+// Baseline: la apertura cuando existe; si no hay apertura, la primera
+// línea observada (lineRef, guardada en el estado por evaluateTriggers).
+// OJO: totalDelta/spreadDeltaHome valen 0 cuando falta open o close, así
+// que la validez se juzga por open/línea (no por delta != 0).
+export function lineMoveTowardSide(market, lineRef, kind, dirOrSide) {
+  if (!market || !kind || !dirOrSide) return null;
+  let currentLine = null;
+  let openLine = null;
+  if (kind === 'total') {
+    currentLine = num(market.totalLine ?? market.totalClose);
+    openLine = num(market.totalOpen);
+  } else if (kind === 'spread') {
+    currentLine = num(market.spreadLine ?? market.spreadHomeClose);
+    openLine = num(market.spreadHomeOpen);
+  } else return null;
+  if (currentLine === null) return null;
+  const refLine = openLine !== null ? openLine : (kind === 'total' ? num(lineRef?.total) : num(lineRef?.spread));
+  if (refLine === null || refLine === undefined) return null;
+  let movePts;
+  if (kind === 'total') movePts = dirOrSide === 'over' ? currentLine - refLine : refLine - currentLine;
+  else movePts = dirOrSide === 'home' ? refLine - currentLine : currentLine - refLine;
+  return { movePts, currentLine, baselineLine: refLine, usedOpen: openLine !== null };
 }
 
 // Construye el snapshot de una corrida del motor (solo lectura).
@@ -198,6 +287,20 @@ export function snapshotFromRun({ approvedOpps = [], vetoedOpps = [], rawOpportu
       isSteamMove: mk.isSteamMove === true,
       steamTeam: mk.steamTeam || null,
       steamDropPct: num(mk.steamDropPct),
+      // Movimiento de línea (T3 totales/spreads). Campos verificados en
+      // src/services/sportsApi.js (buildMarket): spreadDeltaHome y
+      // totalDelta son close-open; los opens/closes se guardan para juzgar
+      // validez (el delta vale 0 cuando falta open o close). La NBA no
+      // trae opens ni deltas: trae la línea actual en spread/overUnder
+      // (nbaService.js), que se captura como spreadLine/totalLine.
+      spreadHomeOpen: num(mk.spreadHomeOpen),
+      spreadHomeClose: num(mk.spreadHomeClose),
+      spreadDeltaHome: num(mk.spreadDeltaHome),
+      totalOpen: num(mk.totalOpen),
+      totalClose: num(mk.totalClose),
+      totalDelta: num(mk.totalDelta),
+      spreadLine: num(mk.spread ?? mk.spreadHomeClose),
+      totalLine: num(mk.overUnder ?? mk.totalClose),
     };
   }
 
@@ -230,6 +333,221 @@ export function snapshotFromRun({ approvedOpps = [], vetoedOpps = [], rawOpportu
   };
 }
 
+// ---- Registro de picks alertadas (WORK 1) y pre-chequeo (WORK 2) ----
+
+// Marca como 'expired' las entradas alertadas cuyo kickoff+2h ya pasó sin
+// resolución (honesto: nunca se supo si se jugó). Puro: no muta la entrada.
+export function expireAlertedPicks(alertedPicks, nowMs) {
+  const out = {};
+  const expiredKeys = [];
+  for (const [key, e] of Object.entries(alertedPicks || {})) {
+    const kickoff = Date.parse(e?.kickoff || '');
+    if (e?.status === 'alerted' && Number.isFinite(kickoff) &&
+      kickoff + PRECHECK_EXPIRY_HOURS * 3600 * 1000 <= nowMs) {
+      out[key] = { ...e, status: 'expired' };
+      expiredKeys.push(key);
+    } else {
+      out[key] = e;
+    }
+  }
+  return { alertedPicks: out, expiredKeys };
+}
+
+// Crea o actualiza una entrada alertada. Re-disparo de la misma clave:
+// actualiza lastAlertedAt/alertCount y refresca el snapshot, sin duplicar;
+// es un ciclo de alerta nuevo, así que preCheckedAt vuelve a null.
+export function upsertAlertedPick(registry, entry, nowIso) {
+  const prev = registry?.[entry.key];
+  if (!prev || prev.status !== 'alerted') {
+    registry[entry.key] = {
+      ...entry,
+      firstAlertedAt: nowIso, lastAlertedAt: nowIso, alertCount: 1,
+      status: 'alerted', preCheckedAt: null, resolvedAt: null, ledgerId: null,
+    };
+  } else {
+    registry[entry.key] = {
+      ...prev, ...entry,
+      lastAlertedAt: nowIso, alertCount: (prev.alertCount || 1) + 1,
+      preCheckedAt: null,
+    };
+  }
+  return registry[entry.key];
+}
+
+// Picks alertadas a re-chequear antes del inicio: estado 'alerted', inicio
+// en (0, lookaheadMin] minutos, y sin pre-chequeo en los últimos
+// minSinceLastCheckMin minutos (un pick se chequea como mucho dos veces,
+// típicamente una ~30 min antes del inicio).
+export function selectPrecheckCandidates(alertedPicks, nowMs, { lookaheadMin = PRECHECK_LOOKAHEAD_MIN, minSinceLastCheckMin = PRECHECK_MIN_SINCE_LAST_MIN } = {}) {
+  const selected = [];
+  for (const e of Object.values(alertedPicks || {})) {
+    if (e?.status !== 'alerted') continue;
+    const kickoff = Date.parse(e?.kickoff || '');
+    if (!Number.isFinite(kickoff)) continue;
+    const diffMs = kickoff - nowMs;
+    if (diffMs <= 0 || diffMs > lookaheadMin * 60 * 1000) continue;
+    if (e.preCheckedAt) {
+      const last = Date.parse(e.preCheckedAt);
+      if (Number.isFinite(last) && nowMs - last <= minSinceLastCheckMin * 60 * 1000) continue;
+    }
+    selected.push(e);
+  }
+  selected.sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff));
+  return selected;
+}
+
+// Re-evalúa UNA pick alertada contra el snapshot actual del motor.
+// Devuelve { checked, stands, reasons, current, ... }: checked=false cuando
+// no hay datos para evaluar (la oportunidad ya no aparece en la corrida);
+// stands=true cuando nada cambió de forma material. Solo avisa (el runner
+// decide el mensaje); nunca aprueba, veta ni escribe ledger.
+export function evaluatePrecheckEntry(entry, curr, { nowMs = Date.now() } = {}) {
+  const base = {
+    key: entry.key, triggerId: entry.triggerId, game: entry.game,
+    pick: entry.pick, type: entry.type,
+    alerted: { odds: entry.odds, prob: entry.prob, ev: entry.ev, kickoff: entry.kickoff },
+  };
+  if (entry.triggerId === 'T5') {
+    const s = curr?.seguros?.[entry.key];
+    if (!s) {
+      const kickoff = Date.parse(entry.kickoff || '');
+      if (Number.isFinite(kickoff) && kickoff <= nowMs) {
+        return { ...base, checked: false, stands: null, reasons: ['partido ya iniciado: sin re-chequeo'], current: null };
+      }
+      return {
+        ...base, checked: true, stands: false,
+        reasons: ['salió de la lista de Seguros (cuota fuera de 1.13–1.50 o cal bajo 55%)'],
+        current: null,
+        id: 'PRECHECK', title: 'Seguro fuera de rango antes del inicio',
+        detail: `${entry.pick} (${entry.game}) estaba alertado como Seguro @${entry.odds ?? '?'} (cal ${probText(entry.prob)}) y ya no está en Seguros.`,
+        action: 'No jugarlo como Seguro.',
+      };
+    }
+    const reasons = [];
+    if (num(s.odds) !== null && (s.odds < SAFE_MIN_ODDS || s.odds > SAFE_MAX_ODDS)) {
+      reasons.push(`cuota ${entry.odds ?? '?'} → ${s.odds} (fuera de 1.13–1.50)`);
+    }
+    if (num(s.calProb) !== null && s.calProb < SAFE_MIN_CAL_PROB) {
+      reasons.push(`cal ${probText(entry.prob)} → ${probText(s.calProb)} (bajo 55%)`);
+    }
+    const stands = reasons.length === 0;
+    return {
+      ...base, checked: true, stands, reasons,
+      current: { odds: s.odds, prob: s.calProb, ev: s.evCalPct },
+      ...(stands ? {} : {
+        id: 'PRECHECK', title: 'Seguro fuera de rango antes del inicio',
+        detail: `${entry.pick} (${entry.game}): ${reasons.join('; ')}.`,
+        action: 'No jugarlo como Seguro.',
+      }),
+    };
+  }
+  // T1 (pick aprobado).
+  const o = curr?.opps?.[entry.key];
+  if (!o) {
+    return { ...base, checked: false, stands: null, reasons: ['sin datos: la oportunidad ya no aparece en la corrida del motor'], current: null };
+  }
+  const reasons = [];
+  if (o.status === 'vetoed') {
+    reasons.push(`vetado ahora: ${o.vetoReason || '?'}${o.vetoDetail ? ` — ${o.vetoDetail}` : ''}`);
+  }
+  const ev = num(o.ev);
+  if (ev !== null && ev < EV_FLOOR_PCT) {
+    reasons.push(`EV ${fmt1(entry.ev)}% → ${fmt1(ev)}% (bajo el piso de 2%)`);
+  }
+  const prob = num(o.prob);
+  const floor = probFloorFor(o);
+  if (prob !== null && prob < floor) {
+    reasons.push(`prob cal ${probText(entry.prob, entry.rawProb)} → ${probText(prob, o.rawProb)} (bajo su piso de ${floor}%)`);
+  }
+  const odds = num(o.odds);
+  const alertedOdds = num(entry.odds);
+  if (odds !== null && alertedOdds !== null && alertedOdds > 0) {
+    const move = Math.abs(odds - alertedOdds) / alertedOdds * 100;
+    if (move >= T6_ODDS_MOVE_PCT) reasons.push(`cuota @${alertedOdds} → @${odds} (${move.toFixed(1)}%)`);
+  }
+  const stands = reasons.length === 0;
+  return {
+    ...base, checked: true, stands, reasons,
+    current: { odds: o.odds, prob: o.prob, rawProb: o.rawProb, ev: o.ev, status: o.status, kickoff: o.kickoff },
+    ...(stands ? {} : {
+      id: 'PRECHECK', title: 'Cambio material antes del inicio',
+      detail: `${entry.pick} (${entry.game}) @${entry.odds ?? '?'}: ${reasons.join('; ')}.`,
+      action: 'Revisar antes de jugar: el pick cambió desde el aviso.',
+    }),
+  };
+}
+
+// Formatea el re-chequeo como UN solo mensaje (máx 1 por corrida), con
+// cabecera distinta del escáner. Solo se llama si hay cambios materiales.
+export function formatPrecheckAlert(results, nowMs = Date.now()) {
+  const now = new Date(nowMs).toLocaleString('es-MX', {
+    timeZone: 'America/Mexico_City', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', hourCycle: 'h23',
+  });
+  const changed = results.filter((r) => r.checked && !r.stands);
+  const stood = results.filter((r) => r.checked && r.stands).length;
+  const lines = [`⏰ RE-CHEQUEO PRE-INICIO — ${now} CDMX`];
+  for (const r of changed) {
+    lines.push('');
+    lines.push(`[${r.triggerId}] ${r.title}`);
+    lines.push(`${r.detail}`);
+    if (r.action) lines.push(`→ ${r.action}`);
+  }
+  lines.push('');
+  lines.push(`_Re-chequeadas ${results.filter((r) => r.checked).length} pick(s) alertadas; ${stood} siguen firmes._`);
+  return lines.join('\n');
+}
+
+// ---- Seguimiento de fallos (WORK 4) ----
+
+// Suma una falla al registro del día (fecha CDMX YYYY-MM-DD). Puro: el
+// runner pasa la fecha; un día nuevo reinicia el conteo a 1 por comparación
+// de fecha (el conteo nunca se resetea a mitad de día en corridas ok).
+export function bumpFailures(prevFailures, { date, error, at }) {
+  const sameDay = prevFailures?.date === date;
+  const failures = {
+    date,
+    count: sameDay ? (prevFailures.count || 0) + 1 : 1,
+    lastError: error || null,
+    lastAt: at || new Date().toISOString(),
+  };
+  return { failures, isFirstFailureToday: failures.count === 1 };
+}
+
+export function countUnresolvedAlerted(alertedPicks) {
+  return Object.values(alertedPicks || {}).filter((e) => e?.status === 'alerted').length;
+}
+
+// Marca una pick alertada como jugada o no jugada (helper scanner-played).
+// Nunca inventa un ledgerId: solo se guarda si se pasa uno. Lanza si la
+// clave no existe en el registro.
+export function markAlertedPickResolved(alertedPicks, key, { played, ledgerId = null, note = null, now = new Date().toISOString() } = {}) {
+  const prev = alertedPicks?.[key];
+  if (!prev) throw new Error(`sin entrada alertada con clave: ${key}`);
+  const next = { ...alertedPicks };
+  next[key] = {
+    ...prev,
+    status: played ? 'played' : 'not-played',
+    resolvedAt: now,
+    ...(ledgerId ? { ledgerId } : {}),
+    ...(note ? { resolutionNote: note } : {}),
+  };
+  return { alertedPicks: next, entry: next[key] };
+}
+
+// Lista legible del registro: solo sin resolver, o todas con --list-all.
+export function formatAlertedList(alertedPicks, { all = false } = {}) {
+  const entries = Object.values(alertedPicks || {}).filter((e) => all || e?.status === 'alerted');
+  entries.sort((a, b) => (Date.parse(a.kickoff || '') || 0) - (Date.parse(b.kickoff || '') || 0));
+  if (entries.length === 0) return all ? 'Sin picks alertadas registradas.' : 'Sin picks alertadas sin resolver.';
+  return entries.map((e) => {
+    const ko = fmtKickoff(e.kickoff) ?? 'sin inicio';
+    const first = fmtKickoff(e.firstAlertedAt) ?? '?';
+    const extra = e.status === 'played' && e.ledgerId ? ` | ledger: ${e.ledgerId}` : '';
+    const res = e.status !== 'alerted' && e.resolvedAt ? ` | resuelto: ${e.resolvedAt.slice(0, 10)}` : '';
+    return `• ${e.game} — ${e.pick} @${e.odds ?? '?'} | ${e.triggerId} | inicio ${ko} | alertado ${first} (x${e.alertCount || 1}) | ${e.status}${extra}${res}`;
+  }).join('\n');
+}
+
 // Evalúa los disparadores T1–T7 entre el estado anterior y el snapshot actual.
 // prev: snapshot anterior (o null en la primera corrida: baseline, sin alertas).
 // curr: snapshot actual (de snapshotFromRun).
@@ -242,21 +560,39 @@ export function evaluateTriggers(prev, curr, opts = {}) {
   const now = Date.parse(opts.now || curr.runAt || new Date().toISOString());
 
   // Estado siguiente: parte del snapshot actual y arrastra el bookkeeping
-  // de alertas de las claves que siguen presentes.
+  // de alertas de las claves que siguen presentes. Las picks alertadas se
+  // arrastran con expiración (kickoff+2h sin resolver → 'expired') y los
+  // fallos del día se arrastran sin tocar (una corrida ok no los resetea).
+  const expired = expireAlertedPicks(prev?.alertedPicks || {}, now);
   const nextState = {
     ...curr,
     opps: {},
     markets: curr.markets,
     seguros: curr.seguros,
     t7legs: {},
+    alertedPicks: expired.alertedPicks,
     activeTicket: activeTicket || null,
     runs: (prev?.runs || 0) + 1,
   };
+  if (prev?.failures) nextState.failures = { ...prev.failures };
   for (const [key, o] of Object.entries(curr.opps)) {
     const p = prev?.opps?.[key];
     nextState.opps[key] = { ...o };
     if (p?.t6) nextState.opps[key].t6 = { ...p.t6 };
     if (p?.t3) nextState.opps[key].t3 = { ...p.t3 };
+    if (p?.t3line) nextState.opps[key].t3line = { ...p.t3line };
+    // Referencia de línea (primera observada por componente): baseline de
+    // T3 cuando el mercado no trae apertura (NBA). Se rellena lo que falte,
+    // nunca se sobrescribe lo ya observado.
+    const carried = p?.lineRef ? { ...p.lineRef } : {};
+    const fresh = lineRefFromMarket(curr.markets[o.game]);
+    if (fresh) {
+      if (carried.total === null || carried.total === undefined) carried.total = fresh.total ?? carried.total ?? null;
+      if (carried.spread === null || carried.spread === undefined) carried.spread = fresh.spread ?? carried.spread ?? null;
+    }
+    if (carried.total !== undefined || carried.spread !== undefined) {
+      nextState.opps[key].lineRef = { total: carried.total ?? null, spread: carried.spread ?? null };
+    }
   }
 
   if (!prev) {
@@ -314,29 +650,89 @@ export function evaluateTriggers(prev, curr, opts = {}) {
   }
 
   // ---- T3: steam a favor del modelo (candidata de pierna, NUNCA aprobación) ----
+  // Dos vías (máx 1 aviso por oportunidad y corrida):
+  // (a) Vía ML (existente, intacta): caída de cuota / steam hacia el lado
+  //     del equipo. Los totales no tienen lado, así que nunca disparaban
+  //     por aquí (pickSide null) — esa era la causa 1 de que T3 no
+  //     disparara nunca en vivo.
+  // (b) Vía línea (nueva): el total o el spread se mueve ≥0.5 pts hacia el
+  //     lado del modelo. Ver lineMoveTowardSide para la semántica de
+  //     dirección (totalDelta / spreadDeltaHome, o línea actual vs
+  //     primera observada cuando no hay apertura, caso NBA).
   for (const [key, o] of Object.entries(curr.opps)) {
     if (o.status === 'approved') continue;
     if (!T3_ALLOWED_VETO_REASONS.includes(o.vetoReason)) continue;
     const [homeName, awayName] = splitGame(o.game);
-    const side = pickSide(o.pick, o.type, homeName, awayName);
-    if (!side) continue;
     const mk = curr.markets[o.game];
-    const steam = steamTowardSide(mk, side, homeName, awayName);
-    if (!steam) continue;
     const prevMk = prev.markets?.[o.game];
-    const wasSteaming = hadSteamTowardSide(prevMk, side, homeName, awayName);
-    const lastAlertedDrop = o.t3?.dropPct ?? nextState.opps[key]?.t3?.dropPct ?? null;
-    const deepened = lastAlertedDrop !== null && lastAlertedDrop !== undefined &&
-      (steam.drop - lastAlertedDrop) >= T3_REPEAT_DEEPEN_PP;
-    if (!wasSteaming || deepened) {
-      push({
-        id: 'T3', oppKey: key, game: o.game, pick: o.pick, type: o.type,
-        title: 'Steam a favor del modelo (candidata de pierna)',
-        detail: `${o.pick} — vetada solo por ${o.vetoReason} (cal ${probText(o.prob, o.rawProb)}, EV ${fmt1(o.ev)}%) y la cuota del lado del modelo cayó -${steam.drop.toFixed(1)}% vs apertura${steam.steam ? ' (steam confirmado)' : ''}. NO es RLM confirmado (no hay splits público/dinero).`,
-        action: 'Candidata de pierna para parlay (piso ≥65% mercado, máx 2 por juego, condicional por defecto). No es pick aprobado.',
-        value: { drop: steam.drop },
-      });
-      nextState.opps[key].t3 = { dropPct: steam.drop, at: curr.runAt };
+    const prevLineRef = prev.opps?.[key]?.lineRef || null;
+    let fired = false;
+
+    // (a) Vía ML.
+    const side = pickSide(o.pick, o.type, homeName, awayName);
+    if (side) {
+      const steam = steamTowardSide(mk, side, homeName, awayName);
+      if (steam) {
+        const wasSteaming = hadSteamTowardSide(prevMk, side, homeName, awayName);
+        const lastAlertedDrop = o.t3?.dropPct ?? nextState.opps[key]?.t3?.dropPct ?? null;
+        const deepened = lastAlertedDrop !== null && lastAlertedDrop !== undefined &&
+          (steam.drop - lastAlertedDrop) >= T3_REPEAT_DEEPEN_PP;
+        if (!wasSteaming || deepened) {
+          push({
+            id: 'T3', oppKey: key, game: o.game, pick: o.pick, type: o.type,
+            title: 'Steam a favor del modelo (candidata de pierna)',
+            detail: `${o.pick} — vetada solo por ${o.vetoReason} (cal ${probText(o.prob, o.rawProb)}, EV ${fmt1(o.ev)}%) y la cuota del lado del modelo cayó -${steam.drop.toFixed(1)}% vs apertura${steam.steam ? ' (steam confirmado)' : ''}. NO es RLM confirmado (no hay splits público/dinero).`,
+            action: 'Candidata de pierna para parlay (piso ≥65% mercado, máx 2 por juego, condicional por defecto). No es pick aprobado.',
+            value: { drop: steam.drop },
+          });
+          nextState.opps[key].t3 = { dropPct: steam.drop, at: curr.runAt };
+          fired = true;
+        }
+      }
+    }
+
+    // (b) Vía línea: totales (OVER/UNDER) y spreads.
+    if (!fired) {
+      const dir = totalDirection(o.pick, o.type);
+      let kind = null;
+      let dirOrSide = null;
+      if (dir) { kind = 'total'; dirOrSide = dir; }
+      else if (side && isSpreadOrTotalPick(o.pick)) { kind = 'spread'; dirOrSide = side; }
+      if (kind) {
+        const lm = lineMoveTowardSide(mk, prevLineRef, kind, dirOrSide);
+        if (lm && lm.movePts >= T3_LINE_MOVE_PTS) {
+          const prevLine = nextState.opps[key]?.t3line;
+          let fire = false;
+          if (!prevLine || prevLine.kind !== kind) {
+            // Primer aviso por esta vía: solo si el movimiento es nuevo en
+            // esta corrida (si ya estaba movido en la anterior y no se
+            // avisó —p. ej. el veto cambió de motivo—, no se re-anuncia
+            // steam viejo; misma regla que la vía ML con wasSteaming).
+            const prevLm = lineMoveTowardSide(prevMk, prevLineRef, kind, dirOrSide);
+            const prevMove = prevLm ? prevLm.movePts : null;
+            fire = prevMove === null || prevMove < T3_LINE_MOVE_PTS;
+          } else {
+            // Re-aviso solo si la línea se movió ≥0.5 pts más allá de la
+            // línea alertada, en la misma dirección.
+            const further = (dirOrSide === 'over' || dirOrSide === 'away')
+              ? lm.currentLine - prevLine.lineAtAlert
+              : prevLine.lineAtAlert - lm.currentLine;
+            fire = further >= T3_LINE_REPEAT_DEEPEN_PTS;
+          }
+          if (fire) {
+            const sideName = dirOrSide === 'over' ? 'el OVER' : dirOrSide === 'under' ? 'el UNDER'
+              : dirOrSide === 'home' ? homeName : awayName;
+            push({
+              id: 'T3', oppKey: key, game: o.game, pick: o.pick, type: o.type,
+              title: 'Steam a favor del modelo (candidata de pierna)',
+              detail: `${o.pick} — vetada solo por ${o.vetoReason} (cal ${probText(o.prob, o.rawProb)}, EV ${fmt1(o.ev)}%) y la línea del ${kind === 'total' ? 'total' : 'spread'} se movió ${lm.movePts.toFixed(1)} pts hacia ${sideName} (${lm.baselineLine} → ${lm.currentLine}${lm.usedOpen ? ' vs apertura' : ' vs primera línea observada'}). NO es RLM confirmado (no hay splits público/dinero).`,
+              action: 'Candidata de pierna para parlay (piso ≥65% mercado, máx 2 por juego, condicional por defecto). No es pick aprobado.',
+              value: { lineMovePts: lm.movePts, lineKind: kind, lineAtAlert: lm.currentLine },
+            });
+            nextState.opps[key].t3line = { kind, lineAtAlert: lm.currentLine, movePts: lm.movePts, at: curr.runAt };
+          }
+        }
+      }
     }
   }
 
@@ -362,7 +758,7 @@ export function evaluateTriggers(prev, curr, opts = {}) {
     meta.evaluated.seguros += 1;
     if (!prev.seguros?.[key]) {
       push({
-        id: 'T5', game: s.game, pick: `${s.team} ML`,
+        id: 'T5', seguroKey: key, subtype: 'new', game: s.game, pick: `${s.team} ML`,
         title: 'Nuevo Seguro',
         detail: `${s.team} ML @${s.odds ?? '?'} | cal ${probText(s.calProb)} (${s.game})`,
         action: 'Seguro disponible (alta probabilidad, cuota corta, NO +EV).',
@@ -375,7 +771,7 @@ export function evaluateTriggers(prev, curr, opts = {}) {
     const kickoff = Date.parse(s.gameDate || '');
     if (Number.isFinite(kickoff) && kickoff <= now) continue; // el partido ya empezó: expira, no es riesgo
     push({
-      id: 'T5', game: s.game, pick: `${s.team} ML`,
+      id: 'T5', seguroKey: key, subtype: 'risk', game: s.game, pick: `${s.team} ML`,
       title: 'Seguro en riesgo',
       detail: `${s.team} ML estaba en Seguros @${s.odds ?? '?'} (cal ${probText(s.calProb)}) y salió de rango (cuota fuera de 1.13–1.50 o cal bajo 55%).`,
       action: 'No jugarlo como Seguro en estos términos.',
@@ -427,6 +823,28 @@ export function evaluateTriggers(prev, curr, opts = {}) {
         });
       }
       nextState.t7legs[key] = { lastOdds: currOdds, flag, at: curr.runAt };
+    }
+  }
+
+  // ---- Registro de picks alertadas (WORK 1) ----
+  // Solo T1 y T5-nuevo crean/actualizan entradas. T5-riesgo no: la entrada
+  // ya existe desde el aviso original y sigue sin resolver (el pre-chequeo
+  // la volverá a señalar si sigue fuera de rango cerca del inicio).
+  for (const t of triggers) {
+    if (t.id === 'T1') {
+      const o = curr.opps[t.oppKey];
+      if (!o) continue;
+      upsertAlertedPick(nextState.alertedPicks, {
+        key: t.oppKey, triggerId: 'T1', game: o.game, pick: o.pick, type: o.type,
+        odds: o.odds, prob: o.prob, rawProb: o.rawProb, ev: o.ev, kickoff: o.kickoff,
+      }, curr.runAt);
+    } else if (t.id === 'T5' && t.subtype === 'new') {
+      const s = curr.seguros[t.seguroKey];
+      if (!s) continue;
+      upsertAlertedPick(nextState.alertedPicks, {
+        key: t.seguroKey, triggerId: 'T5', game: s.game, pick: `${s.team} ML`, type: 'SEGURO',
+        odds: s.odds, prob: s.calProb, rawProb: null, ev: s.evCalPct, kickoff: s.gameDate,
+      }, curr.runAt);
     }
   }
 

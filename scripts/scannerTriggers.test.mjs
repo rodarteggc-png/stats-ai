@@ -3,15 +3,33 @@
 // node --test scripts/scannerTriggers.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 
 import {
   oppKey,
+  seguroKey,
   pickSide,
+  totalDirection,
+  lineMoveTowardSide,
+  probFloorFor,
   splitGame,
   snapshotFromRun,
   evaluateTriggers,
   formatAlert,
+  selectPrecheckCandidates,
+  evaluatePrecheckEntry,
+  formatPrecheckAlert,
+  expireAlertedPicks,
+  upsertAlertedPick,
+  bumpFailures,
+  markAlertedPickResolved,
+  formatAlertedList,
 } from './scannerTriggers.mjs';
+
+const PLAYED_CLI = '/home/hatch/workspace/goals/stats-ai-pro-tipster-platform/hidden_files/scanner-played.mjs';
 
 // ---- Fixtures ----
 
@@ -507,4 +525,626 @@ test('formatAlert produce un solo mensaje con antes→ahora y tope de 5', () => 
   assert.match(text, /y 2 disparador\(es\) más/);
   assert.match(text, /despacho oficial sigue siendo 9:30 \/ 15:30/);
   assert.equal((text.match(/\[T1\]/g) || []).length, 5);
+});
+
+// ---- Registro alertedPicks (WORK 1) ----
+
+const mkAlertedEntry = (over = {}) => ({
+  key: oppKey(mkOpp()),
+  triggerId: 'T1',
+  game: 'Real Madrid vs Barcelona',
+  pick: 'Real Madrid ML',
+  type: 'ML LOCAL',
+  odds: 1.9,
+  prob: 58,
+  rawProb: 65,
+  ev: 8,
+  kickoff: '2026-12-07T20:00:00.000Z',
+  firstAlertedAt: '2026-12-06T19:00:00.000Z',
+  lastAlertedAt: '2026-12-06T19:00:00.000Z',
+  alertCount: 1,
+  status: 'alerted',
+  preCheckedAt: null,
+  resolvedAt: null,
+  ledgerId: null,
+  ...over,
+});
+
+test('alertedPicks: T1 y T5-nuevo registran entradas; T5-riesgo no crea entrada', () => {
+  const prev = snapWith({
+    vetoed: [{ ...mkOpp(), vetoReason: 'ev_below_min', vetoDetail: 'EV 1.0%' }],
+    raw: [mkOpp()],
+    markets: [mkMarket()],
+    seguros: [],
+  });
+  const curr = snapWith({
+    approved: [mkOpp({ odds: 1.95, evPct: 6 })],
+    raw: [mkOpp({ odds: 1.95, evPct: 6 })],
+    markets: [mkMarket({ homeOdds: 1.95 })],
+    seguros: [mkSeguro()],
+    runAt: '2026-12-06T19:00:00.000Z',
+  });
+  const { nextState } = evaluateTriggers(prev, curr);
+  const reg = nextState.alertedPicks;
+  assert.equal(Object.keys(reg).length, 2);
+  const t1 = reg[oppKey(mkOpp())];
+  assert.equal(t1.triggerId, 'T1');
+  assert.equal(t1.status, 'alerted');
+  assert.equal(t1.alertCount, 1);
+  assert.equal(t1.odds, 1.95);
+  assert.equal(t1.ev, 6);
+  assert.equal(t1.kickoff, '2026-12-07T20:00:00.000Z');
+  assert.equal(t1.firstAlertedAt, '2026-12-06T19:00:00.000Z');
+  assert.equal(t1.preCheckedAt, null);
+  const t5 = reg[seguroKey(mkSeguro())];
+  assert.equal(t5.triggerId, 'T5');
+  assert.equal(t5.pick, 'Real Madrid ML');
+  assert.equal(t5.type, 'SEGURO');
+  assert.equal(t5.prob, 62);
+
+  // T5-riesgo (el Seguro sale de rango): no crea entrada nueva.
+  const prevRisk = snapWith({
+    raw: [], markets: [mkMarket()], seguros: [mkSeguro()],
+  });
+  prevRisk.alertedPicks = {};
+  const currRisk = snapWith({
+    raw: [], markets: [mkMarket()], seguros: [],
+    runAt: '2026-12-06T19:00:00.000Z',
+  });
+  const rRisk = evaluateTriggers(prevRisk, currRisk);
+  assert.equal(rRisk.triggers.filter((t) => t.id === 'T5').length, 1);
+  assert.equal(Object.keys(rRisk.nextState.alertedPicks).length, 0);
+});
+
+test('alertedPicks: re-disparo actualiza sin duplicar (alertCount 2, mismo firstAlertedAt)', () => {
+  const prev = snapWith({
+    vetoed: [{ ...mkOpp(), vetoReason: 'ev_below_min', vetoDetail: 'EV 1.0%' }],
+    raw: [mkOpp()],
+    markets: [mkMarket()],
+    seguros: [],
+  });
+  const curr1 = snapWith({
+    approved: [mkOpp({ odds: 1.95, evPct: 6 })],
+    raw: [mkOpp({ odds: 1.95, evPct: 6 })],
+    markets: [mkMarket({ homeOdds: 1.95 })],
+    seguros: [mkSeguro()],
+    runAt: '2026-12-06T19:00:00.000Z',
+  });
+  const r1 = evaluateTriggers(prev, curr1);
+  assert.equal(Object.keys(r1.nextState.alertedPicks).length, 2);
+
+  // Vuelve a vetarse (T2) y luego se aprueba de nuevo (T1): misma clave.
+  const curr2 = snapWith({
+    vetoed: [{ ...mkOpp(), vetoReason: 'rlm_trap', vetoDetail: 'steam en contra' }],
+    raw: [mkOpp()],
+    markets: [mkMarket()],
+    seguros: [mkSeguro()],
+    runAt: '2026-12-06T20:00:00.000Z',
+  });
+  const r2 = evaluateTriggers(r1.nextState, curr2);
+  assert.equal(r2.nextState.alertedPicks[oppKey(mkOpp())].alertCount, 1);
+  const curr3 = snapWith({
+    approved: [mkOpp({ odds: 1.92, evPct: 7 })],
+    raw: [mkOpp({ odds: 1.92, evPct: 7 })],
+    markets: [mkMarket({ homeOdds: 1.92 })],
+    seguros: [mkSeguro()],
+    runAt: '2026-12-06T21:00:00.000Z',
+  });
+  const r3 = evaluateTriggers(r2.nextState, curr3);
+  const reg = r3.nextState.alertedPicks;
+  assert.equal(Object.keys(reg).length, 2);
+  const entry = reg[oppKey(mkOpp())];
+  assert.equal(entry.alertCount, 2);
+  assert.equal(entry.firstAlertedAt, '2026-12-06T19:00:00.000Z');
+  assert.equal(entry.lastAlertedAt, '2026-12-06T21:00:00.000Z');
+  assert.equal(entry.status, 'alerted');
+});
+
+test('alertedPicks: expira a kickoff+2h sin resolver; antes no', () => {
+  const key = oppKey(mkOpp());
+  const prev = snapWith({
+    raw: [mkOpp()], markets: [mkMarket()],
+    runAt: '2026-12-06T18:00:00.000Z',
+  });
+  prev.alertedPicks = {
+    [key]: mkAlertedEntry({ kickoff: '2026-12-06T18:00:00.000Z' }),
+    'otro||x||y': mkAlertedEntry({
+      key: 'otro||x||y', game: 'Otro vs Rival', kickoff: '2026-12-06T20:00:00.000Z',
+    }),
+  };
+  // Corrida a las 21:00: la primera (kickoff 18:00 + 2h = 20:00) expiró;
+  // la segunda (kickoff 20:00 + 2h = 22:00) sigue alertada.
+  const curr = snapWith({
+    raw: [mkOpp()], markets: [mkMarket()],
+    runAt: '2026-12-06T21:00:00.000Z',
+  });
+  const { nextState } = evaluateTriggers(prev, curr);
+  assert.equal(nextState.alertedPicks[key].status, 'expired');
+  assert.equal(nextState.alertedPicks['otro||x||y'].status, 'alerted');
+
+  // expireAlertedPicks directo: el límite es kickoff+2h exacto.
+  const { alertedPicks, expiredKeys } = expireAlertedPicks(prev.alertedPicks, Date.parse('2026-12-06T20:00:00.000Z'));
+  assert.deepEqual(expiredKeys, [key]);
+  assert.equal(alertedPicks[key].status, 'expired');
+});
+
+// ---- Pre-chequeo: selección (WORK 2) ----
+
+test('selectPrecheckCandidates: solo alertadas en ventana 45 min y sin chequeo reciente', () => {
+  const nowMs = Date.parse('2026-12-07T18:30:00.000Z');
+  const reg = {
+    a: mkAlertedEntry({ key: 'a', kickoff: '2026-12-07T19:00:00.000Z' }),
+    b: mkAlertedEntry({ key: 'b', kickoff: '2026-12-07T19:30:00.000Z' }),
+    c: mkAlertedEntry({ key: 'c', kickoff: '2026-12-07T18:20:00.000Z' }),
+    d: mkAlertedEntry({ key: 'd', kickoff: '2026-12-07T19:00:00.000Z', preCheckedAt: '2026-12-07T18:20:00.000Z' }),
+    e: mkAlertedEntry({ key: 'e', kickoff: '2026-12-07T19:00:00.000Z', preCheckedAt: '2026-12-07T18:00:00.000Z' }),
+    f: mkAlertedEntry({ key: 'f', kickoff: '2026-12-07T19:00:00.000Z', status: 'played', resolvedAt: '2026-12-07T18:00:00.000Z' }),
+    g: mkAlertedEntry({ key: 'g', kickoff: '2026-12-07T19:00:00.000Z', status: 'expired' }),
+  };
+  const selected = selectPrecheckCandidates(reg, nowMs);
+  assert.deepEqual(selected.map((s) => s.key), ['a', 'e']);
+});
+
+// ---- Pre-chequeo: evaluación ----
+
+test('evaluatePrecheckEntry T1: vetado / EV bajo piso / cuota ≥10% / prob bajo piso son cambio material; si no, sigue firme', () => {
+  const entry = mkAlertedEntry();
+  const nowMs = Date.parse('2026-12-06T19:30:00.000Z');
+
+  // Vetado ahora.
+  const vetoed = snapWith({
+    vetoed: [{ ...mkOpp(), vetoReason: 'rlm_trap', vetoDetail: 'steam en contra' }],
+    raw: [mkOpp()],
+    markets: [mkMarket()],
+    runAt: '2026-12-06T19:30:00.000Z',
+  });
+  const rVeto = evaluatePrecheckEntry(entry, vetoed, { nowMs });
+  assert.equal(rVeto.checked, true);
+  assert.equal(rVeto.stands, false);
+  assert.match(rVeto.reasons.join(' '), /vetado ahora: rlm_trap/);
+
+  // EV bajo el piso (sigue aprobado, EV 1.5%).
+  const lowEv = snapWith({
+    approved: [mkOpp({ evPct: 1.5 })],
+    raw: [mkOpp({ evPct: 1.5 })],
+    markets: [mkMarket()],
+    runAt: '2026-12-06T19:30:00.000Z',
+  });
+  const rEv = evaluatePrecheckEntry(entry, lowEv, { nowMs });
+  assert.equal(rEv.stands, false);
+  assert.match(rEv.reasons.join(' '), /bajo el piso de 2%/);
+
+  // Cuota movida ≥10% (1.90 → 2.10).
+  const moved = snapWith({
+    approved: [mkOpp({ odds: 2.1 })],
+    raw: [mkOpp({ odds: 2.1 })],
+    markets: [mkMarket({ homeOdds: 2.1 })],
+    runAt: '2026-12-06T19:30:00.000Z',
+  });
+  const rOdds = evaluatePrecheckEntry(entry, moved, { nowMs });
+  assert.equal(rOdds.stands, false);
+  assert.match(rOdds.reasons.join(' '), /cuota @1\.9 → @2\.1/);
+
+  // Prob bajo su piso: pick de totales, prob 50% < 53%.
+  const totalsEntry = mkAlertedEntry({
+    key: 'Chicago Bulls vs Brooklyn Nets||🏀 TOTALES NBA (OVER)||OVER 228.5 Pts',
+    game: 'Chicago Bulls vs Brooklyn Nets',
+    pick: 'OVER 228.5 Pts',
+    type: '🏀 TOTALES NBA (OVER)',
+    odds: 1.89, prob: 54.8, rawProb: 64.6, ev: 8.5,
+    kickoff: '2026-12-08T01:00:00.000Z',
+  });
+  const totalsLow = snapWith({
+    approved: [{
+      ...mkOpp(),
+      game: 'Chicago Bulls vs Brooklyn Nets',
+      type: '🏀 TOTALES NBA (OVER)',
+      pick: 'OVER 228.5 Pts',
+      odds: 1.89, prob: 50, rawProb: 59, evPct: 3,
+    }],
+    raw: [{
+      ...mkOpp(),
+      game: 'Chicago Bulls vs Brooklyn Nets',
+      type: '🏀 TOTALES NBA (OVER)',
+      pick: 'OVER 228.5 Pts',
+      odds: 1.89, prob: 50, rawProb: 59, evPct: 3,
+    }],
+    markets: [mkMarket({ game: 'Chicago Bulls vs Brooklyn Nets', kickoff: '2026-12-08T01:00:00.000Z' })],
+    runAt: '2026-12-06T19:30:00.000Z',
+  });
+  const rProb = evaluatePrecheckEntry(totalsEntry, totalsLow, { nowMs });
+  assert.equal(rProb.stands, false);
+  assert.match(rProb.reasons.join(' '), /bajo su piso de 53%/);
+  assert.equal(probFloorFor({ pick: 'OVER 228.5 Pts', odds: 1.89 }), 53);
+  assert.equal(probFloorFor({ pick: 'Real Madrid ML', odds: 1.9 }), 54);
+  assert.equal(probFloorFor({ pick: 'Real Madrid ML', odds: 1.6 }), 58);
+
+  // Sigue firme: mismo pick, misma cuota, EV y prob sobre pisos.
+  const same = snapWith({
+    approved: [mkOpp()],
+    raw: [mkOpp()],
+    markets: [mkMarket()],
+    runAt: '2026-12-06T19:30:00.000Z',
+  });
+  const rStands = evaluatePrecheckEntry(entry, same, { nowMs });
+  assert.equal(rStands.checked, true);
+  assert.equal(rStands.stands, true);
+  assert.deepEqual(rStands.reasons, []);
+
+  // Sin datos: la oportunidad ya no aparece.
+  const empty = snapWith({ raw: [], markets: [mkMarket()], runAt: '2026-12-06T19:30:00.000Z' });
+  const rNoData = evaluatePrecheckEntry(entry, empty, { nowMs });
+  assert.equal(rNoData.checked, false);
+  assert.equal(rNoData.stands, null);
+});
+
+test('evaluatePrecheckEntry T5: fuera de rango es cambio material; dentro, sigue firme', () => {
+  const entry = {
+    key: seguroKey(mkSeguro()),
+    triggerId: 'T5',
+    game: 'Real Madrid vs Barcelona',
+    pick: 'Real Madrid ML',
+    type: 'SEGURO',
+    odds: 1.26, prob: 62, rawProb: null, ev: -21,
+    kickoff: '2026-12-07T20:00:00.000Z',
+    firstAlertedAt: '2026-12-06T19:00:00.000Z',
+    lastAlertedAt: '2026-12-06T19:00:00.000Z',
+    alertCount: 1, status: 'alerted', preCheckedAt: null, resolvedAt: null, ledgerId: null,
+  };
+  const nowMs = Date.parse('2026-12-06T19:30:00.000Z');
+
+  // Salió de la lista (partido aún por jugar).
+  const gone = snapWith({ raw: [], markets: [mkMarket()], seguros: [], runAt: '2026-12-06T19:30:00.000Z' });
+  const rGone = evaluatePrecheckEntry(entry, gone, { nowMs });
+  assert.equal(rGone.stands, false);
+  assert.match(rGone.reasons.join(' '), /salió de la lista de Seguros/);
+
+  // Cuota fuera de rango (1.55).
+  const highOdds = snapWith({
+    raw: [], markets: [mkMarket()], seguros: [mkSeguro({ odds: 1.55 })],
+    runAt: '2026-12-06T19:30:00.000Z',
+  });
+  const rOdds = evaluatePrecheckEntry(entry, highOdds, { nowMs });
+  assert.equal(rOdds.stands, false);
+  assert.match(rOdds.reasons.join(' '), /fuera de 1\.13–1\.50/);
+
+  // Cal bajo 55%.
+  const lowCal = snapWith({
+    raw: [], markets: [mkMarket()], seguros: [mkSeguro({ calProb: 52 })],
+    runAt: '2026-12-06T19:30:00.000Z',
+  });
+  const rCal = evaluatePrecheckEntry(entry, lowCal, { nowMs });
+  assert.equal(rCal.stands, false);
+  assert.match(rCal.reasons.join(' '), /bajo 55%/);
+
+  // Sigue firme.
+  const same = snapWith({
+    raw: [], markets: [mkMarket()], seguros: [mkSeguro()],
+    runAt: '2026-12-06T19:30:00.000Z',
+  });
+  const rStands = evaluatePrecheckEntry(entry, same, { nowMs });
+  assert.equal(rStands.checked, true);
+  assert.equal(rStands.stands, true);
+});
+
+test('formatPrecheckAlert lleva cabecera propia y solo los cambios materiales', () => {
+  const entry = mkAlertedEntry();
+  const nowMs = Date.parse('2026-12-06T19:30:00.000Z');
+  const vetoed = snapWith({
+    vetoed: [{ ...mkOpp(), vetoReason: 'rlm_trap', vetoDetail: 'steam en contra' }],
+    raw: [mkOpp()],
+    markets: [mkMarket()],
+    runAt: '2026-12-06T19:30:00.000Z',
+  });
+  const same = snapWith({
+    approved: [mkOpp()],
+    raw: [mkOpp()],
+    markets: [mkMarket()],
+    runAt: '2026-12-06T19:30:00.000Z',
+  });
+  const rChanged = evaluatePrecheckEntry(entry, vetoed, { nowMs });
+  const rStands = evaluatePrecheckEntry(mkAlertedEntry({ key: 'otro||x||y', game: 'Otro vs Rival', pick: 'Otro ML' }), same, { nowMs });
+  const text = formatPrecheckAlert([rChanged, { ...rStands, checked: true, stands: true, reasons: [] }], nowMs);
+  assert.match(text, /RE-CHEQUEO PRE-INICIO/);
+  assert.match(text, /rlm_trap/);
+  assert.match(text, /1 siguen firmes/);
+  assert.doesNotMatch(text, /ESCÁNER —/);
+});
+
+// ---- T3 totales y spreads por línea (WORK 3) ----
+
+test('totalDirection y lineMoveTowardSide: semántica de totalDelta/spreadDeltaHome', () => {
+  assert.equal(totalDirection('OVER 228.5 Pts', '🏀 TOTALES NBA (OVER)'), 'over');
+  assert.equal(totalDirection('UNDER 232.5 Pts', '🏀 TOTALES NBA (UNDER)'), 'under');
+  assert.equal(totalDirection('Real Madrid ML', 'ML LOCAL'), null);
+  // Total: sube → OVER (+1.0), baja → UNDER.
+  assert.deepEqual(
+    lineMoveTowardSide({ totalOpen: 228.5, totalClose: 229.5, totalLine: 229.5 }, null, 'total', 'over'),
+    { movePts: 1, currentLine: 229.5, baselineLine: 228.5, usedOpen: true },
+  );
+  assert.equal(lineMoveTowardSide({ totalOpen: 232.5, totalClose: 231.5, totalLine: 231.5 }, null, 'total', 'under').movePts, 1);
+  assert.equal(lineMoveTowardSide({ totalOpen: 228.5, totalClose: 227.5, totalLine: 227.5 }, null, 'total', 'over').movePts, -1);
+  // Spread del local: -1.5 → -2.5 favorece al local (+1.0); -1.5 → -0.5 favorece al visitante.
+  assert.equal(lineMoveTowardSide({ spreadHomeOpen: -1.5, spreadHomeClose: -2.5, spreadLine: -2.5 }, null, 'spread', 'home').movePts, 1);
+  assert.equal(lineMoveTowardSide({ spreadHomeOpen: -1.5, spreadHomeClose: -0.5, spreadLine: -0.5 }, null, 'spread', 'away').movePts, 1);
+  assert.equal(lineMoveTowardSide({ spreadHomeOpen: -1.5, spreadHomeClose: -2.5, spreadLine: -2.5 }, null, 'spread', 'away').movePts, -1);
+  // Sin línea actual o sin baseline: null (no se dispara).
+  assert.equal(lineMoveTowardSide({ totalOpen: null, totalClose: 229.5, totalLine: 229.5 }, null, 'total', 'over'), null);
+  assert.equal(lineMoveTowardSide({ totalOpen: null, totalClose: null, totalLine: null }, null, 'total', 'over'), null);
+  // Sin apertura, la primera línea observada (lineRef) es el baseline.
+  assert.equal(lineMoveTowardSide({ totalLine: 230 }, { total: 228.5, spread: null }, 'total', 'over').movePts, 1.5);
+});
+
+test('T3 totales con apertura: dispara hacia el lado, no en contra, no sin datos, no por prob_below_min', () => {
+  const overOpp = {
+    ...mkOpp(),
+    game: 'Chicago Bulls vs Brooklyn Nets',
+    type: '🏀 TOTALES NBA (OVER)',
+    pick: 'OVER 228.5 Pts',
+    odds: 1.89, prob: 51, rawProb: 59, evPct: 1.2,
+  };
+  const overVeto = { ...overOpp, vetoReason: 'ev_below_min', vetoDetail: 'EV 1.2% < 2%' };
+  const mkt = (over = {}) => mkMarket({
+    game: 'Chicago Bulls vs Brooklyn Nets',
+    kickoff: '2026-12-08T01:00:00.000Z',
+    totalOpen: 228.5, totalClose: 228.5, totalLine: 228.5,
+    ...over,
+  });
+  // La línea sube 228.5 → 229.5 (+1.0 hacia OVER): dispara.
+  const prev = snapWith({ vetoed: [overVeto], raw: [overVeto], markets: [mkt()] });
+  const curr = snapWith({
+    vetoed: [overVeto], raw: [overVeto],
+    markets: [mkt({ totalClose: 229.5, totalLine: 229.5 })],
+    runAt: '2026-12-06T19:00:00.000Z',
+  });
+  const t3 = evaluateTriggers(prev, curr).triggers.filter((t) => t.id === 'T3');
+  assert.equal(t3.length, 1);
+  assert.match(t3[0].detail, /línea del total se movió 1\.0 pts hacia el OVER/);
+  assert.match(t3[0].detail, /228\.5 → 229\.5 vs apertura/);
+  assert.match(t3[0].action, /Candidata de pierna/);
+
+  // La línea baja (en contra del OVER): no dispara.
+  const against = snapWith({
+    vetoed: [overVeto], raw: [overVeto],
+    markets: [mkt({ totalClose: 227.5, totalLine: 227.5 })],
+    runAt: '2026-12-06T19:00:00.000Z',
+  });
+  assert.equal(evaluateTriggers(prev, against).triggers.filter((t) => t.id === 'T3').length, 0);
+
+  // UNDER con línea a la baja: dispara.
+  const underOpp = { ...overOpp, type: '🏀 TOTALES NBA (UNDER)', pick: 'UNDER 232.5 Pts' };
+  const underVeto = { ...underOpp, vetoReason: 'ev_below_min', vetoDetail: 'EV 1.2% < 2%' };
+  const mktU = (over = {}) => mkMarket({
+    game: 'Chicago Bulls vs Brooklyn Nets',
+    kickoff: '2026-12-08T01:00:00.000Z',
+    totalOpen: 232.5, totalClose: 232.5, totalLine: 232.5,
+    ...over,
+  });
+  const prevU = snapWith({ vetoed: [underVeto], raw: [underVeto], markets: [mktU()] });
+  const currU = snapWith({
+    vetoed: [underVeto], raw: [underVeto],
+    markets: [mktU({ totalClose: 231.5, totalLine: 231.5 })],
+    runAt: '2026-12-06T19:00:00.000Z',
+  });
+  assert.equal(evaluateTriggers(prevU, currU).triggers.filter((t) => t.id === 'T3').length, 1);
+
+  // Sin datos de línea (sin apertura ni referencia): no dispara.
+  const prevNo = snapWith({ vetoed: [overVeto], raw: [overVeto], markets: [mkt({ totalOpen: null, totalClose: null, totalLine: null })] });
+  const currNo = snapWith({
+    vetoed: [overVeto], raw: [overVeto],
+    markets: [mkt({ totalOpen: null, totalClose: 229.5, totalLine: 229.5 })],
+    runAt: '2026-12-06T19:00:00.000Z',
+  });
+  assert.equal(evaluateTriggers(prevNo, currNo).triggers.filter((t) => t.id === 'T3').length, 0);
+
+  // Veto por prob_below_min (no permitido): aunque la línea se mueva, no dispara.
+  const probVeto = { ...overOpp, vetoReason: 'prob_below_min', vetoDetail: 'Prob 48% < 53%' };
+  const prevP = snapWith({ vetoed: [probVeto], raw: [probVeto], markets: [mkt()] });
+  const currP = snapWith({
+    vetoed: [probVeto], raw: [probVeto],
+    markets: [mkt({ totalClose: 229.5, totalLine: 229.5 })],
+    runAt: '2026-12-06T19:00:00.000Z',
+  });
+  assert.equal(evaluateTriggers(prevP, currP).triggers.filter((t) => t.id === 'T3').length, 0);
+});
+
+test('T3 spreads: dispara con spread hacia el lado; no en contra; no sin datos', () => {
+  const homeSpread = {
+    ...mkOpp(), type: '⚡ HÁNDICAP ASIÁTICO (-1.5)', pick: 'Real Madrid -1.5 (Gana por 2+ goles)',
+    odds: 2.1, prob: 48.9, rawProb: 56, evPct: 3,
+  };
+  const homeVeto = { ...homeSpread, vetoReason: 'ev_below_min', vetoDetail: 'EV 1.0%' };
+  const mkt = (over = {}) => mkMarket({
+    spreadHomeOpen: -1.5, spreadHomeClose: -1.5, spreadLine: -1.5,
+    ...over,
+  });
+  // Spread del local -1.5 → -2.5 (a favor del local): dispara.
+  const prev = snapWith({ vetoed: [homeVeto], raw: [homeVeto], markets: [mkt()] });
+  const curr = snapWith({
+    vetoed: [homeVeto], raw: [homeVeto],
+    markets: [mkt({ spreadHomeClose: -2.5, spreadLine: -2.5 })],
+    runAt: '2026-12-06T19:00:00.000Z',
+  });
+  const t3 = evaluateTriggers(prev, curr).triggers.filter((t) => t.id === 'T3');
+  assert.equal(t3.length, 1);
+  assert.match(t3[0].detail, /línea del spread se movió 1\.0 pts hacia Real Madrid/);
+
+  // Pick del visitante con el mismo movimiento (a favor del local): no dispara.
+  const awaySpread = { ...homeSpread, pick: 'Barcelona +1.5 (Cubre Línea)', type: '⚡ HÁNDICAP ASIÁTICO (+1.5)' };
+  const awayVeto = { ...awaySpread, vetoReason: 'ev_below_min', vetoDetail: 'EV 1.0%' };
+  const prevA = snapWith({ vetoed: [awayVeto], raw: [awayVeto], markets: [mkt()] });
+  const currA = snapWith({
+    vetoed: [awayVeto], raw: [awayVeto],
+    markets: [mkt({ spreadHomeClose: -2.5, spreadLine: -2.5 })],
+    runAt: '2026-12-06T19:00:00.000Z',
+  });
+  assert.equal(evaluateTriggers(prevA, currA).triggers.filter((t) => t.id === 'T3').length, 0);
+
+  // Pick del visitante con spread -1.5 → -0.5 (a favor del visitante): dispara.
+  const currA2 = snapWith({
+    vetoed: [awayVeto], raw: [awayVeto],
+    markets: [mkt({ spreadHomeClose: -0.5, spreadLine: -0.5 })],
+    runAt: '2026-12-06T19:00:00.000Z',
+  });
+  assert.equal(evaluateTriggers(prevA, currA2).triggers.filter((t) => t.id === 'T3').length, 1);
+
+  // Sin apertura ni referencia: no dispara.
+  const prevNo = snapWith({ vetoed: [homeVeto], raw: [homeVeto], markets: [mkt({ spreadHomeOpen: null, spreadHomeClose: null, spreadLine: null })] });
+  const currNo = snapWith({
+    vetoed: [homeVeto], raw: [homeVeto],
+    markets: [mkt({ spreadHomeOpen: null, spreadHomeClose: -2.5, spreadLine: -2.5 })],
+    runAt: '2026-12-06T19:00:00.000Z',
+  });
+  assert.equal(evaluateTriggers(prevNo, currNo).triggers.filter((t) => t.id === 'T3').length, 0);
+});
+
+test('T3 totales NBA sin apertura: usa la primera línea observada; no re-dispara sin profundizar ≥0.5', () => {
+  const overOpp = {
+    ...mkOpp(),
+    game: 'Chicago Bulls vs Brooklyn Nets',
+    type: '🏀 TOTALES NBA (OVER)',
+    pick: 'OVER 228.5 Pts',
+    odds: 1.89, prob: 51, rawProb: 59, evPct: 1.2,
+  };
+  const overVeto = { ...overOpp, vetoReason: 'consensus_votes', vetoDetail: '1/2 Votos' };
+  // Mercado NBA: sin apertura ni deltas, solo línea actual (overUnder).
+  const mktNba = (totalLine) => mkMarket({
+    game: 'Chicago Bulls vs Brooklyn Nets',
+    kickoff: '2026-12-08T01:00:00.000Z',
+    totalOpen: null, totalClose: null, totalLine: null,
+    overUnder: totalLine,
+    homeOdds: 1.62, awayOdds: 2.36, openHome: null, openAway: null,
+  });
+  const prev0 = snapWith({ vetoed: [overVeto], raw: [overVeto], markets: [mktNba(228.5)] });
+  const curr1 = snapWith({
+    vetoed: [overVeto], raw: [overVeto], markets: [mktNba(228.5)],
+    runAt: '2026-12-06T19:00:00.000Z',
+  });
+  const r1 = evaluateTriggers(prev0, curr1);
+  assert.equal(r1.triggers.filter((t) => t.id === 'T3').length, 0);
+  // La primera línea observada queda como referencia.
+  assert.equal(r1.nextState.opps[oppKey(overOpp)].lineRef.total, 228.5);
+
+  // La línea sube a 230.0 (+1.5 vs referencia): dispara.
+  const curr2 = snapWith({
+    vetoed: [overVeto], raw: [overVeto], markets: [mktNba(230)],
+    runAt: '2026-12-06T20:00:00.000Z',
+  });
+  const r2 = evaluateTriggers(r1.nextState, curr2);
+  const t3 = r2.triggers.filter((x) => x.id === 'T3');
+  assert.equal(t3.length, 1);
+  assert.match(t3[0].detail, /vs primera línea observada/);
+
+  // Misma línea una hora después: silencio.
+  const curr3 = snapWith({
+    vetoed: [overVeto], raw: [overVeto], markets: [mktNba(230)],
+    runAt: '2026-12-06T21:00:00.000Z',
+  });
+  assert.equal(evaluateTriggers(r2.nextState, curr3).triggers.filter((t) => t.id === 'T3').length, 0);
+
+  // Se profundiza a 230.6 (+0.6 más allá de la alertada): re-dispara.
+  const curr4 = snapWith({
+    vetoed: [overVeto], raw: [overVeto], markets: [mktNba(230.6)],
+    runAt: '2026-12-06T22:00:00.000Z',
+  });
+  assert.equal(evaluateTriggers(r2.nextState, curr4).triggers.filter((t) => t.id === 'T3').length, 1);
+});
+
+// ---- Fallos (WORK 4) ----
+
+test('bumpFailures: primera del día count 1; segunda count 2; día nuevo reinicia a 1', () => {
+  const first = bumpFailures(null, { date: '2026-12-07', error: 'todos los fetches fallaron', at: '2026-12-07T16:00:00.000Z' });
+  assert.equal(first.failures.count, 1);
+  assert.equal(first.isFirstFailureToday, true);
+  assert.equal(first.failures.date, '2026-12-07');
+  assert.equal(first.failures.lastError, 'todos los fetches fallaron');
+  const second = bumpFailures(first.failures, { date: '2026-12-07', error: 'otro error', at: '2026-12-07T17:00:00.000Z' });
+  assert.equal(second.failures.count, 2);
+  assert.equal(second.isFirstFailureToday, false);
+  assert.equal(second.failures.lastError, 'otro error');
+  const nextDay = bumpFailures(second.failures, { date: '2026-12-08', error: 'falla nueva', at: '2026-12-08T10:00:00.000Z' });
+  assert.equal(nextDay.failures.count, 1);
+  assert.equal(nextDay.isFirstFailureToday, true);
+});
+
+// ---- Helper jugado/no jugado (WORK 1) ----
+
+test('markAlertedPickResolved y formatAlertedList: marca, no inventa ledgerId, lista', () => {
+  let reg = {};
+  upsertAlertedPick(reg, {
+    key: oppKey(mkOpp()), triggerId: 'T1', game: 'Real Madrid vs Barcelona',
+    pick: 'Real Madrid ML', type: 'ML LOCAL', odds: 1.9, prob: 58, rawProb: 65,
+    ev: 8, kickoff: '2026-12-07T20:00:00.000Z',
+  }, '2026-12-06T19:00:00.000Z');
+  upsertAlertedPick(reg, {
+    key: seguroKey(mkSeguro()), triggerId: 'T5', game: 'Real Madrid vs Barcelona',
+    pick: 'Real Madrid ML', type: 'SEGURO', odds: 1.26, prob: 62, rawProb: null,
+    ev: -21, kickoff: '2026-12-07T20:00:00.000Z',
+  }, '2026-12-06T19:00:00.000Z');
+
+  // Marcar jugado con ledger: guarda el id.
+  const r1 = markAlertedPickResolved(reg, oppKey(mkOpp()), {
+    played: true, ledgerId: 'abc123', now: '2026-12-07T21:00:00.000Z',
+  });
+  assert.equal(r1.entry.status, 'played');
+  assert.equal(r1.entry.ledgerId, 'abc123');
+  assert.equal(r1.entry.resolvedAt, '2026-12-07T21:00:00.000Z');
+
+  // Marcar no jugado sin ledger: ledgerId queda null (no se inventa).
+  const r2 = markAlertedPickResolved(r1.alertedPicks, seguroKey(mkSeguro()), { played: false });
+  assert.equal(r2.entry.status, 'not-played');
+  assert.equal(r2.entry.ledgerId, null);
+
+  // Clave desconocida: lanza.
+  assert.throws(() => markAlertedPickResolved(r2.alertedPicks, 'inexistente||x||y', { played: true }), /sin entrada alertada/);
+
+  // Lista: sin resolver queda vacía; --list-all muestra las dos.
+  assert.equal(formatAlertedList(r2.alertedPicks), 'Sin picks alertadas sin resolver.');
+  const all = formatAlertedList(r2.alertedPicks, { all: true });
+  assert.match(all, /Real Madrid vs Barcelona — Real Madrid ML @1\.9/);
+  assert.match(all, /played \| ledger: abc123/);
+  assert.match(all, /not-played/);
+});
+
+test('scanner-played CLI: marca played en un estado temporal y --list lo refleja', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'scanner-played-'));
+  try {
+    const statePath = join(dir, 'scanner-state.json');
+    const key = oppKey(mkOpp());
+    const state = {
+      version: 1, runAt: '2026-12-06T19:00:00.000Z', opps: {}, markets: {}, seguros: {},
+      alertedPicks: { [key]: mkAlertedEntry() },
+      runs: 1,
+    };
+    writeFileSync(statePath, JSON.stringify(state, null, 2));
+    const env = { ...process.env, SCANNER_STATE_PATH: statePath };
+
+    const before = execFileSync('node', [PLAYED_CLI, '--list'], { env, encoding: 'utf8' });
+    assert.match(before, /Real Madrid vs Barcelona — Real Madrid ML @1\.9/);
+    assert.match(before, /alerted/);
+
+    const out = execFileSync('node', [PLAYED_CLI, '--key', key, '--played', '--ledger', 'led-1', '--note', 'jugado en Bet365'], { env, encoding: 'utf8' });
+    assert.match(out, /OK: .* → played \(ledger: led-1\)/);
+
+    const saved = JSON.parse(readFileSync(statePath, 'utf8'));
+    assert.equal(saved.alertedPicks[key].status, 'played');
+    assert.equal(saved.alertedPicks[key].ledgerId, 'led-1');
+    assert.equal(saved.alertedPicks[key].resolutionNote, 'jugado en Bet365');
+    assert.ok(saved.alertedPicks[key].resolvedAt);
+    // El resto del estado se preserva.
+    assert.equal(saved.runs, 1);
+
+    const after = execFileSync('node', [PLAYED_CLI, '--list'], { env, encoding: 'utf8' });
+    assert.equal(after.trim(), 'Sin picks alertadas sin resolver.');
+    const all = execFileSync('node', [PLAYED_CLI, '--list-all'], { env, encoding: 'utf8' });
+    assert.match(all, /played \| ledger: led-1/);
+
+    // Clave desconocida: error y salida 1.
+    assert.throws(
+      () => execFileSync('node', [PLAYED_CLI, '--key', 'no||existe||x', '--played'], { env, encoding: 'utf8' }),
+      /sin entrada alertada/,
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
