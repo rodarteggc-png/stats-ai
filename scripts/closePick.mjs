@@ -36,6 +36,26 @@ function writeLedger(picks) {
   fs.writeFileSync(LEDGER_PATH, content, 'utf-8');
 }
 
+// Resuelve la cuota de cierre al cerrar un pick (pura, testeable).
+// Prioridad: (1) --closing-odds explícito; (2) el cierre YA CAPTURADO por
+// captureClosingOdds.mjs (sin él, un cierre manual sin flag borraba el CLV
+// capturado y lo dejaba en null); (3) null = CLV desconocido, nunca la cuota
+// publicada (ese bug dejaba clvPct 0; ver gradeLedger.mjs).
+export function resolveClosingOdds(pick, flagOdds) {
+  const placedOdds = Number(pick?.placedOdds);
+  const flag = Number.isFinite(flagOdds) && flagOdds > 1 ? flagOdds : null;
+  if (flag !== null) {
+    const clvPct = Number.isFinite(placedOdds) && placedOdds > 1
+      ? Number((((placedOdds / flag) - 1) * 100).toFixed(2)) : null;
+    return { closingOdds: flag, clvPct };
+  }
+  const existing = Number(pick?.closingOdds);
+  if (Number.isFinite(existing) && existing > 1) {
+    return { closingOdds: existing, clvPct: pick?.clvPct ?? null };
+  }
+  return { closingOdds: null, clvPct: null };
+}
+
 const args = process.argv.slice(2);
 const isList = args.includes('--list-pending') || args.includes('--list');
 const isSummary = args.includes('--summary');
@@ -108,10 +128,8 @@ if (pickId && result) {
   const placedOdds = Number(p.placedOdds);
   // Sin cuota de cierre capturada no hay CLV: null, nunca se copia la cuota
   // publicada (ese bug dejaba clvPct 0 en todos los cierres; ver gradeLedger.mjs).
-  const finalCloseOdds = Number.isFinite(closingOdds) && closingOdds > 1 ? closingOdds : null;
-
-  // Cálculo CLV: ((placed / close) - 1) * 100; null si no hay cierre real.
-  const clvPct = finalCloseOdds && Number.isFinite(placedOdds) && placedOdds > 1 ? Number((((placedOdds / finalCloseOdds) - 1) * 100).toFixed(2)) : null;
+  // Si captureClosingOdds.mjs ya capturó el cierre, se conserva.
+  const { closingOdds: finalCloseOdds, clvPct } = resolveClosingOdds(p, closingOdds);
 
   // Cálculo PnL
   const pnlUnits = computePnl(result, p.placedOdds, p.stakeUnits);

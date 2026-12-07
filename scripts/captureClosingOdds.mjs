@@ -17,6 +17,14 @@
 //
 // No toca: despacho, 5 candados, Kelly, stakes, resultados ni P&L. Solo añade
 // campos de cierre a picks PENDING cuyo partido aún no empezó.
+//
+// Fuente de picks (Opción A, 2026-12-07): además del ledger, lee las picks
+// ALERTADAS de scanner-state.json (alertedPicks, --state-file). El ledger solo
+// contiene picks ya confirmados días después del partido, así que duePicks
+// sobre el ledger era 0 siempre y el CLV quedó en n=0 durante 13 días. Cada
+// cierre se guarda en data/closing_ledger.jsonl y la reconciliación de cada
+// corrida lo adjunta a la fila del ledger cuando esta aparece (realImport),
+// sin crear filas ni tocar result/stake/odds.
 // Requiere Node 18+ (fetch global). Sin dependencias.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -354,27 +362,189 @@ export async function loadLedgerRows({ ledgerFile, fetchFn = globalThis.fetch, g
 // aún no tiene); cada pick capturado actualiza sus campos de cierre en la
 // fila local si existe, y si no existe se agrega la fila de GitHub con el
 // cierre. Así el local se acerca a GitHub sin borrar nada.
+// Campos de cierre que la captura adjunta a una fila del ledger (los mismos
+// en la fusión de capturas frescas y en la reconciliación de cierres
+// guardados). Nunca incluye status/result/pnl/stake/odds del pick.
+export function closingFieldsOf(rec) {
+  return {
+    closingOdds: rec.closingOdds ?? null, closingOddsNoVig: rec.closingOddsNoVig ?? null,
+    clvPct: rec.clvPct ?? null, beatClosingLine: rec.beatClosingLine ?? null,
+    closingSource: rec.source || null, closingCapturedAt: rec.capturedAt || null,
+    closingLine: rec.closingLine ?? null, openOdds: rec.openOdds ?? null,
+    lineMovement: rec.lineMovement ?? null,
+  };
+}
+
 export function mergeCapturedClosures(localRows, githubRows, capturedRecords) {
   const byId = new Map((capturedRecords || []).map(r => [r.pickId, r]));
   const ghById = new Map((githubRows || []).map(row => [row.id, row]));
-  const closingFields = (rec) => ({
-    closingOdds: rec.closingOdds, closingOddsNoVig: rec.closingOddsNoVig,
-    clvPct: rec.clvPct, beatClosingLine: rec.beatClosingLine,
-    closingSource: rec.source, closingCapturedAt: rec.capturedAt,
-    closingLine: rec.closingLine, openOdds: rec.openOdds,
-    lineMovement: rec.lineMovement,
-  });
   const merged = (localRows || []).map(row => {
     const rec = byId.get(row.id);
-    return rec ? { ...row, ...closingFields(rec) } : row;
+    return rec ? { ...row, ...closingFieldsOf(rec) } : row;
   });
   const localIds = new Set(merged.map(row => row.id));
   for (const rec of capturedRecords || []) {
     if (localIds.has(rec.pickId)) continue;
     const ghRow = ghById.get(rec.pickId);
-    if (ghRow) merged.push({ ...ghRow, ...closingFields(rec) });
+    if (ghRow) merged.push({ ...ghRow, ...closingFieldsOf(rec) });
   }
   return merged;
+}
+
+// ---------------------------------------------------------------------------
+// Fuente alertada (Opción A, 2026-12-07) + reconciliación de cierres guardados
+// ---------------------------------------------------------------------------
+
+// Identidad canónica de un pick para emparejar un cierre guardado con su fila
+// del ledger cuando los textos difieren en forma pero no en sustancia
+// ("Sevilla ML" alertado vs "Victoria Sevilla (1X2)" en el ledger). El
+// partido, la fecha y la cuota se comparan aparte en identitiesMatch.
+export function pickIdentityKey(pick) {
+  const [homeName, awayName] = String(pick.game || '').split(' vs ').map(s => s.trim());
+  const mkt = pickMarket(pick);
+  if (mkt.market === 'unsupported') return `unsupported:${normalizeName(pick.pick)}`;
+  if (mkt.market === 'total') return `total:${mkt.isOver ? 'over' : 'under'}:${mkt.line}`;
+  if (mkt.market === 'spread') {
+    const side = sideOfPick(pick, homeName, awayName);
+    return `spread:${side || '?'}:${mkt.line}`;
+  }
+  const side = mkt.side || sideOfPick(pick, homeName, awayName);
+  return `moneyline:${side || '?'}`;
+}
+
+function sportForLeague(league) {
+  const l = normalizeName(league || '');
+  if (l === 'nba') return 'Baloncesto';
+  if (l === 'nfl') return 'NFL';
+  if (l === 'ncaaf' || l.includes('colegial')) return 'NCAAF';
+  if (l === 'mlb' || l.includes('major league baseball')) return 'MLB';
+  return 'Fútbol'; // el resto de ligas del estado son de fútbol
+}
+
+function sportForType(type) {
+  const t = String(type || '');
+  if (/NBA|🏀/.test(t)) return 'Baloncesto';
+  if (/NFL|🏈/.test(t)) return 'NFL';
+  if (/NCAAF|🎓/.test(t)) return 'NCAAF';
+  if (/MLB|⚾/.test(t)) return 'MLB';
+  return null;
+}
+
+// Lee las picks alertadas de scanner-state.json (registro del escáner +
+// pre-chequeo) y las devuelve como picks PENDING listas para duePicks +
+// captureForPick. El deporte/liga se enriquece desde opps/seguros del mismo
+// estado (la entrada alertada no los trae). Solo status 'alerted'; las
+// resueltas (played/not-played) y expiradas quedan fuera. Nunca lanza: si el
+// estado falta o es inválido devuelve picks vacíos con el motivo.
+export function loadAlertedPicks(statePath) {
+  try {
+    if (!fs.existsSync(statePath)) return { picks: [], source: 'missing', error: `sin archivo: ${statePath}` };
+    const state = JSON.parse(fs.readFileSync(statePath, 'utf-8'));
+    const reg = state.alertedPicks || {};
+    const opps = Object.values(state.opps || {});
+    const seguros = Object.values(state.seguros || {});
+    const picks = [];
+    const ledgerIdByPickKey = {};
+    for (const e of Object.values(reg)) {
+      if (!e || e.status !== 'alerted') continue;
+      const game = String(e.game || '');
+      const pickText = String(e.pick || '');
+      const kickoffMs = Date.parse(e.kickoff || '');
+      if (!game || !pickText || !Number.isFinite(kickoffMs)) continue;
+      const odds = Number(e.odds);
+      let sport = null;
+      let league = null;
+      const opp = opps.find(o => o && String(o.game || '') === game);
+      if (opp) { sport = opp.sport || null; league = opp.league || null; }
+      if (!league) {
+        const seg = seguros.find(s => s && String(s.game || '') === game);
+        if (seg) league = seg.league || null;
+      }
+      if (!sport && league) sport = sportForLeague(league);
+      if (!sport) sport = sportForType(e.type);
+      const id = `alerted:${normalizeName(game)}||${normalizeName(pickText)}||${kickoffMs}`;
+      picks.push({
+        id, status: 'PENDING', origin: 'alerted',
+        game, gameDate: new Date(kickoffMs).toISOString(), pick: pickText,
+        placedOdds: Number.isFinite(odds) && odds > 1 ? odds : null,
+        sport, league,
+      });
+      if (e.ledgerId) ledgerIdByPickKey[id] = e.ledgerId;
+    }
+    return { picks, source: 'scanner-state', ledgerIdByPickKey };
+  } catch (err) {
+    return { picks: [], source: 'error', error: err.message };
+  }
+}
+
+// Historial de cierres guardados (append-only). Una línea inválida se salta;
+// nunca rompe la corrida.
+export function readStoredClosures(closingFile) {
+  if (!fs.existsSync(closingFile)) return [];
+  return fs.readFileSync(closingFile, 'utf-8').split('\n').filter(Boolean).map(l => {
+    try { return JSON.parse(l); } catch { return null; }
+  }).filter(Boolean);
+}
+
+function identitiesMatch(rec, row) {
+  if (normalizeName(rec.game) !== normalizeName(row.game)) return false;
+  if (pickIdentityKey(rec) !== pickIdentityKey(row)) return false;
+  const a = Date.parse(rec.gameDate);
+  const b = Date.parse(row.gameDate);
+  if (!Number.isFinite(a) || !Number.isFinite(b) || Math.abs(a - b) > 60000) return false;
+  const pa = Number(rec.placedOdds);
+  const pb = Number(row.placedOdds ?? row.odds);
+  if (Number.isFinite(pa) && Number.isFinite(pb) && Math.abs(pa - pb) > 0.01) return false;
+  return true;
+}
+
+// Adjunta los cierres guardados (closing_ledger.jsonl) a las filas del ledger
+// que ya existen y aún no tienen cierre. El pick entra al ledger días
+// después del partido (realImport), así que sin este paso el cierre capturado
+// antes del inicio quedaría huérfano. Reglas: nunca sobrescribe un cierre ya
+// guardado (closingCapturedAt o closingOdds presentes); si varias filas
+// coinciden con un registro no se adjunta a ninguna (ambigüedad); si varios
+// registros coinciden con una fila gana el más reciente (la última captura
+// antes del inicio es el cierre). Pura (sin I/O) para poder probarla.
+export function reconcileStoredClosures(localRows, storedRecords, { ledgerIdByPickKey = {} } = {}) {
+  const records = (storedRecords || []).filter(r => r && r.game && r.pick && r.gameDate);
+  const byPickId = new Map();
+  for (const r of records) {
+    if (!r.pickId) continue;
+    const prev = byPickId.get(r.pickId);
+    if (!prev || Date.parse(r.capturedAt || '') > Date.parse(prev.capturedAt || '')) byPickId.set(r.pickId, r);
+  }
+  const ledgerIdByKey = ledgerIdByPickKey || {};
+  const attached = [];
+  const rows = (localRows || []).map(row => {
+    if (row.closingCapturedAt || row.closingOdds != null) return row;
+    let rec = byPickId.get(row.id) || null;
+    if (!rec) {
+      const keyEntry = Object.entries(ledgerIdByKey).find(([, lid]) => lid === row.id);
+      if (keyEntry) rec = byPickId.get(keyEntry[0]) || null;
+    }
+    if (!rec) {
+      const cands = records.filter(r => identitiesMatch(r, row));
+      if (cands.length === 1) {
+        rec = cands[0];
+      } else if (cands.length > 1) {
+        // Varias capturas del mismo pick en la ventana: gana la más reciente.
+        const keys = new Set(cands.map(r => `${r.game}|${r.pick}|${r.gameDate}|${r.placedOdds}`));
+        if (keys.size === 1) {
+          cands.sort((a, b) => Date.parse(b.capturedAt || '') - Date.parse(a.capturedAt || ''));
+          rec = cands[0];
+        }
+      }
+    }
+    if (!rec) return row;
+    attached.push({
+      rowId: row.id, pickId: rec.pickId || null, origin: rec.origin || null,
+      closingOdds: rec.closingOdds ?? null, clvPct: rec.clvPct ?? null,
+      closingLine: rec.closingLine ?? null, lineMoved: Boolean(rec.lineMoved),
+    });
+    return { ...row, ...closingFieldsOf(rec) };
+  });
+  return { rows, attached };
 }
 
 function writeRows(file, rows) {
@@ -396,6 +566,7 @@ export async function captureForPick(pick, fetchFn = globalThis.fetch, cache = n
   const capturedAt = new Date().toISOString();
   const record = {
     pickId: pick.id, capturedAt, source: 'espn_draftkings',
+    origin: pick.origin || 'ledger',
     game: pick.game, gameDate: pick.gameDate, pick: pick.pick,
     placedOdds: Number(pick.placedOdds || pick.odds),
     openOdds: ext.openOdds ?? null, openLine: ext.openLine ?? null,
@@ -412,12 +583,13 @@ export async function captureForPick(pick, fetchFn = globalThis.fetch, cache = n
 // CLI
 // ---------------------------------------------------------------------------
 function parseArgs(argv) {
-  const a = { dryRun: false, paper: false, windowMins: 90, testEvent: null };
+  const a = { dryRun: false, paper: false, windowMins: 90, testEvent: null, stateFile: null };
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--dry-run') a.dryRun = true;
     else if (argv[i] === '--paper') a.paper = true;
     else if (argv[i] === '--window-mins') a.windowMins = Number(argv[++i]) || 90;
     else if (argv[i] === '--test-event') a.testEvent = argv[++i];
+    else if (argv[i] === '--state-file') a.stateFile = argv[++i] || null;
   }
   return a;
 }
@@ -455,18 +627,28 @@ async function main() {
   const { rows, source } = args.paper
     ? { rows: readRows(ledgerFile), source: 'local' }
     : await loadLedgerRows({ ledgerFile });
-  if (!rows.length) {
-    console.log(`Sin picks en el ledger (${source}); nada que capturar.`);
-    return;
-  }
   const now = Date.now();
   const due = duePicks(rows, now, args.windowMins);
   console.log(`Ledger (${source}): ${rows.length} picks, ${due.length} PENDING con inicio en los próximos ${args.windowMins} min (ahora ${new Date(now).toISOString()}).`);
-  if (!due.length) return;
+
+  // Fuente alertada (Opción A, 2026-12-07): el ledger solo trae picks ya
+  // confirmados días después del partido; las picks alertadas pre-kickoff
+  // viven en scanner-state.json. Solo en modo real (no --paper).
+  let alerted = [];
+  let ledgerIdByPickKey = {};
+  if (args.stateFile && !args.paper) {
+    const loaded = loadAlertedPicks(args.stateFile);
+    alerted = loaded.picks;
+    ledgerIdByPickKey = loaded.ledgerIdByPickKey || {};
+    console.log(`Alertadas (${loaded.source}): ${alerted.length} activas, ${duePicks(alerted, now, args.windowMins).length} con inicio en los próximos ${args.windowMins} min.`);
+    if (loaded.error) console.warn(`[capture] Alertadas no disponibles (${loaded.error}); sigo solo con ledger.`);
+  }
+  const alertedDue = duePicks(alerted, now, args.windowMins);
+  const toCapture = [...due, ...alertedDue];
 
   const cache = new Map();
   const results = [];
-  for (const pick of due) {
+  for (const pick of toCapture) {
     const r = await captureForPick(pick, globalThis.fetch, cache);
     results.push(r);
     if (r.ok) {
@@ -478,18 +660,36 @@ async function main() {
   }
 
   const captured = results.filter(r => r.ok);
-  if (args.dryRun) { console.log(`DRY-RUN: ${captured.length} capturas, sin escribir nada.`); return; }
-  if (!captured.length) return;
+  const freshRecords = captured.map(r => r.record);
 
-  // 1. Historial de cierres (append-only).
-  const closingLines = captured.map(r => JSON.stringify(r.record)).join('\n') + '\n';
-  fs.appendFileSync(closingFile, closingLines, 'utf-8');
+  // Reconciliación: los cierres capturados antes del inicio se guardan en
+  // closing_ledger.jsonl; el pick entra al ledger días después (realImport).
+  // Cada corrida adjunta los cierres guardados a las filas que ya existen y
+  // aún no tienen cierre. Corre siempre, aunque no haya nada que capturar.
+  const stored = [...readStoredClosures(closingFile), ...freshRecords];
+  const localRows = readRows(ledgerFile);
+  const { rows: reconciled, attached } = reconcileStoredClosures(localRows, stored, { ledgerIdByPickKey });
+
+  if (args.dryRun) {
+    console.log(`DRY-RUN: ${freshRecords.length} captura(s), ${attached.length} reconciliación(es) pendiente(s), sin escribir nada.`);
+    for (const a of attached) {
+      console.log(`  ↔ reconciliaría ${a.rowId} <- ${a.pickId || a.origin || '?'} (cierre ${a.closingOdds ?? 'sin cuota exacta'}${a.clvPct !== null && a.clvPct !== undefined ? `, CLV ${a.clvPct}%` : ''}${a.lineMoved ? ', LÍNEA MOVIDA' : ''})`);
+    }
+    return;
+  }
+  if (freshRecords.length) {
+    // 1. Historial de cierres (append-only).
+    const closingLines = freshRecords.map(r => JSON.stringify(r)).join('\n') + '\n';
+    fs.appendFileSync(closingFile, closingLines, 'utf-8');
+  }
   // 2. Ledger local: solo campos de cierre; status/result/pnl intactos.
   // La fusión conserva todas las filas locales y agrega los picks
   // capturados que no existen en local (con su contenido de GitHub).
-  const updated = mergeCapturedClosures(readRows(ledgerFile), rows, captured.map(r => r.record));
-  writeRows(ledgerFile, updated);
-  console.log(`Guardado: ${captured.length} cierre(s) en ${closingFile} y actualizados en ${ledgerFile}.`);
+  const merged = mergeCapturedClosures(reconciled, rows, freshRecords);
+  if (JSON.stringify(merged) !== JSON.stringify(localRows)) {
+    writeRows(ledgerFile, merged);
+  }
+  console.log(`Guardado: ${freshRecords.length} cierre(s) en ${closingFile}; ${attached.length} cierre(s) reconciliado(s) en ${ledgerFile}.`);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

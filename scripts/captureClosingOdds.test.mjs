@@ -9,7 +9,8 @@ import { join } from 'node:path';
 import {
   americanToDecimal, namesMatch, espnLeagueFor, extractClosing,
   findEvent, duePicks, devigDecimal, clvPct, captureForPick,
-  loadLedgerRows, mergeCapturedClosures,
+  loadLedgerRows, mergeCapturedClosures, pickIdentityKey,
+  loadAlertedPicks, readStoredClosures, reconcileStoredClosures,
 } from './captureClosingOdds.mjs';
 
 // Fixture realista: Wizards @ Pacers, 2026-11-12T00:00Z (verificado en ESPN).
@@ -308,4 +309,176 @@ test('mergeCapturedClosures: conserva filas locales, actualiza el cierre y agreg
   const gh2 = merged.find(r => r.id === 'gh-2');
   assert.equal(gh2.game, 'C vs D', 'la fila de GitHub se agrega con su contenido');
   assert.equal(gh2.closingOdds, 1.75);
+});
+
+// ---------------------------------------------------------------------------
+// Fuente alertada (Opción A, 2026-12-07): el ledger solo trae picks ya
+// confirmados días después del partido; las picks pre-kickoff viven en
+// scanner-state.json (alertedPicks). Sin esta fuente duePicks era 0 siempre.
+// ---------------------------------------------------------------------------
+
+test('pickIdentityKey iguala "Sevilla ML" con "Victoria Sevilla (1X2)"', () => {
+  const a = { game: 'Sevilla vs Málaga', pick: 'Sevilla ML' };
+  const b = { game: 'Sevilla vs Málaga', pick: 'Victoria Sevilla (1X2)' };
+  assert.equal(pickIdentityKey(a), pickIdentityKey(b));
+  assert.equal(pickIdentityKey(a), 'moneyline:home');
+  const c = { game: 'Sevilla vs Málaga', pick: 'Málaga ML' };
+  assert.notEqual(pickIdentityKey(a), pickIdentityKey(c), 'el lado visitante difiere');
+  const d = { game: 'Chicago Bulls vs Brooklyn Nets', pick: 'OVER 228.5 Pts' };
+  const e = { game: 'Chicago Bulls vs Brooklyn Nets', pick: 'OVER 229.5 Pts' };
+  assert.notEqual(pickIdentityKey(d), pickIdentityKey(e), 'la línea movida difiere');
+});
+
+function stateFile(state) {
+  const dir = mkdtempSync(join(tmpdir(), 'capture-state-'));
+  const file = join(dir, 'scanner-state.json');
+  writeFileSync(file, JSON.stringify(state), 'utf-8');
+  return { dir, file };
+}
+
+test('loadAlertedPicks: solo alerted, con deporte/liga desde opps y seguros', () => {
+  const state = {
+    alertedPicks: {
+      'Chicago Bulls vs Brooklyn Nets||🏀 TOTALES NBA (OVER)||OVER 228.5 Pts': {
+        game: 'Chicago Bulls vs Brooklyn Nets', pick: 'OVER 228.5 Pts',
+        type: '🏀 TOTALES NBA (OVER)', odds: 1.89, kickoff: '2026-12-08T01:00:00Z', status: 'alerted',
+      },
+      'Sevilla vs Málaga||Sevilla': {
+        game: 'Sevilla vs Málaga', pick: 'Sevilla ML', type: 'Seguro',
+        odds: 1.43, kickoff: '2026-12-07T20:00:00Z', status: 'alerted',
+      },
+      'Viejo vs Otro||X': {
+        game: 'Viejo vs Otro', pick: 'X ML', odds: 2.0,
+        kickoff: '2026-12-01T20:00:00Z', status: 'played', ledgerId: 'viejo-1',
+      },
+      'Expirado vs Otro||Y': {
+        game: 'Expirado vs Otro', pick: 'Y ML', odds: 2.0,
+        kickoff: '2026-12-01T20:00:00Z', status: 'expired',
+      },
+    },
+    opps: {
+      'Chicago Bulls vs Brooklyn Nets||🏀 TOTALES NBA (OVER)||OVER 229.5 Pts': {
+        game: 'Chicago Bulls vs Brooklyn Nets', sport: 'Baloncesto', league: 'NBA', pick: 'OVER 229.5 Pts',
+      },
+    },
+    seguros: {
+      'Sevilla vs Málaga||Sevilla': { game: 'Sevilla vs Málaga', league: 'LaLiga' },
+    },
+  };
+  const { dir, file } = stateFile(state);
+  const { picks, source, ledgerIdByPickKey } = loadAlertedPicks(file);
+  assert.equal(source, 'scanner-state');
+  assert.equal(picks.length, 2, 'solo las alerted; played y expired quedan fuera');
+  const bulls = picks.find(p => p.game.includes('Bulls'));
+  assert.equal(bulls.sport, 'Baloncesto');
+  assert.equal(bulls.league, 'NBA');
+  assert.equal(bulls.status, 'PENDING');
+  assert.equal(bulls.placedOdds, 1.89);
+  assert.equal(bulls.origin, 'alerted');
+  const sev = picks.find(p => p.game.includes('Sevilla'));
+  assert.equal(sev.sport, 'Fútbol');
+  assert.equal(sev.league, 'LaLiga');
+  assert.equal(sev.placedOdds, 1.43);
+  assert.deepEqual(ledgerIdByPickKey, {});
+  rmSync(dir, { recursive: true, force: true });
+});
+
+test('loadAlertedPicks: archivo ausente o inválido no lanza', () => {
+  const r1 = loadAlertedPicks(join(tmpdir(), 'no-existe-scanner-state.json'));
+  assert.deepEqual(r1.picks, []);
+  assert.equal(r1.source, 'missing');
+  const dir = mkdtempSync(join(tmpdir(), 'capture-state-'));
+  const file = join(dir, 'scanner-state.json');
+  writeFileSync(file, 'ESTO NO ES JSON', 'utf-8');
+  const r2 = loadAlertedPicks(file);
+  assert.deepEqual(r2.picks, []);
+  assert.equal(r2.source, 'error');
+  rmSync(dir, { recursive: true, force: true });
+});
+
+test('readStoredClosures: ausente es vacío y las líneas inválidas se saltan', () => {
+  assert.deepEqual(readStoredClosures(join(tmpdir(), 'no-existe-closing.jsonl')), []);
+  const dir = mkdtempSync(join(tmpdir(), 'capture-closing-'));
+  const file = join(dir, 'closing_ledger.jsonl');
+  writeFileSync(file, '{"pickId":"a","closingOdds":1.5}\nLÍNEA MALA\n{"pickId":"b","closingOdds":null}\n', 'utf-8');
+  assert.deepEqual(readStoredClosures(file).map(r => r.pickId), ['a', 'b']);
+  rmSync(dir, { recursive: true, force: true });
+});
+
+const SEV_ROW = {
+  id: 'sev-1', status: 'PENDING', game: 'Sevilla vs Málaga',
+  gameDate: '2026-12-07T20:00:00Z', pick: 'Victoria Sevilla (1X2)',
+  placedOdds: 1.43, closingOdds: null, clvPct: null,
+};
+const SEV_REC = {
+  pickId: 'alerted:sevilla vs malaga||sevilla ml||1796644800000', origin: 'alerted',
+  source: 'espn_draftkings', capturedAt: '2026-12-07T19:10:00Z',
+  game: 'Sevilla vs Málaga', gameDate: '2026-12-07T20:00Z', pick: 'Sevilla ML',
+  placedOdds: 1.43, closingOdds: 1.42, closingOddsNoVig: 1.39, clvPct: 0.9,
+  beatClosingLine: true, closingLine: null, openOdds: 1.47, lineMovement: null,
+};
+
+test('reconcileStoredClosures: adjunta por identidad ML aunque el texto difiera', () => {
+  const { rows, attached } = reconcileStoredClosures([SEV_ROW], [SEV_REC]);
+  assert.equal(attached.length, 1);
+  assert.equal(rows[0].closingOdds, 1.42);
+  assert.equal(rows[0].clvPct, 0.9);
+  assert.equal(rows[0].closingSource, 'espn_draftkings');
+  assert.equal(rows[0].closingCapturedAt, '2026-12-07T19:10:00Z');
+  assert.equal(rows[0].status, 'PENDING', 'status intacto');
+  assert.equal(rows[0].placedOdds, 1.43, 'la cuota publicada intacta');
+});
+
+test('reconcileStoredClosures: no adjunta si la cuota difiere ni si ya hay cierre', () => {
+  const diffOdds = { ...SEV_ROW, placedOdds: 1.5 };
+  assert.equal(reconcileStoredClosures([diffOdds], [SEV_REC]).attached.length, 0);
+  const already = { ...SEV_ROW, closingOdds: 1.4, closingCapturedAt: '2026-12-07T18:00:00Z', clvPct: 2.1 };
+  const r = reconcileStoredClosures([already], [SEV_REC]);
+  assert.equal(r.attached.length, 0);
+  assert.equal(r.rows[0].closingOdds, 1.4, 'el cierre existente no se sobrescribe');
+  assert.equal(r.rows[0].clvPct, 2.1);
+});
+
+test('reconcileStoredClosures: por pickId y por ledgerId conocido; gana el más reciente', () => {
+  const row = {
+    id: 'led-1', status: 'CLOSED', game: 'A vs B', gameDate: '2026-12-07T20:00:00Z',
+    pick: 'OVER 2.5 Goles', placedOdds: 1.9, closingOdds: null,
+  };
+  const rec = {
+    pickId: 'led-1', origin: 'ledger', source: 'espn_draftkings', capturedAt: '2026-12-07T19:00:00Z',
+    game: 'A vs B', gameDate: '2026-12-07T20:00:00Z', pick: 'OVER 2.5 Goles',
+    placedOdds: 1.9, closingOdds: 1.85, clvPct: 2.7, beatClosingLine: true,
+    closingLine: 2.5, openOdds: 1.95, lineMovement: null,
+  };
+  const r1 = reconcileStoredClosures([row], [rec]);
+  assert.equal(r1.rows[0].closingOdds, 1.85);
+  const r2 = reconcileStoredClosures(
+    [{ ...SEV_ROW, id: 'sev-ledger-id' }], [SEV_REC],
+    { ledgerIdByPickKey: { [SEV_REC.pickId]: 'sev-ledger-id' } },
+  );
+  assert.equal(r2.attached.length, 1);
+  assert.equal(r2.rows[0].closingOdds, 1.42);
+  const old = { ...SEV_REC, capturedAt: '2026-12-07T18:30:00Z', closingOdds: 1.45, clvPct: -1.4 };
+  const r3 = reconcileStoredClosures([SEV_ROW], [old, SEV_REC]);
+  assert.equal(r3.rows[0].closingOdds, 1.42, 'varias capturas del mismo pick: gana la más reciente');
+});
+
+test('reconcileStoredClosures: línea movida se adjunta con movimiento y CLV null', () => {
+  const row = {
+    id: 'bulls-1', status: 'PENDING', game: 'Chicago Bulls vs Brooklyn Nets',
+    gameDate: '2026-12-08T01:00:00Z', pick: 'OVER 228.5 Pts', placedOdds: 1.89, closingOdds: null,
+  };
+  const rec = {
+    pickId: 'alerted:bulls', origin: 'alerted', source: 'espn_draftkings',
+    capturedAt: '2026-12-07T19:00:00Z', game: 'Chicago Bulls vs Brooklyn Nets',
+    gameDate: '2026-12-08T01:00:00Z', pick: 'OVER 228.5 Pts', placedOdds: 1.89,
+    closingOdds: null, clvPct: null, beatClosingLine: null, closingLine: 229.5,
+    openOdds: 1.94, lineMoved: true, reason: 'Línea movida', lineMovement: { hasMovement: true },
+  };
+  const { rows, attached } = reconcileStoredClosures([row], [rec]);
+  assert.equal(attached.length, 1);
+  assert.equal(rows[0].closingOdds, null);
+  assert.equal(rows[0].clvPct, null);
+  assert.equal(rows[0].closingLine, 229.5);
+  assert.equal(rows[0].closingCapturedAt, '2026-12-07T19:00:00Z');
 });
