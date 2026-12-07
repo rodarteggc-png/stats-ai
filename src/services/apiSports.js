@@ -420,12 +420,27 @@ export async function resolveApiSportsTeamId(teamName) {
   if (teamIdCache.has(normalized)) return teamIdCache.get(normalized);
   let resolved = null;
   try {
-    const data = await fetchApiSportsJson(`/v3/teams?search=${encodeURIComponent(teamName.trim())}`);
-    const candidates = Array.isArray(data?.response) ? data.response : [];
-    const exact = candidates.find((c) => normalizeTeamName(c?.team?.name) === normalized);
-    const matched = exact || candidates.find((c) => isTeamMatch(c?.team?.name || '', teamName));
-    const id = matched?.team?.id;
-    resolved = Number.isInteger(id) ? id : null;
+    // La búsqueda del proveedor es sensible a acentos (el almacén no los
+    // tiene): 'Atlético Madrid', 'Málaga', 'Alavés' devolvían 0 candidatos
+    // y quedaban unmapped (corrida 2026-12-07). Se envía la consulta sin
+    // acentos; el match se valida contra el nombre original (el matcher
+    // ya normaliza ambos lados). Si no hay match, reintento sin el
+    // prefijo de tipo de club: 'FC Badalona' no casa como subcadena de
+    // 'Badalona'. Máximo 2 búsquedas por equipo.
+    const stripAccents = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const queries = [];
+    const q1 = stripAccents(teamName.trim());
+    if (q1) queries.push(q1);
+    const q2 = q1.replace(/^(fc|cf|cd|ud|sd|ad)\s+/i, '').trim();
+    if (q2 && q2 !== q1) queries.push(q2);
+    for (const q of queries) {
+      const data = await fetchApiSportsJson(`/v3/teams?search=${encodeURIComponent(q)}`);
+      const candidates = Array.isArray(data?.response) ? data.response : [];
+      const exact = candidates.find((c) => normalizeTeamName(c?.team?.name) === normalized);
+      const matched = exact || candidates.find((c) => isTeamMatch(c?.team?.name || '', teamName));
+      const id = matched?.team?.id;
+      if (Number.isInteger(id)) { resolved = id; break; }
+    }
   } catch {
     resolved = null;
   }

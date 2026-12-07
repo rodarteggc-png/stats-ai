@@ -413,7 +413,7 @@ export async function runBatch({
   for (const u of universe) {
     if (teamIdByNormalized.has(u.normalized)) continue;
     const entry = map[u.normalized];
-    if (entry?.unmapped && entry.retryAfter && entry.retryAfter > todayIso) continue; // reintento a 30 días
+    if (entry?.unmapped && entry.retryAfter && entry.retryAfter > todayIso) continue; // reintento a 7 días
     if (requestsUsed >= budget) { logLine(`[batch] sin presupuesto para resolver ${u.name}`); break; }
     try {
       const res = await xgClient.resolveTeam(u.name);
@@ -423,7 +423,7 @@ export async function runBatch({
         teamIdByNormalized.set(u.normalized, res.teamId);
         mapChanged = true;
       } else {
-        const retry = addDaysStr(todayIso, 30);
+        const retry = addDaysStr(todayIso, 7);
         map[u.normalized] = { apiFootballId: null, unmapped: true, retryAfter: retry, lastSeen: todayIso };
         mapChanged = true;
         logLine(`[batch] sin id para ${u.name} (unmapped, reintento ${retry})`);

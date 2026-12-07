@@ -83,6 +83,19 @@ function installApiSportsMock({ barcaCorners = [4, 6, 5], madridCorners = [7, 5,
       if (q.includes('barca')) {
         return jsonRes({ response: [{ team: { id: 529, name: 'FC Barcelona' } }] });
       }
+      if (q === 'fc badalona') {
+        // El proveedor no casa 'FC Badalona' como subcadena de 'Badalona'.
+        return jsonRes({ response: [] });
+      }
+      if (q.includes('badalona')) {
+        return jsonRes({ response: [{ team: { id: 5250, name: 'Badalona' } }] });
+      }
+      if (q.includes('atletico')) {
+        return jsonRes({ response: [{ team: { id: 530, name: 'Atlético Madrid' } }] });
+      }
+      if (q.includes('malaga')) {
+        return jsonRes({ response: [{ team: { id: 1005, name: 'Málaga CF' } }] });
+      }
       if (q.includes('madrid')) {
         return jsonRes({ response: [{ team: { id: 541, name: 'Real Madrid' } }] });
       }
@@ -126,6 +139,23 @@ test('(i) resolución de id por alias y guardia femenil/varonil', async () => {
   assert.equal(await resolveApiSportsTeamId('Barcelona'), 529);
   assert.equal(await resolveApiSportsTeamId('Real Madrid'), 541);
   assert.equal(await resolveApiSportsTeamId('Equipo Inexistente ZZ'), null);
+});
+
+test('(i) resolución: la búsqueda se envía sin acentos (el almacén no los tiene)', async () => {
+  const calls = installApiSportsMock();
+  assert.equal(await resolveApiSportsTeamId('Atlético Madrid'), 530);
+  assert.equal(await resolveApiSportsTeamId('Málaga'), 1005);
+  const searchCalls = calls.filter((c) => c.includes('/teams?search='));
+  assert.ok(searchCalls.some((c) => c.includes('search=Atletico%20Madrid')), 'la consulta no debe llevar acentos');
+  assert.ok(!searchCalls.some((c) => c.includes('%C3%')), 'ninguna consulta debe llevar bytes UTF-8 de acentos');
+});
+
+test('(i) resolución: fallback sin prefijo FC/CF cuando la primera búsqueda no casa', async () => {
+  const calls = installApiSportsMock();
+  assert.equal(await resolveApiSportsTeamId('FC Badalona'), 5250);
+  const searchCalls = calls.filter((c) => c.includes('/teams?search='));
+  assert.equal(searchCalls.length, 2); // 'FC Badalona' (vacía) + 'Badalona'
+  assert.ok(searchCalls[1].includes('search=Badalona'));
 });
 
 // (vi) El parser ignora fixtures sin "Corner Kicks" y promedia solo los válidos.
