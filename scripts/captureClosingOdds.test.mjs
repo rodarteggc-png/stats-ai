@@ -11,6 +11,7 @@ import {
   findEvent, duePicks, devigDecimal, clvPct, captureForPick,
   loadLedgerRows, mergeCapturedClosures, pickIdentityKey,
   loadAlertedPicks, readStoredClosures, reconcileStoredClosures,
+  closingIdentityKey, dedupeClosingRecords,
 } from './captureClosingOdds.mjs';
 
 // Fixture realista: Wizards @ Pacers, 2026-11-12T00:00Z (verificado en ESPN).
@@ -481,4 +482,58 @@ test('reconcileStoredClosures: línea movida se adjunta con movimiento y CLV nul
   assert.equal(rows[0].clvPct, null);
   assert.equal(rows[0].closingLine, 229.5);
   assert.equal(rows[0].closingCapturedAt, '2026-12-07T19:00:00Z');
+});
+
+// ---- Dedup de cierres (GAP 2, 2026-12-07) ----
+
+const SEVILLA_CLOSE = {
+  pickId: 'alerted:sevilla vs malaga||sevilla ml||1796673600000',
+  capturedAt: '2026-12-07T19:08:20.261Z', source: 'espn_draftkings', origin: 'alerted',
+  game: 'Sevilla vs Málaga', gameDate: '2026-12-07T20:00:00.000Z', pick: 'Sevilla ML',
+  placedOdds: 1.43, openOdds: 1.465, openLine: null, closingLine: null,
+  closingOdds: 1.435, closingOddsNoVig: 1.5, vigFactor: 1.0476, clvPct: -0.3,
+  beatClosingLine: false, lineMoved: false, reason: null, lineMovement: null,
+};
+
+test('closingIdentityKey: misma pick + misma cuota + mismo inicio; cambia si la cuota cambia', () => {
+  const dup = { ...SEVILLA_CLOSE, capturedAt: '2026-12-07T19:14:38.230Z', vigFactor: 1.043 };
+  const moved = { ...SEVILLA_CLOSE, closingOdds: 1.42, clvPct: 1.8 };
+  const noClose = { ...SEVILLA_CLOSE, closingOdds: null, clvPct: null };
+  assert.equal(closingIdentityKey(SEVILLA_CLOSE), closingIdentityKey(dup));
+  assert.notEqual(closingIdentityKey(SEVILLA_CLOSE), closingIdentityKey(moved));
+  assert.notEqual(closingIdentityKey(SEVILLA_CLOSE), closingIdentityKey(noClose));
+  assert.notEqual(closingIdentityKey(SEVILLA_CLOSE), closingIdentityKey({ ...SEVILLA_CLOSE, pickId: 'otro' }));
+});
+
+test('dedupeClosingRecords: mismo cierre se omite, cierre distinto se guarda, dups en la misma tanda colapsan', () => {
+  const dup = { ...SEVILLA_CLOSE, capturedAt: '2026-12-07T19:14:38.230Z', vigFactor: 1.043 };
+  const moved = { ...SEVILLA_CLOSE, closingOdds: 1.42, clvPct: 1.8, capturedAt: '2026-12-07T19:30:00.000Z' };
+  const stored = [SEVILLA_CLOSE];
+  assert.deepEqual(dedupeClosingRecords([dup], stored), { newRecords: [], skipped: 1 });
+  assert.deepEqual(dedupeClosingRecords([moved], stored), { newRecords: [moved], skipped: 0 });
+  const batch = dedupeClosingRecords([moved, moved], stored);
+  assert.equal(batch.newRecords.length, 1);
+  assert.equal(batch.skipped, 1);
+  assert.deepEqual(dedupeClosingRecords([], stored), { newRecords: [], skipped: 0 });
+});
+
+test('reconcileStoredClosures: 4 capturas idénticas del mismo pick adjuntan un solo cierre (el CLV no se infla)', () => {
+  const row = {
+    id: 'rec-sevilla-test', status: 'PENDING', game: 'Sevilla vs Málaga',
+    gameDate: '2026-12-07T20:00:00.000Z', pick: 'Sevilla ML', placedOdds: 1.43, result: null,
+  };
+  // Las 4 líneas reales de data/closing_ledger.jsonl del 7 dic 2026 (13:08,
+  // 13:14, 13:29 y 13:44 CST): mismo cierre, solo cambia capturedAt (y el
+  // vigFactor en una). El archivo es append-only: se quedan; la
+  // reconciliación debe adjuntar UNA sola vez.
+  const recs = ['19:08:20.261Z', '19:14:38.230Z', '19:29:37.408Z', '19:44:37.345Z'].map((t, i) => ({
+    ...SEVILLA_CLOSE,
+    capturedAt: `2026-12-07T${t}`,
+    ...(i === 3 ? { vigFactor: 1.043 } : {}),
+  }));
+  const { rows, attached } = reconcileStoredClosures([row], recs);
+  assert.equal(attached.length, 1);
+  assert.equal(rows[0].closingOdds, 1.435);
+  assert.equal(rows[0].clvPct, -0.3);
+  assert.equal(rows[0].closingCapturedAt, '2026-12-07T19:44:37.345Z'); // gana la más reciente
 });

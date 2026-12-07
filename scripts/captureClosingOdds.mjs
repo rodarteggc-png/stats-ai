@@ -486,6 +486,32 @@ export function readStoredClosures(closingFile) {
   }).filter(Boolean);
 }
 
+// Identidad de un cierre para dedup: misma pick + misma cuota de cierre +
+// mismo inicio. Un cierre re-capturado dentro de la ventana de 90 min es
+// idéntico y no se vuelve a guardar. El archivo sigue siendo append-only:
+// los duplicados viejos se quedan; solo se deja de añadir. Si la cuota de
+// cierre cambia entre corridas, la identidad cambia y sí se guarda (la
+// reconciliación toma la captura más reciente como cierre).
+export function closingIdentityKey(rec) {
+  return `${rec?.pickId || ''}|${rec?.closingOdds ?? 'null'}|${rec?.gameDate || ''}`;
+}
+
+// Filtra los cierres recién capturados contra los ya guardados. Puro: no
+// toca I/O. Devuelve los nuevos y cuántos duplicados se omitieron. Dos
+// capturas idénticas dentro de la misma tanda también colapsan a una.
+export function dedupeClosingRecords(freshRecords, storedRecords) {
+  const seen = new Set((storedRecords || []).map(closingIdentityKey));
+  const newRecords = [];
+  let skipped = 0;
+  for (const r of freshRecords || []) {
+    const k = closingIdentityKey(r);
+    if (seen.has(k)) { skipped += 1; continue; }
+    seen.add(k);
+    newRecords.push(r);
+  }
+  return { newRecords, skipped };
+}
+
 function identitiesMatch(rec, row) {
   if (normalizeName(rec.game) !== normalizeName(row.game)) return false;
   if (pickIdentityKey(rec) !== pickIdentityKey(row)) return false;
@@ -662,36 +688,43 @@ async function main() {
   const captured = results.filter(r => r.ok);
   const freshRecords = captured.map(r => r.record);
 
+  // Dedup GAP 2: un cierre idéntico (misma pick + misma cuota + mismo
+  // inicio) ya guardado no se vuelve a escribir. El archivo sigue siendo
+  // append-only: los duplicados viejos se quedan; solo se deja de añadir.
+  const storedBefore = readStoredClosures(closingFile);
+  const { newRecords, skipped } = dedupeClosingRecords(freshRecords, storedBefore);
+
   // Reconciliación: los cierres capturados antes del inicio se guardan en
   // closing_ledger.jsonl; el pick entra al ledger días después (realImport).
   // Cada corrida adjunta los cierres guardados a las filas que ya existen y
   // aún no tienen cierre. Corre siempre, aunque no haya nada que capturar.
-  const stored = [...readStoredClosures(closingFile), ...freshRecords];
+  const stored = [...storedBefore, ...newRecords];
   const localRows = readRows(ledgerFile);
   const { rows: reconciled, attached } = reconcileStoredClosures(localRows, stored, { ledgerIdByPickKey });
 
   if (args.dryRun) {
-    console.log(`DRY-RUN: ${freshRecords.length} captura(s), ${attached.length} reconciliación(es) pendiente(s), sin escribir nada.`);
+    console.log(`DRY-RUN: ${newRecords.length} captura(s) nueva(s), ${skipped} duplicada(s) omitida(s), ${attached.length} reconciliación(es) pendiente(s), sin escribir nada.`);
     for (const a of attached) {
       console.log(`  ↔ reconciliaría ${a.rowId} <- ${a.pickId || a.origin || '?'} (cierre ${a.closingOdds ?? 'sin cuota exacta'}${a.clvPct !== null && a.clvPct !== undefined ? `, CLV ${a.clvPct}%` : ''}${a.lineMoved ? ', LÍNEA MOVIDA' : ''})`);
     }
     return;
   }
-  if (freshRecords.length) {
+  if (newRecords.length) {
     // 1. Historial de cierres (append-only).
-    const closingLines = freshRecords.map(r => JSON.stringify(r)).join('\n') + '\n';
+    const closingLines = newRecords.map(r => JSON.stringify(r)).join('\n') + '\n';
     fs.appendFileSync(closingFile, closingLines, 'utf-8');
   }
   // 2. Ledger local: solo campos de cierre; status/result/pnl intactos.
   // La fusión conserva todas las filas locales y agrega los picks
   // capturados que no existen en local (con su contenido de GitHub).
-  const merged = mergeCapturedClosures(reconciled, rows, freshRecords);
+  const merged = mergeCapturedClosures(reconciled, rows, newRecords);
   if (JSON.stringify(merged) !== JSON.stringify(localRows)) {
     writeRows(ledgerFile, merged);
   }
-  console.log(`Guardado: ${freshRecords.length} cierre(s) en ${closingFile}; ${attached.length} cierre(s) reconciliado(s) en ${ledgerFile}.`);
+  console.log(`Guardado: ${newRecords.length} cierre(s) nuevo(s) en ${closingFile}${skipped ? ` (${skipped} duplicado(s) omitido(s))` : ''}; ${attached.length} cierre(s) reconciliado(s) en ${ledgerFile}.`);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   main().catch(e => { console.error('Error en captureClosingOdds:', e.message); process.exitCode = 1; });
 }
+

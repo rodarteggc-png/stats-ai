@@ -36,6 +36,10 @@ export const EV_FLOOR_PCT = 2.0;
 export const PRECHECK_LOOKAHEAD_MIN = 45;
 export const PRECHECK_MIN_SINCE_LAST_MIN = 25;
 export const PRECHECK_EXPIRY_HOURS = 2; // kickoff+2h sin resolver → 'expired'
+// Motivo canónico de "Seguro fuera de rango": lo usan el pre-chequeo (T5) y
+// el escáner horario (T5-riesgo) para que el registro compartido de cambios
+// reportados reconozca el mismo cambio en ambos trabajos (dedup GAP 1+3).
+export const PRECHECK_T5_OUT_OF_RANGE_REASON = 'salió de la lista de Seguros (cuota fuera de 1.13–1.50 o cal bajo 55%)';
 // Rango Seguro (espejo de api/_lib/safePicks.js: SAFE_MIN_CAL_PROB/ODDS).
 export const SAFE_MIN_CAL_PROB = 55;
 export const SAFE_MIN_ODDS = 1.13;
@@ -363,12 +367,17 @@ export function upsertAlertedPick(registry, entry, nowIso) {
       ...entry,
       firstAlertedAt: nowIso, lastAlertedAt: nowIso, alertCount: 1,
       status: 'alerted', preCheckedAt: null, resolvedAt: null, ledgerId: null,
+      reportedChange: null,
     };
   } else {
     registry[entry.key] = {
       ...prev, ...entry,
       lastAlertedAt: nowIso, alertCount: (prev.alertCount || 1) + 1,
       preCheckedAt: null,
+      // Ciclo de alerta nuevo: el cambio reportado antes queda obsoleto y
+      // se limpia, para que el pre-chequeo o el escáner puedan volver a
+      // reportar ese cambio si reaparece (dedup GAP 1+3).
+      reportedChange: null,
     };
   }
   return registry[entry.key];
@@ -416,7 +425,7 @@ export function evaluatePrecheckEntry(entry, curr, { nowMs = Date.now() } = {}) 
       }
       return {
         ...base, checked: true, stands: false,
-        reasons: ['salió de la lista de Seguros (cuota fuera de 1.13–1.50 o cal bajo 55%)'],
+        reasons: [PRECHECK_T5_OUT_OF_RANGE_REASON],
         current: null,
         id: 'PRECHECK', title: 'Seguro fuera de rango antes del inicio',
         detail: `${entry.pick} (${entry.game}) estaba alertado como Seguro @${entry.odds ?? '?'} (cal ${probText(entry.prob)}) y ya no está en Seguros.`,
@@ -495,6 +504,53 @@ export function formatPrecheckAlert(results, nowMs = Date.now()) {
   lines.push('');
   lines.push(`_Re-chequeadas ${results.filter((r) => r.checked).length} pick(s) alertadas; ${stood} siguen firmes._`);
   return lines.join('\n');
+}
+
+// ---- Registro compartido de cambios reportados (dedup GAP 1+3) ----
+
+// Firma canónica de un cambio material: identifica el mismo cambio (misma
+// pick, mismo motivo) en corridas y trabajos distintos. Las reasons llevan
+// los valores actuales (veto, EV, cuota), así que un cambio genuinamente
+// nuevo (otro veto, otra caída) da otra firma y sí alerta. La firma se
+// guarda POR pick (en su entrada alertada), así que la identidad de la
+// pick es implícita y no forma parte de la firma.
+export function precheckChangeSignature(result) {
+  if (!result || !Array.isArray(result.reasons) || result.reasons.length === 0) return null;
+  return `${result.triggerId || '?'}|${result.reasons.join(' | ')}`;
+}
+
+// Aplica el registro de cambios reportados a un registro de picks alertadas,
+// a partir de los resultados de un pre-chequeo. Puro (sin I/O). Devuelve el
+// registro actualizado, los cambios NUEVOS (los únicos que deben alertar) y
+// los suprimidos (mismo cambio ya reportado y sin resolver). Si la pick
+// vuelve a estar firme, se borra el registro para que una futura reaparición
+// del cambio vuelva a alertar. Sin datos no se toca nada (se reintentará).
+export function applyReportedPrecheckChanges(registry, results, nowIso) {
+  const next = { ...(registry || {}) };
+  const newChanges = [];
+  const suppressed = [];
+  for (const r of results || []) {
+    if (!r?.checked) continue;
+    const entry = next[r.key];
+    if (!entry) continue;
+    if (r.stands) {
+      if (entry.reportedChange) {
+        const cleared = { ...entry };
+        delete cleared.reportedChange;
+        next[r.key] = cleared;
+      }
+      continue;
+    }
+    const sig = precheckChangeSignature(r);
+    if (!sig) continue;
+    if (entry.reportedChange?.signature === sig) {
+      suppressed.push({ key: r.key, signature: sig, reportedAt: entry.reportedChange.reportedAt, source: entry.reportedChange.source || null });
+      continue;
+    }
+    next[r.key] = { ...entry, reportedChange: { signature: sig, reportedAt: nowIso, source: 'precheck' } };
+    newChanges.push(r);
+  }
+  return { alertedPicks: next, newChanges, suppressed };
 }
 
 // ---- Seguimiento de fallos (WORK 4) ----
@@ -770,6 +826,18 @@ export function evaluateTriggers(prev, curr, opts = {}) {
     if (curr.seguros[key]) continue;
     const kickoff = Date.parse(s.gameDate || '');
     if (Number.isFinite(kickoff) && kickoff <= now) continue; // el partido ya empezó: expira, no es riesgo
+    // Dedup compartido con el pre-chequeo (GAP 3): si este mismo cambio
+    // (Seguro fuera de rango) ya se reportó para esta pick —por el
+    // pre-chequeo o por una corrida anterior— y sigue sin resolver, no se
+    // re-emite. Un cambio nuevo (otra firma) sí alerta. La firma es la
+    // misma que calcula el pre-chequeo para este evento.
+    const sig = precheckChangeSignature({ triggerId: 'T5', reasons: [PRECHECK_T5_OUT_OF_RANGE_REASON] });
+    const entry = nextState.alertedPicks[key];
+    if (entry?.status === 'alerted' && entry.reportedChange?.signature === sig) {
+      meta.suppressedT5 = meta.suppressedT5 || [];
+      meta.suppressedT5.push({ key, signature: sig, reportedAt: entry.reportedChange.reportedAt, source: entry.reportedChange.source || null });
+      continue;
+    }
     push({
       id: 'T5', seguroKey: key, subtype: 'risk', game: s.game, pick: `${s.team} ML`,
       title: 'Seguro en riesgo',
@@ -777,6 +845,11 @@ export function evaluateTriggers(prev, curr, opts = {}) {
       action: 'No jugarlo como Seguro en estos términos.',
       value: { odds: s.odds, calProb: s.calProb },
     });
+    // Registrar el cambio reportado en la entrada alertada (si existe y
+    // sigue sin resolver), para que el pre-chequeo no lo re-emita (GAP 1).
+    if (entry?.status === 'alerted') {
+      nextState.alertedPicks[key] = { ...entry, reportedChange: { signature: sig, reportedAt: curr.runAt, source: 'scanner' } };
+    }
   }
 
   // ---- T7: piernas de boleto activo ----

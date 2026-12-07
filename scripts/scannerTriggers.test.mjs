@@ -22,6 +22,9 @@ import {
   selectPrecheckCandidates,
   evaluatePrecheckEntry,
   formatPrecheckAlert,
+  precheckChangeSignature,
+  applyReportedPrecheckChanges,
+  PRECHECK_T5_OUT_OF_RANGE_REASON,
   expireAlertedPicks,
   upsertAlertedPick,
   bumpFailures,
@@ -1147,4 +1150,131 @@ test('scanner-played CLI: marca played en un estado temporal y --list lo refleja
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+// ---- Dedup de cambios reportados (GAP 1+3, 2026-12-07) ----
+
+test('precheckChangeSignature: misma razón, misma firma; razón distinta, firma distinta', () => {
+  const a = { triggerId: 'T5', reasons: [PRECHECK_T5_OUT_OF_RANGE_REASON] };
+  const b = { triggerId: 'T5', reasons: [PRECHECK_T5_OUT_OF_RANGE_REASON] };
+  const c = { triggerId: 'T5', reasons: ['cuota 1.43 → 1.55 (fuera de 1.13–1.50)'] };
+  const d = { triggerId: 'T1', reasons: ['vetado ahora: rlm_trap'] };
+  assert.equal(precheckChangeSignature(a), precheckChangeSignature(b));
+  assert.notEqual(precheckChangeSignature(a), precheckChangeSignature(c));
+  assert.notEqual(precheckChangeSignature(a), precheckChangeSignature(d));
+  assert.equal(precheckChangeSignature({ triggerId: 'T1', reasons: [] }), null);
+  assert.equal(precheckChangeSignature({ triggerId: 'T1' }), null);
+  assert.equal(precheckChangeSignature(null), null);
+});
+
+test('applyReportedPrecheckChanges: primer reporte registra, repetición suprime, cambio nuevo alerta, firme limpia', () => {
+  const key = 'Sevilla vs Málaga||Sevilla';
+  const entry = {
+    key, triggerId: 'T5', game: 'Sevilla vs Málaga', pick: 'Sevilla ML', type: 'SEGURO',
+    odds: 1.43, prob: 59.2, rawProb: null, ev: 0, kickoff: '2026-12-07T20:00:00.000Z',
+    firstAlertedAt: '2026-12-07T17:00:00.000Z', lastAlertedAt: '2026-12-07T17:00:00.000Z',
+    alertCount: 1, status: 'alerted', preCheckedAt: null, resolvedAt: null, ledgerId: null,
+  };
+  const nowMs = Date.parse('2026-12-07T19:30:00.000Z');
+  const gone = snapWith({ raw: [], markets: [mkMarket({ game: 'Sevilla vs Málaga', kickoff: '2026-12-07T20:00:00.000Z' })], seguros: [], runAt: '2026-12-07T19:30:00.000Z' });
+  const r1 = evaluatePrecheckEntry(entry, gone, { nowMs });
+  assert.equal(r1.stands, false);
+  assert.equal(r1.reasons[0], PRECHECK_T5_OUT_OF_RANGE_REASON);
+
+  // Primer reporte: se registra y alerta.
+  const first = applyReportedPrecheckChanges({ [key]: entry }, [r1], '2026-12-07T19:30:00.000Z');
+  assert.equal(first.newChanges.length, 1);
+  assert.equal(first.suppressed.length, 0);
+  assert.equal(first.alertedPicks[key].reportedChange.signature, precheckChangeSignature(r1));
+  assert.equal(first.alertedPicks[key].reportedChange.source, 'precheck');
+
+  // Segunda vez, mismo cambio: suprimido, sin re-emitir.
+  const second = applyReportedPrecheckChanges(first.alertedPicks, [r1], '2026-12-07T20:00:00.000Z');
+  assert.equal(second.newChanges.length, 0);
+  assert.equal(second.suppressed.length, 1);
+  assert.equal(second.suppressed[0].key, key);
+  assert.equal(second.suppressed[0].source, 'precheck');
+
+  // Cambio distinto (otra razón): alerta de nuevo.
+  const r2 = { ...r1, reasons: ['cuota 1.43 → 1.55 (fuera de 1.13–1.50)'] };
+  const third = applyReportedPrecheckChanges(second.alertedPicks, [r2], '2026-12-07T20:05:00.000Z');
+  assert.equal(third.newChanges.length, 1);
+  assert.equal(third.suppressed.length, 0);
+
+  // Vuelve a estar firme: se limpia el registro.
+  const rStands = { ...r1, checked: true, stands: true, reasons: [] };
+  const fourth = applyReportedPrecheckChanges(third.alertedPicks, [rStands], '2026-12-07T20:10:00.000Z');
+  assert.equal(fourth.alertedPicks[key].reportedChange, undefined);
+
+  // Y si el cambio reaparece después de estar firme: alerta otra vez.
+  const fifth = applyReportedPrecheckChanges(fourth.alertedPicks, [r1], '2026-12-07T20:15:00.000Z');
+  assert.equal(fifth.newChanges.length, 1);
+
+  // Sin datos no se toca el registro (se reintentará en la siguiente corrida).
+  const rNoData = { ...r1, checked: false, stands: null, reasons: [] };
+  const sixth = applyReportedPrecheckChanges(fifth.alertedPicks, [rNoData], '2026-12-07T20:20:00.000Z');
+  assert.equal(sixth.alertedPicks[key].reportedChange.signature, precheckChangeSignature(r1));
+});
+
+test('upsertAlertedPick: un ciclo de alerta nuevo limpia el cambio reportado', () => {
+  const reg = {};
+  const entry = {
+    key: 'Sevilla vs Málaga||Sevilla', triggerId: 'T5', game: 'Sevilla vs Málaga', pick: 'Sevilla ML',
+    type: 'SEGURO', odds: 1.43, prob: 59.2, rawProb: null, ev: 0, kickoff: '2026-12-07T20:00:00.000Z',
+  };
+  upsertAlertedPick(reg, entry, '2026-12-07T17:00:00.000Z');
+  assert.equal(reg['Sevilla vs Málaga||Sevilla'].reportedChange, null);
+  reg['Sevilla vs Málaga||Sevilla'].reportedChange = {
+    signature: `T5|${PRECHECK_T5_OUT_OF_RANGE_REASON}`,
+    reportedAt: '2026-12-07T19:30:00.000Z', source: 'precheck',
+  };
+  // Re-alerta (misma pick, nuevo aviso): limpia el registro del ciclo anterior.
+  upsertAlertedPick(reg, entry, '2026-12-07T20:00:00.000Z');
+  assert.equal(reg['Sevilla vs Málaga||Sevilla'].reportedChange, null);
+  assert.equal(reg['Sevilla vs Málaga||Sevilla'].alertCount, 2);
+});
+
+test('T5-riesgo: no re-emite un cambio ya reportado por el pre-chequeo; el escáner lo registra cuando es nuevo (GAP 3)', () => {
+  const seguro = mkSeguro({ game: 'Sevilla vs Málaga', team: 'Sevilla', odds: 1.43, calProb: 59.2, gameDate: '2026-12-07T20:00:00.000Z' });
+  const key = seguroKey(seguro);
+  const mkt = mkMarket({ game: 'Sevilla vs Málaga', kickoff: '2026-12-07T20:00:00.000Z' });
+  const prevSeg = snapWith({ seguros: [seguro], markets: [mkt], runAt: '2026-12-07T18:00:00.000Z' });
+  const currSinSeg = snapWith({ seguros: [], markets: [mkt], runAt: '2026-12-07T19:30:00.000Z' });
+  const mkEntry = (over = {}) => ({
+    key, triggerId: 'T5', game: 'Sevilla vs Málaga', pick: 'Sevilla ML', type: 'SEGURO',
+    odds: 1.43, prob: 59.2, rawProb: null, ev: 0, kickoff: '2026-12-07T20:00:00.000Z',
+    firstAlertedAt: '2026-12-07T17:00:00.000Z', lastAlertedAt: '2026-12-07T17:00:00.000Z',
+    alertCount: 1, status: 'alerted', preCheckedAt: null, resolvedAt: null, ledgerId: null,
+    ...over,
+  });
+
+  // Caso 13:30 → 14:00 del 7 dic: el pre-chequeo ya reportó la salida de
+  // Seguros; el escáner horario NO debe re-emitirla como T5-riesgo.
+  const prevConReporte = { ...prevSeg, alertedPicks: { [key]: mkEntry({
+    reportedChange: { signature: `T5|${PRECHECK_T5_OUT_OF_RANGE_REASON}`, reportedAt: '2026-12-07T19:30:00.000Z', source: 'precheck' },
+  }) } };
+  const r1 = evaluateTriggers(prevConReporte, currSinSeg);
+  assert.equal(r1.triggers.filter((t) => t.id === 'T5' && t.subtype === 'risk').length, 0);
+  assert.equal(r1.meta.suppressedT5.length, 1);
+  assert.equal(r1.meta.suppressedT5[0].key, key);
+  assert.equal(r1.meta.suppressedT5[0].source, 'precheck');
+
+  // Sin registro previo: el T5-riesgo sí dispara y queda registrado con
+  // fuente 'scanner', para que el pre-chequeo no lo re-emita después.
+  const prevSinReporte = { ...prevSeg, alertedPicks: { [key]: mkEntry() } };
+  const r2 = evaluateTriggers(prevSinReporte, currSinSeg);
+  assert.equal(r2.triggers.filter((t) => t.id === 'T5' && t.subtype === 'risk').length, 1);
+  assert.equal(r2.nextState.alertedPicks[key].reportedChange.source, 'scanner');
+  assert.equal(r2.nextState.alertedPicks[key].reportedChange.signature, `T5|${PRECHECK_T5_OUT_OF_RANGE_REASON}`);
+
+  // Sentido inverso: el pre-chequeo respeta el registro del escáner.
+  const rPre = evaluatePrecheckEntry(
+    { ...r2.nextState.alertedPicks[key] },
+    currSinSeg, { nowMs: Date.parse('2026-12-07T19:35:00.000Z') },
+  );
+  assert.equal(rPre.stands, false);
+  const applied = applyReportedPrecheckChanges(r2.nextState.alertedPicks, [rPre], '2026-12-07T19:35:00.000Z');
+  assert.equal(applied.newChanges.length, 0);
+  assert.equal(applied.suppressed.length, 1);
+  assert.equal(applied.suppressed[0].source, 'scanner');
 });
