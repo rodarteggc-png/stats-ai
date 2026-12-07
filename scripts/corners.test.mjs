@@ -70,7 +70,7 @@ function installApiSportsMock({ barcaCorners = [4, 6, 5], madridCorners = [7, 5,
   globalThis.fetch = async (url) => {
     calls.push(String(url));
     const u = new URL(String(url));
-    if (u.pathname === '/v3/teams') {
+    if (u.pathname === '/teams') {
       const q = (u.searchParams.get('search') || '').toLowerCase();
       if (q.includes('barcelona')) {
         // La femenil aparece PRIMERO: la guardia femenil/varonil de
@@ -88,7 +88,7 @@ function installApiSportsMock({ barcaCorners = [4, 6, 5], madridCorners = [7, 5,
       }
       return jsonRes({ response: [] });
     }
-    if (u.pathname === '/v3/fixtures') {
+    if (u.pathname === '/fixtures') {
       const teamId = Number(u.searchParams.get('team'));
       const corners = teamId === 529 ? barcaCorners : madridCorners;
       const response = corners.map((c, i) => {
@@ -97,7 +97,7 @@ function installApiSportsMock({ barcaCorners = [4, 6, 5], madridCorners = [7, 5,
       });
       return jsonRes({ response });
     }
-    if (u.pathname === '/v3/fixtures/statistics') {
+    if (u.pathname === '/fixtures/statistics') {
       const fixtureId = Number(u.searchParams.get('fixture'));
       const idx = fixtureId - 100;
       const corners = barcaCorners[idx];
@@ -178,10 +178,10 @@ test('(iii) segunda llamada al mismo equipo no hace fetch', async () => {
   const first = await fetchTeamCornersAvg(529, 2026);
   const second = await fetchTeamCornersAvg(529, 2026);
   assert.deepEqual(first, second);
-  assert.equal(calls.filter((c) => c.includes('/v3/fixtures?team=529')).length, 1);
+  assert.equal(calls.filter((c) => c.includes('/fixtures?team=529')).length, 1);
   // Otro equipo sí pide (caché por equipo, no global).
   await fetchTeamCornersAvg(541, 2026);
-  assert.equal(calls.filter((c) => c.includes('/v3/fixtures?team=541')).length, 1);
+  assert.equal(calls.filter((c) => c.includes('/fixtures?team=541')).length, 1);
 });
 
 // (iv) Fail-safe ante error de red.

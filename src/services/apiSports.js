@@ -331,6 +331,18 @@ export function clearCornersCache() {
   teamIdCache.clear();
 }
 
+// La versión de la API vive en el SUBDOMINIO (v3.football...): las rutas
+// NO llevan /v3. Los callers históricos pasaban '/v3/fixtures',
+// '/v3/teams', etc., y el host devolvía 404 — esa fue la causa real de
+// los nulls de /api/corners desde el 25 nov (y del "search/list fails
+// early" del 6 dic): un 404 no consume cuota, por eso /cuota seguía en
+// 0/100 tras los probes. Se normaliza aquí para no tocar cada caller.
+// (Pinnacle siempre usó las rutas sin /v3 y por eso sí funcionaba.)
+function apiSportsUrl(path) {
+  const clean = String(path || '').replace(/^\/v3(?=\/)/, '');
+  return `https://v3.football.api-sports.io${clean}`;
+}
+
 /**
  * GET a API-Football con la llave del pool (round-robin). Devuelve el JSON
  * parseado o null (sin llave, HTTP no-OK o error de red/parseo). Un 429 marca
@@ -347,7 +359,7 @@ async function fetchApiSportsJson(path, { retries = 1, timeoutMs = 8000 } = {}) 
     // se marca la llave no saludable y se devuelve null.
     await apiSportsGuard.acquire();
     const res = await fetchWithRetry(
-      `https://v3.football.api-sports.io${path}`,
+      apiSportsUrl(path),
       { headers: { 'x-apisports-key': apiKey } },
       { retries, timeoutMs, retryOn429: false }
     );
@@ -374,7 +386,7 @@ export async function fetchApiSportsRaw(path, { retries = 1, timeoutMs = 8000 } 
   try {
     await apiSportsGuard.acquire();
     const res = await fetchWithRetry(
-      `https://v3.football.api-sports.io${path}`,
+      apiSportsUrl(path),
       { headers: { 'x-apisports-key': apiKey } },
       { retries, timeoutMs, retryOn429: false }
     );

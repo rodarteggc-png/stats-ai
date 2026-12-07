@@ -110,7 +110,7 @@ test('handler op=stats: 1 llamada upstream, respuesta recortada', async () => {
   assert.equal(res.statusCode, 200);
   assert.equal(res.body.success, true);
   assert.equal(calls.length, 1);
-  assert.ok(calls[0].includes('/v3/fixtures/statistics?fixture=123'));
+  assert.ok(calls[0].includes('/fixtures/statistics?fixture=123'));
   assert.deepEqual(res.body.teams, [
     { teamId: 1001, teamName: 'Sevilla', xg: 1.85, corners: 6 },
     { teamId: 1002, teamName: 'Málaga', xg: 0.9, corners: 3 },
