@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-11-17T22:43:35.089Z",
-  "source": "data/pick_ledger.jsonl (64 picks publicados por Telegram, calificados con marcador final ESPN)",
-  "totalPicks": 64,
-  "closed": 63,
+  "generatedAt": "2026-12-07T18:03:02.950Z",
+  "source": "data/pick_ledger.jsonl (68 picks publicados por Telegram, calificados con marcador final ESPN)",
+  "totalPicks": 68,
+  "closed": 67,
   "pending": 1,
   "pendingIds": [
     "prop-soc-soccer-401874971-NikolaKrstovic"
@@ -46,20 +46,20 @@
     }
   ],
   "overall": {
-    "n": 63,
+    "n": 67,
     "wins": 31,
-    "losses": 32,
+    "losses": 36,
     "pushes": 0,
-    "hitRate": 49.21,
-    "financialN": 37,
-    "netUnits": -4.67,
-    "stakedUnits": 33.3,
-    "roiPct": -14.02,
-    "calibrationN": 56,
-    "calibrationHitRatePct": 51.79,
-    "avgProbPct": 68.22,
-    "avgImpliedPct": 55.36,
-    "calibrationGapPts": 16.43
+    "hitRate": 46.27,
+    "financialN": 41,
+    "netUnits": -6.57,
+    "stakedUnits": 35.2,
+    "roiPct": -18.66,
+    "calibrationN": 60,
+    "calibrationHitRatePct": 48.33,
+    "avgProbPct": 67.5,
+    "avgImpliedPct": 55.17,
+    "calibrationGapPts": 19.17
   },
   "clv": {
     "n": 0,
@@ -68,43 +68,11 @@
     "note": "Sin datos: no hay cuotas de cierre capturadas. El CLV requiere correr scripts/captureClosingOdds.mjs (ESPN/DraftKings, gratis) poco antes del inicio de cada partido."
   },
   "drawdown": {
-    "maxDrawdownUnits": 9.21,
-    "currentDrawdownUnits": 9.12,
+    "maxDrawdownUnits": 11.02,
+    "currentDrawdownUnits": 11.02,
     "peakUnits": 4.45
   },
   "recentForm": [
-    {
-      "id": "rec-20261112-04",
-      "date": "",
-      "game": "England vs Croatia",
-      "pick": "OVER 2.5 Goles",
-      "result": "WON",
-      "pnlUnits": null
-    },
-    {
-      "id": "rec-20261112-05",
-      "date": "",
-      "game": "Barcelona vs Arsenal",
-      "pick": "Barcelona -1.5 (Gana por 2+ goles)",
-      "result": "LOST",
-      "pnlUnits": null
-    },
-    {
-      "id": "rec-20261112-06",
-      "date": "",
-      "game": "Aruba vs Martinique",
-      "pick": "UNDER 2.5 Goles",
-      "result": "WON",
-      "pnlUnits": null
-    },
-    {
-      "id": "rec-20261112-07",
-      "date": "",
-      "game": "South Florida Bulls vs Memphis Tigers",
-      "pick": "OVER 49.5 Pts",
-      "result": "WON",
-      "pnlUnits": null
-    },
     {
       "id": "rec-20261112-08",
       "date": "",
@@ -152,6 +120,38 @@
       "pick": "Victoria St. Martin (1X2)",
       "result": "LOST",
       "pnlUnits": null
+    },
+    {
+      "id": "rec-20261126-01",
+      "date": "2026-11-26",
+      "game": "Brighton & Hove Albion vs CSU Craiova",
+      "pick": "UNDER 3.5 Goles",
+      "result": "LOST",
+      "pnlUnits": -0.6
+    },
+    {
+      "id": "rec-20261126-03",
+      "date": "2026-11-26",
+      "game": "Union St.-Gilloise vs Lech Poznan",
+      "pick": "Union St.-Gilloise -1.5 (Gana por 2+ goles)",
+      "result": "LOST",
+      "pnlUnits": -0.4
+    },
+    {
+      "id": "rec-20261126-02",
+      "date": "2026-11-26",
+      "game": "TSG Hoffenheim vs SK Sturm Graz",
+      "pick": "UNDER 3.5 Goles",
+      "result": "LOST",
+      "pnlUnits": -0.7
+    },
+    {
+      "id": "rec-20261126-04",
+      "date": "2026-11-26",
+      "game": "Dallas Cowboys vs Philadelphia Eagles",
+      "pick": "UNDER 49.5 Pts",
+      "result": "LOST",
+      "pnlUnits": -0.2
     }
   ],
   "equityCurve": [
@@ -302,33 +302,49 @@
     {
       "date": "2026-11-10",
       "units": -4.67
+    },
+    {
+      "date": "2026-11-26",
+      "units": -5.27
+    },
+    {
+      "date": "2026-11-26",
+      "units": -5.67
+    },
+    {
+      "date": "2026-11-26",
+      "units": -6.37
+    },
+    {
+      "date": "2026-11-26",
+      "units": -6.57
     }
   ],
   "streaks": {
     "current": {
       "type": "L",
-      "count": 6
+      "count": 10
     },
     "longestWin": 5,
-    "longestLoss": 6
+    "longestLoss": 10
   },
   "bySport": [
     {
       "key": "Fútbol",
-      "n": 27,
+      "n": 30,
       "wins": 15,
-      "losses": 12,
+      "losses": 15,
       "pushes": 0,
-      "hitRate": 55.56,
-      "financialN": 14,
-      "netUnits": 2.13,
-      "stakedUnits": 12.5,
-      "roiPct": 17.04,
-      "calibrationN": 23,
-      "calibrationHitRatePct": 60.87,
-      "avgProbPct": 65.95,
-      "avgImpliedPct": 59.88,
-      "calibrationGapPts": 5.08
+      "hitRate": 50,
+      "financialN": 17,
+      "netUnits": 0.43,
+      "stakedUnits": 14.2,
+      "roiPct": 3.03,
+      "calibrationN": 26,
+      "calibrationHitRatePct": 53.85,
+      "avgProbPct": 65.09,
+      "avgImpliedPct": 58.83,
+      "calibrationGapPts": 11.25
     },
     {
       "key": "Baloncesto",
@@ -380,6 +396,23 @@
       "avgProbPct": 63.7,
       "avgImpliedPct": 58.82,
       "calibrationGapPts": -36.3
+    },
+    {
+      "key": "NFL",
+      "n": 1,
+      "wins": 0,
+      "losses": 1,
+      "pushes": 0,
+      "hitRate": 0,
+      "financialN": 1,
+      "netUnits": -0.2,
+      "stakedUnits": 0.2,
+      "roiPct": -100,
+      "calibrationN": 1,
+      "calibrationHitRatePct": 0,
+      "avgProbPct": 54.1,
+      "avgImpliedPct": 51.81,
+      "calibrationGapPts": 54.1
     }
   ],
   "byLeague": [
@@ -571,6 +604,23 @@
       "calibrationGapPts": 58.65
     },
     {
+      "key": "UEFA Europa League",
+      "n": 2,
+      "wins": 0,
+      "losses": 2,
+      "pushes": 0,
+      "hitRate": 0,
+      "financialN": 2,
+      "netUnits": -1.1,
+      "stakedUnits": 1.1,
+      "roiPct": -100,
+      "calibrationN": 2,
+      "calibrationHitRatePct": 0,
+      "avgProbPct": 56.5,
+      "avgImpliedPct": 51.28,
+      "calibrationGapPts": 56.5
+    },
+    {
       "key": "Major League Baseball",
       "n": 1,
       "wins": 1,
@@ -637,25 +687,59 @@
       "avgProbPct": 73.4,
       "avgImpliedPct": 71.94,
       "calibrationGapPts": 73.4
+    },
+    {
+      "key": "UEFA Conference League",
+      "n": 1,
+      "wins": 0,
+      "losses": 1,
+      "pushes": 0,
+      "hitRate": 0,
+      "financialN": 1,
+      "netUnits": -0.6,
+      "stakedUnits": 0.6,
+      "roiPct": -100,
+      "calibrationN": 1,
+      "calibrationHitRatePct": 0,
+      "avgProbPct": 62.6,
+      "avgImpliedPct": 59.17,
+      "calibrationGapPts": 62.6
+    },
+    {
+      "key": "NFL",
+      "n": 1,
+      "wins": 0,
+      "losses": 1,
+      "pushes": 0,
+      "hitRate": 0,
+      "financialN": 1,
+      "netUnits": -0.2,
+      "stakedUnits": 0.2,
+      "roiPct": -100,
+      "calibrationN": 1,
+      "calibrationHitRatePct": 0,
+      "avgProbPct": 54.1,
+      "avgImpliedPct": 51.81,
+      "calibrationGapPts": 54.1
     }
   ],
   "byMarket": [
     {
       "key": "Totales",
-      "n": 33,
+      "n": 36,
       "wins": 22,
-      "losses": 11,
+      "losses": 14,
       "pushes": 0,
-      "hitRate": 66.67,
-      "financialN": 17,
-      "netUnits": 1.88,
-      "stakedUnits": 15,
-      "roiPct": 12.53,
-      "calibrationN": 29,
-      "calibrationHitRatePct": 68.97,
-      "avgProbPct": 66,
-      "avgImpliedPct": 52.88,
-      "calibrationGapPts": -2.97
+      "hitRate": 61.11,
+      "financialN": 20,
+      "netUnits": 0.38,
+      "stakedUnits": 16.5,
+      "roiPct": 2.3,
+      "calibrationN": 32,
+      "calibrationHitRatePct": 62.5,
+      "avgProbPct": 65.31,
+      "avgImpliedPct": 53.06,
+      "calibrationGapPts": 2.81
     },
     {
       "key": "Spread/Hándicap",
@@ -709,6 +793,23 @@
       "calibrationGapPts": 12.38
     },
     {
+      "key": "Sin clasificar",
+      "n": 3,
+      "wins": 1,
+      "losses": 2,
+      "pushes": 0,
+      "hitRate": 33.33,
+      "financialN": 1,
+      "netUnits": -0.4,
+      "stakedUnits": 0.4,
+      "roiPct": -100,
+      "calibrationN": 3,
+      "calibrationHitRatePct": 33.33,
+      "avgProbPct": 54.97,
+      "avgImpliedPct": 51.28,
+      "calibrationGapPts": 21.63
+    },
+    {
       "key": "Player prop",
       "n": 2,
       "wins": 1,
@@ -741,59 +842,42 @@
       "avgProbPct": 78.1,
       "avgImpliedPct": 75.34,
       "calibrationGapPts": 28.1
-    },
-    {
-      "key": "Sin clasificar",
-      "n": 2,
-      "wins": 1,
-      "losses": 1,
-      "pushes": 0,
-      "hitRate": 50,
-      "financialN": 0,
-      "netUnits": 0,
-      "stakedUnits": 0,
-      "roiPct": null,
-      "calibrationN": 2,
-      "calibrationHitRatePct": 50,
-      "avgProbPct": 55.65,
-      "avgImpliedPct": null,
-      "calibrationGapPts": 5.65
     }
   ],
   "byProbBucket": [
     {
       "key": "60–70%",
-      "n": 28,
+      "n": 29,
       "wins": 17,
-      "losses": 11,
+      "losses": 12,
       "pushes": 0,
-      "hitRate": 60.71,
-      "financialN": 20,
-      "netUnits": -2.29,
-      "stakedUnits": 17.9,
-      "roiPct": -12.79,
-      "calibrationN": 28,
-      "calibrationHitRatePct": 60.71,
-      "avgProbPct": 63.96,
-      "avgImpliedPct": 54.65,
-      "calibrationGapPts": 3.25
+      "hitRate": 58.62,
+      "financialN": 21,
+      "netUnits": -2.89,
+      "stakedUnits": 18.5,
+      "roiPct": -15.62,
+      "calibrationN": 29,
+      "calibrationHitRatePct": 58.62,
+      "avgProbPct": 63.91,
+      "avgImpliedPct": 54.87,
+      "calibrationGapPts": 5.29
     },
     {
       "key": "50–60%",
-      "n": 11,
+      "n": 14,
       "wins": 5,
-      "losses": 6,
+      "losses": 9,
       "pushes": 0,
-      "hitRate": 45.45,
-      "financialN": 5,
-      "netUnits": -0.22,
-      "stakedUnits": 3.4,
-      "roiPct": -6.47,
-      "calibrationN": 11,
-      "calibrationHitRatePct": 45.45,
-      "avgProbPct": 57.58,
-      "avgImpliedPct": 52.87,
-      "calibrationGapPts": 12.13
+      "hitRate": 35.71,
+      "financialN": 8,
+      "netUnits": -1.52,
+      "stakedUnits": 4.7,
+      "roiPct": -32.34,
+      "calibrationN": 14,
+      "calibrationHitRatePct": 35.71,
+      "avgProbPct": 57.18,
+      "avgImpliedPct": 52.34,
+      "calibrationGapPts": 21.46
     },
     {
       "key": "80%+",
@@ -848,9 +932,9 @@
     }
   ],
   "warnings": [
-    "Muestra insuficiente: 63 picks cerrados. Con menos de ~100 picks no se puede concluir que el modelo tenga edge; el ROI observado puede ser varianza.",
-    "Cobertura financiera: 37 de 63 cierres tienen cuota, stake y P&L válidos. El ROI y la curva solo cubren esa muestra.",
+    "Muestra insuficiente: 67 picks cerrados. Con menos de ~100 picks no se puede concluir que el modelo tenga edge; el ROI observado puede ser varianza.",
+    "Cobertura financiera: 41 de 67 cierres tienen cuota, stake y P&L válidos. El ROI y la curva solo cubren esa muestra.",
     "ROI negativo en la muestra con datos financieros. No usar el backtest de 83.9% como argumento comercial.",
-    "El modelo sobreestima en 56 picks con pronóstico registrado: probabilidad promedio 68.22% vs acierto 51.79%. Revisar calibración antes de subir stakes."
+    "El modelo sobreestima en 60 picks con pronóstico registrado: probabilidad promedio 67.5% vs acierto 48.33%. Revisar calibración antes de subir stakes."
   ]
 }
