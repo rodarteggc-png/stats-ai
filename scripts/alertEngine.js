@@ -29,7 +29,9 @@ import {
   getDynamicEloStore
 } from '../src/services/history.js';
 import { getGameWeather } from '../src/services/weatherService.js';
-import { getMatchXgProjection } from '../src/services/fotmobService.js';
+// FotMob muerto (401 x-mas desde ~30 nov): el xG real llega por el batch
+// diario (data/team_xg.json). Sin call sites de getMatchXgProjection.
+import { loadTeamXgTable, fuseTeamXgIntoMatches } from '../src/services/teamXgTable.js';
 import { detectAndAlertSteamMoves } from '../src/services/steamDetector.js';
 import { fetchNbaSchedule } from '../src/services/nbaService.js';
 import { calculateNbaProbabilities, getLiveNbaRatings, getNbaTeamBaseline, getNbaBaselineSource } from '../src/utils/hoops.js';
@@ -4557,21 +4559,23 @@ export async function runAlertEngine(options = {}) {
     })
   );
 
-  // 2. Enriquecimiento con Expected Goals (xG de FotMob) para Fútbol
-  await Promise.allSettled(
-    soccerMatches.map(async m => {
-      try {
-        const xg = await getMatchXgProjection(m.home?.name, m.away?.name);
-        if (xg && xg.hasXg) {
-          m.fotmobXg = xg;
-          const hX = parseFloat(m.home?.xG) || 1.35;
-          const aX = parseFloat(m.away?.xG) || 1.05;
-          m.home.xG = Number((hX * 0.70 + xg.homeXg * 0.30).toFixed(2));
-          m.away.xG = Number((aX * 0.70 + xg.awayXg * 0.30).toFixed(2));
-        }
-      } catch (e) {}
-    })
-  );
+  // 2. Enriquecimiento con Expected Goals real (batch diario API-Sports)
+  // para Fútbol. Reemplaza al slot de FotMob (muerto, 401 x-mas desde
+  // ~30 nov; ver xg-batch-flujo-2026-12-06.md §1.6). Fusión 70/30 por
+  // equipo, independiente: sin dato real para un equipo, ese equipo sigue
+  // con la tabla estática, sin inventar. Fail-closed: archivo ausente o
+  // corrupto → se salta la fusión entera, el scan no falla.
+  try {
+    const xgTable = loadTeamXgTable();
+    if (xgTable) {
+      const { appliedTeams, stale } = fuseTeamXgIntoMatches(soccerMatches, xgTable);
+      console.log(`📊 xG real (batch API-Sports): tabla ${xgTable.generatedAt || '?'} — ${appliedTeams} equipos con dato real en ${soccerMatches.length} partidos${stale ? ' — batch stale (>48 h), investigar' : ''}`);
+    } else {
+      console.log('📊 xG real (batch API-Sports): sin tabla válida — fusión saltada, tabla estática');
+    }
+  } catch (e) {
+    console.warn('📊 xG real (batch API-Sports): error al fusionar, se sigue con tabla estática:', e.message);
+  }
 
   // 3. Enriquecimiento de Bajas y Lesiones Oficiales (Sleeper API) para NFL y NBA
   await Promise.allSettled(

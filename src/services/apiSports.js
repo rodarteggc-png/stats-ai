@@ -362,6 +362,38 @@ async function fetchApiSportsJson(path, { retries = 1, timeoutMs = 8000 } = {}) 
 }
 
 /**
+ * Variante de fetchApiSportsJson que devuelve el estado HTTP para que el
+ * llamador distinga un 429 (parar en seco) de otros fallos. La usa el
+ * endpoint del batch (api/xgFetch.js). Devuelve { ok, status, suspended,
+ * error, data }. Nunca throw. Un 429 marca la llave no saludable, igual
+ * que fetchApiSportsJson.
+ */
+export async function fetchApiSportsRaw(path, { retries = 1, timeoutMs = 8000 } = {}) {
+  const apiKey = getApiSportsKey();
+  if (!apiKey) return { ok: false, status: 0, suspended: false, error: 'APISPORTS_KEY no configurada', data: null };
+  try {
+    await apiSportsGuard.acquire();
+    const res = await fetchWithRetry(
+      `https://v3.football.api-sports.io${path}`,
+      { headers: { 'x-apisports-key': apiKey } },
+      { retries, timeoutMs, retryOn429: false }
+    );
+    if (!res.ok) {
+      if (res.status === 429) markApiSportsKeyUnhealthy(apiKey, `HTTP 429 en ${path}`);
+      return { ok: false, status: res.status, suspended: false, error: `HTTP ${res.status}`, data: null };
+    }
+    const data = await res.json().catch(() => null);
+    const errorText = Object.values(data?.errors || {}).join(' ');
+    if (/suspended/i.test(errorText)) {
+      return { ok: false, status: 200, suspended: true, error: errorText.slice(0, 180), data: null };
+    }
+    return { ok: true, status: 200, suspended: false, error: null, data };
+  } catch (err) {
+    return { ok: false, status: 0, suspended: /suspended/i.test(err?.message || ''), error: String(err?.message || err), data: null };
+  }
+}
+
+/**
  * Resuelve el id de API-Football de un equipo por nombre.
  * Usa /v3/teams?search={name} (1 request, cacheado por nombre normalizado)
  * y elige el candidato con isTeamMatch (catálogo TEAM_ALIASES, palabras
@@ -402,6 +434,32 @@ export function extractTeamCornersFromFixture(fixture, teamId) {
   const block = blocks.find((b) => b?.team?.id === teamId);
   if (!block) return null;
   const item = (block.statistics || []).find((s) => s?.type === 'Corner Kicks');
+  if (!item) return null;
+  const value = typeof item.value === 'number'
+    ? item.value
+    : (typeof item.value === 'string' ? parseFloat(item.value) : NaN);
+  return Number.isFinite(value) ? value : null;
+}
+
+/**
+ * Extrae el xG de UN equipo de UN fixture (misma forma que
+ * extractTeamCornersFromFixture). Tipo literal `expected_goals`
+ * (verificado en la guía oficial API-Football, reporte
+ * xg-apisports-2026-12-06.md §2.1), valor string → parseFloat.
+ * Devuelve: número (dato válido), null (arreglo presente pero sin dato
+ * válido para el equipo) o undefined (el fixture no trae arreglo
+ * `statistics` en absoluto). La usa el batch diario (y el endpoint
+ * api/xgFetch.js). Nunca throw.
+ */
+export function extractTeamXgFromFixture(fixture, teamId) {
+  const blocks = Array.isArray(fixture?.statistics) ? fixture.statistics : null;
+  if (!blocks) return undefined;
+  const block = blocks.find((b) => b?.team?.id === teamId);
+  if (!block) return null;
+  const item = (block.statistics || []).find((s) => {
+    const t = String(s?.type || '').toLowerCase().replace(/[\s_-]+/g, '');
+    return t === 'expectedgoals' || t === 'xg';
+  });
   if (!item) return null;
   const value = typeof item.value === 'number'
     ? item.value
