@@ -413,9 +413,18 @@ export async function fetchApiSportsRaw(path, { retries = 1, timeoutMs = 8000 } 
  * coincidencia exacta por nombre normalizado y luego la primera por alias.
  * Si no hay coincidencia clara o no hay llave, devuelve null. Nunca throw.
  */
-export async function resolveApiSportsTeamId(teamName) {
+export async function resolveApiSportsTeamId(teamName, { female = false } = {}) {
   if (!teamName || typeof teamName !== 'string') return null;
-  const normalized = normalizeTeamName(teamName);
+  // Rama femenil: se busca "<nombre> W" (convención API-Football: los
+  // equipos femeniles llevan sufijo " W": Barcelona W = 1918, Alavés W =
+  // 17168). Sin el sufijo, la búsqueda devuelve el varonil y el matcher
+  // lo aceptaría (palabra distintiva compartida) — dato del equipo
+  // EQUIVOCADO en el batch. Por eso en rama femenil solo vale el match
+  // exacto contra "<nombre> W", o un candidato con marca femenil (" W",
+  // women, femenil...) que case por alias/palabra distintiva; si no
+  // existe, null (sin dato, no dato del varonil).
+  const searchName = female ? `${teamName.trim()} W` : teamName.trim();
+  const normalized = normalizeTeamName(searchName);
   if (!normalized) return null;
   if (teamIdCache.has(normalized)) return teamIdCache.get(normalized);
   let resolved = null;
@@ -429,15 +438,30 @@ export async function resolveApiSportsTeamId(teamName) {
     // 'Badalona'. Máximo 2 búsquedas por equipo.
     const stripAccents = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     const queries = [];
-    const q1 = stripAccents(teamName.trim());
+    const q1 = stripAccents(searchName);
     if (q1) queries.push(q1);
     const q2 = q1.replace(/^(fc|cf|cd|ud|sd|ad)\s+/i, '').trim();
     if (q2 && q2 !== q1) queries.push(q2);
     for (const q of queries) {
       const data = await fetchApiSportsJson(`/v3/teams?search=${encodeURIComponent(q)}`);
       const candidates = Array.isArray(data?.response) ? data.response : [];
-      const exact = candidates.find((c) => normalizeTeamName(c?.team?.name) === normalized);
-      const matched = exact || candidates.find((c) => isTeamMatch(c?.team?.name || '', teamName));
+      const qNorm = normalizeTeamName(q);
+      const exact = candidates.find((c) => normalizeTeamName(c?.team?.name) === qNorm);
+      if (exact && Number.isInteger(exact?.team?.id)) { resolved = exact.team.id; break; }
+      if (female) {
+        // Rama femenil: sin exacto, solo vale un candidato que case por
+        // alias/palabra distintiva Y que sea equipo femenil (sufijo " W"
+        // o marca femenil en su nombre). El varonil nunca vale.
+        const femCandidate = candidates.find((c) => {
+          const cn = normalizeTeamName(c?.team?.name || '');
+          const looksFemale = /\bw\b/.test(cn) || /\b(femenil|femenino|women|wfc|femeni)\b/.test(cn);
+          return looksFemale && isTeamMatch(c?.team?.name || '', teamName);
+        });
+        const femId = femCandidate?.team?.id;
+        if (Number.isInteger(femId)) { resolved = femId; break; }
+        continue;
+      }
+      const matched = candidates.find((c) => isTeamMatch(c?.team?.name || '', teamName));
       const id = matched?.team?.id;
       if (Number.isInteger(id)) { resolved = id; break; }
     }

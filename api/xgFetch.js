@@ -206,8 +206,9 @@ export default async function handler(req, res) {
     if (op === 'resolveTeam') {
       const name = String(req.query?.name || '').trim();
       if (!name) return badRequest(res, 'name es obligatorio');
-      const teamId = await resolveApiSportsTeamId(name);
-      return res.status(200).json({ success: true, op, name, teamId });
+      const female = req.query?.female === '1' || req.query?.female === 'true';
+      const teamId = await resolveApiSportsTeamId(name, { female });
+      return res.status(200).json({ success: true, op, name, teamId, female });
     }
 
     if (op === 'leagues') {

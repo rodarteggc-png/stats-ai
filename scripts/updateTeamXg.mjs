@@ -73,6 +73,13 @@ export const TIER_1_LEAGUE_CODES = new Set([
   'mex.1', 'conmebol.libertadores', 'uefa.europa',
 ]);
 
+// Ligas femeniles: sus equipos se resuelven con sufijo " W" (convención
+// API-Football). Sin él, la búsqueda devuelve el varonil — dato del
+// equipo equivocado. Códigos ESPN de SOCCER_COVERAGE_LEAGUES.
+export const FEMALE_LEAGUE_CODES = new Set([
+  'esp.w.1', 'eng.w.1', 'mex.w.1', 'usa.nwsl', 'uefa.wchampions',
+]);
+
 
 export class RateLimitedError extends Error {
   constructor(message = 'rate_limited') { super(message); this.name = 'RateLimitedError'; }
@@ -267,7 +274,7 @@ export function createXgFetchClient({
     status: () => call('op=status'),
     fixturesByDate: (date) => call(`op=fixturesByDate&date=${encodeURIComponent(date)}`),
     stats: (fixture) => call(`op=stats&fixture=${fixture}`),
-    resolveTeam: (name) => call(`op=resolveTeam&name=${encodeURIComponent(name)}`),
+    resolveTeam: (name, female = false) => call(`op=resolveTeam&name=${encodeURIComponent(name)}${female ? '&female=1' : ''}`),
   };
 }
 
@@ -416,7 +423,8 @@ export async function runBatch({
     if (entry?.unmapped && entry.retryAfter && entry.retryAfter > todayIso) continue; // reintento a 7 días
     if (requestsUsed >= budget) { logLine(`[batch] sin presupuesto para resolver ${u.name}`); break; }
     try {
-      const res = await xgClient.resolveTeam(u.name);
+      const female = FEMALE_LEAGUE_CODES.has(u.leagueCode);
+      const res = await xgClient.resolveTeam(u.name, female);
       countReq();
       if (Number.isInteger(res.teamId)) {
         map[u.normalized] = { apiFootballId: res.teamId, league: u.leagueCode || u.leagueName || null, lastSeen: todayIso };

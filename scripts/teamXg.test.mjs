@@ -237,10 +237,12 @@ function mockClientImpl({ statusRemaining = 95, statsByFixture = {}, listsByDate
   let calls = 0;
   let statsCalls = 0;
   const datesRequested = [];
+  const resolveCalls = [];
   return {
     get requestsUsed() { return calls; },
     _calls: () => calls,
     _datesRequested: () => datesRequested,
+    _resolveCalls: () => resolveCalls,
     status: async () => { calls += 1; return { success: true, status: { success: true, suspended: false, remainingToday: statusRemaining } }; },
     fixturesByDate: async (date) => { calls += 1; datesRequested.push(date); return { success: true, fixtures: listsByDate[date] || [] }; },
     stats: async (fixtureId) => {
@@ -251,7 +253,7 @@ function mockClientImpl({ statusRemaining = 95, statsByFixture = {}, listsByDate
       if (!teams) throw new Error(`sin mock para fixture ${fixtureId}`);
       return { success: true, teams };
     },
-    resolveTeam: async (name) => { calls += 1; return { success: true, teamId: resolve[name] ?? null }; },
+    resolveTeam: async (name, female = false) => { calls += 1; resolveCalls.push({ name, female }); return { success: true, teamId: resolve[name] ?? null }; },
   };
 }
 
@@ -342,6 +344,25 @@ test('runBatch día 1 (mock): n=1 por equipo → cobertura 0% pero el archivo SE
   const written = JSON.parse(readFileSync(outPath, 'utf8'));
   assert.equal(written.teams.sevilla.n, 1);
   assert.equal(written.teams.sevilla.xgFor, null); // n<3
+});
+
+test('runBatch: liga femenil resuelve con female=true (nunca el varonil)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'xg-batch-'));
+  const outPath = join(dir, 'team_xg.json');
+  const mapPath = join(dir, 'apiSportsTeamIds.json');
+  const matches = [match('Alavés', 'Valencia', '2026-12-08T11:00:00Z', 'Liga F (España Femenil)')];
+  const client = mockClientImpl({ listsByDate: { '2026-12-06': [], '2026-12-07': [] }, resolve: { Alavés: 17168, Valencia: 1909 } });
+  const result = await runBatch({
+    outPath, mapPath, logPath: join(dir, 'runs.log'), dateStr: '2026-12-07',
+    client, fetchSchedule: mockSchedule(matches),
+    fetchFn: async () => ({ ok: true }),
+  });
+  assert.equal(result.exitCode, 0, JSON.stringify(result));
+  assert.ok(client._resolveCalls().some((c) => c.name === 'Alavés' && c.female === true), 'Alavés debe resolverse como femenil');
+  assert.ok(client._resolveCalls().some((c) => c.name === 'Valencia' && c.female === true), 'Valencia debe resolverse como femenil');
+  const map = JSON.parse(readFileSync(mapPath, 'utf8'));
+  assert.equal(map.alaves.apiFootballId, 17168);
+  assert.equal(map.valencia.apiFootballId, 1909);
 });
 
 test('runBatch: llave suspendida → skip exit 0, sin escribir archivo', async () => {

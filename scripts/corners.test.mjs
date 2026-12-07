@@ -96,6 +96,19 @@ function installApiSportsMock({ barcaCorners = [4, 6, 5], madridCorners = [7, 5,
       if (q.includes('malaga')) {
         return jsonRes({ response: [{ team: { id: 1005, name: 'Málaga CF' } }] });
       }
+      if (q.includes('alaves w')) {
+        // El varonil aparece PRIMERO: la rama femenil debe elegir el
+        // femenil (17168), nunca el varonil (542).
+        return jsonRes({ response: [
+          { team: { id: 542, name: 'Deportivo Alavés' } },
+          { team: { id: 17168, name: 'Alavés W' } },
+        ] });
+      }
+      if (q.includes('tenerife w')) {
+        // Solo existe el varonil en la respuesta: la rama femenil debe
+        // devolver null (sin dato), nunca el id varonil.
+        return jsonRes({ response: [{ team: { id: 719, name: 'Tenerife' } }] });
+      }
       if (q.includes('madrid')) {
         return jsonRes({ response: [{ team: { id: 541, name: 'Real Madrid' } }] });
       }
@@ -156,6 +169,18 @@ test('(i) resolución: fallback sin prefijo FC/CF cuando la primera búsqueda no
   const searchCalls = calls.filter((c) => c.includes('/teams?search='));
   assert.equal(searchCalls.length, 2); // 'FC Badalona' (vacía) + 'Badalona'
   assert.ok(searchCalls[1].includes('search=Badalona'));
+});
+
+test('(i) resolución femenil: "Alavés" + female → 17168 (nunca el varonil 542)', async () => {
+  const calls = installApiSportsMock();
+  assert.equal(await resolveApiSportsTeamId('Alavés', { female: true }), 17168);
+  const searchCalls = calls.filter((c) => c.includes('/teams?search='));
+  assert.ok(searchCalls.some((c) => c.includes('search=Alaves%20W')), 'la consulta femenil lleva sufijo W');
+});
+
+test('(i) resolución femenil: sin equipo femenil en la respuesta → null, nunca el varonil', async () => {
+  installApiSportsMock();
+  assert.equal(await resolveApiSportsTeamId('Tenerife', { female: true }), null);
 });
 
 // (vi) El parser ignora fixtures sin "Corner Kicks" y promedia solo los válidos.
