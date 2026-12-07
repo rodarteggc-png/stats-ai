@@ -11,15 +11,14 @@ import {
   resetApiSportsGuardForTests,
 } from '../src/services/apiSports.js';
 import { createProviderGuard } from '../src/services/providerGuard.js';
-import cornersHandler from '../api/corners.js';
-import {
-  fetchRealCorners,
-  resolveCornersValue,
-  clearCornersClientCache,
-} from '../src/services/cornersClient.js';
 import { calculatePropProbabilities } from '../src/utils/poisson.js';
 
-// CÓRNERS REALES (2026-11-25): dato real de API-Sports vía /v3/fixtures.
+// CÓRNERS (2026-12-07): el endpoint en vivo /api/corners y el cliente
+// (cornersClient.js) se eliminaron — 12 días devolviendo nulos en
+// producción y el respaldo por fixture no cabe en el timeout serverless
+// con el ritmo de 6 s. Estas pruebas cubren SOLO la librería de
+// apiSports.js (resolución de id, promedio real, parser, caché, fail-safe),
+// que el batch diario reutiliza (ver xg-batch-flujo-2026-12-06.md).
 // Llave FALSA solo para los tests (nunca una llave real): el código solo la
 // lee de variables de entorno y nunca la registra ni la devuelve.
 const FAKE_KEY = 'test-fake-key-0123456789';
@@ -51,7 +50,6 @@ beforeEach(() => {
   process.env.APISPORTS_KEY = FAKE_KEY;
   delete process.env.APISPORTS_KEYS;
   clearCornersCache();
-  clearCornersClientCache();
   resetApiSportsKeyHealth();
   // Throttling (2026-12-06): el guard compartido ritma ≥6 s por defecto;
   // los tests de córners (hasta 10 statistics por equipo) usan ritmo 0.
@@ -63,7 +61,6 @@ afterEach(() => {
   delete process.env.APISPORTS_KEY;
   delete process.env.APISPORTS_KEYS;
   clearCornersCache();
-  clearCornersClientCache();
   resetApiSportsGuardForTests();
 });
 
@@ -111,16 +108,6 @@ function installApiSportsMock({ barcaCorners = [4, 6, 5], madridCorners = [7, 5,
     return jsonRes({ response: [] }, { ok: false, status: 404 });
   };
   return calls;
-}
-
-function mockRes() {
-  const res = {
-    statusCode: null,
-    body: null,
-    status(code) { this.statusCode = code; return this; },
-    json(payload) { this.body = payload; return this; },
-  };
-  return res;
 }
 
 // (i) Con dato real: la proyección usa el dato real y el promedio es correcto.
@@ -185,12 +172,6 @@ test('(ii) sin fixtures / sin dato → null, no throw', async () => {
   assert.equal(await fetchTeamCornersByName('Barcelona', 2026), null);
 });
 
-test('(ii) resolveCornersValue: con real usa el real; sin real usa el fallback xG', () => {
-  assert.deepEqual(resolveCornersValue({ avg: 5, n: 8 }, '6.3'), { value: 5, source: 'real', realAvg: 5 });
-  assert.deepEqual(resolveCornersValue(null, '6.3'), { value: '6.3', source: 'xg', realAvg: null });
-  assert.deepEqual(resolveCornersValue({ avg: null, n: 0 }, '6.3'), { value: '6.3', source: 'xg', realAvg: null });
-});
-
 // (iii) El caché evita llamadas repetidas al mismo equipo.
 test('(iii) segunda llamada al mismo equipo no hace fetch', async () => {
   const calls = installApiSportsMock();
@@ -208,69 +189,6 @@ test('(iv) fetch que rechaza → null, no throw', async () => {
   globalThis.fetch = async () => { throw new Error('boom'); };
   assert.equal(await fetchTeamCornersAvg(529, 2026), null);
   assert.equal(await fetchTeamCornersByName('Barcelona', 2026), null);
-});
-
-// (v) El endpoint /api/corners responde nulls (no 500) cuando no hay llave o no hay dato.
-test('(v) endpoint sin llave → 200 con nulls', async () => {
-  delete process.env.APISPORTS_KEY;
-  const res = mockRes();
-  await cornersHandler({ method: 'GET', query: { home: 'Barcelona', away: 'Real Madrid' } }, res);
-  assert.equal(res.statusCode, 200);
-  assert.deepEqual(res.body, { success: true, home: null, away: null, source: 'api-sports' });
-});
-
-test('(v) endpoint con dato → 200 con ambos promedios', async () => {
-  installApiSportsMock();
-  const res = mockRes();
-  await cornersHandler({ method: 'GET', query: { home: 'Barcelona', away: 'Real Madrid', season: '2026' } }, res);
-  assert.equal(res.statusCode, 200);
-  assert.deepEqual(res.body, {
-    success: true,
-    home: { avg: 5.0, n: 3 },
-    away: { avg: 6.0, n: 3 },
-    source: 'api-sports',
-  });
-});
-
-test('(v) endpoint sin dato (equipos desconocidos) → 200 con nulls, no 500', async () => {
-  installApiSportsMock();
-  const res = mockRes();
-  await cornersHandler({ method: 'GET', query: { home: 'Equipo Inexistente ZZ', away: '' } }, res);
-  assert.equal(res.statusCode, 200);
-  assert.equal(res.body.success, true);
-  assert.equal(res.body.home, null);
-  assert.equal(res.body.away, null);
-});
-
-// Cliente del endpoint: caché por equipo y fail-safe.
-test('cliente /api/corners: reutiliza el equipo cacheado y solo pide el faltante', async () => {
-  const calls = [];
-  globalThis.fetch = async (url) => {
-    calls.push(String(url));
-    const u = new URL(String(url), 'http://localhost');
-    const home = u.searchParams.get('home');
-    const away = u.searchParams.get('away');
-    return jsonRes({
-      success: true,
-      home: home ? { avg: 5, n: 8 } : null,
-      away: away === 'Sevilla' ? { avg: 6.5, n: 7 } : null,
-      source: 'api-sports',
-    });
-  };
-  const first = await fetchRealCorners('Barcelona', 'Real Madrid', 2026);
-  assert.deepEqual(first, { home: { avg: 5, n: 8 }, away: null });
-  const second = await fetchRealCorners('Barcelona', 'Sevilla', 2026);
-  assert.deepEqual(second, { home: { avg: 5, n: 8 }, away: { avg: 6.5, n: 7 } });
-  assert.equal(calls.length, 2);
-  assert.ok(calls[1].includes('home=&away=Sevilla'), 'el segundo fetch solo pide el equipo faltante');
-  const third = await fetchRealCorners('Barcelona', 'Sevilla', 2026);
-  assert.deepEqual(third, second);
-  assert.equal(calls.length, 2, 'tercera llamada: todo cacheado, sin fetch');
-});
-
-test('cliente /api/corners: error de red → nulls, no throw', async () => {
-  globalThis.fetch = async () => { throw new Error('boom'); };
-  assert.deepEqual(await fetchRealCorners('Barcelona', 'Real Madrid', 2026), { home: null, away: null });
 });
 
 // Efecto medido con la función real (sin GameStateModifier, probs=null):

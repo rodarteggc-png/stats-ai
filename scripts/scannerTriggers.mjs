@@ -29,7 +29,11 @@ export const T3_ALLOWED_VETO_REASONS = ['ev_below_min', 'consensus_votes'];
 
 const num = (v) => {
   if (v === null || v === undefined || v === '') return null;
-  const n = Number(v);
+  // El motor entrega prob/rawProb como texto con '%' ("54.1%"): Number()
+  // directo da NaN y el snapshot las perdía (todas en null). Se quita un
+  // '%' final antes de convertir; el resto del comportamiento no cambia.
+  const s = typeof v === 'string' ? v.trim().replace(/%$/, '') : v;
+  const n = Number(s);
   return Number.isFinite(n) ? n : null;
 };
 
@@ -37,6 +41,24 @@ const hasWord = (s, w) => new RegExp(`(^|[^a-z])${w}([^a-z]|$)`, 'i').test(Strin
 
 // Número para texto legible (1 decimal; '?' si falta).
 const fmt1 = (v) => (v === null || v === undefined ? '?' : (Math.round(Number(v) * 10) / 10).toString());
+
+// Probabilidad para texto: "54.1%" o "54.1% (cruda 63.5%)".
+// "no disponible" si falta: nunca se inventa ni se muestra "?%".
+const probText = (prob, rawProb) => {
+  const p = num(prob);
+  if (p === null || p === undefined) return 'no disponible';
+  const r = num(rawProb);
+  const base = `${Math.round(p * 10) / 10}%`;
+  return (r !== null && r !== undefined && r !== p) ? `${base} (cruda ${Math.round(r * 10) / 10}%)` : base;
+};
+
+// Inicio en hora CDMX ("07/12, 19:00"); null si no hay fecha válida.
+const fmtKickoff = (iso) => {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toLocaleString('es-MX', { timeZone: 'America/Mexico_City', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+};
 
 // Clave estable de una oportunidad entre corridas: partido + tipo + pick.
 export function oppKey(o) {
@@ -256,16 +278,16 @@ export function evaluateTriggers(prev, curr, opts = {}) {
       push({
         id: 'T1', oppKey: key, game: o.game, pick: o.pick, type: o.type,
         title: 'Nuevo pick aprobado',
-        detail: `Aprobado fuera de turno @${o.odds ?? '?'} | cal ${fmt1(o.prob)}% | EV ${fmt1(o.ev)}%${p?.status === 'vetoed' ? ` (antes vetado: ${p.vetoReason || '?'})` : ' (nuevo en ventana)'}`,
+        detail: `${o.game} — ${o.type}: ${o.pick} @${o.odds ?? '?'} | cal ${probText(o.prob, o.rawProb)} | EV ${fmt1(o.ev)}% | inicio ${fmtKickoff(o.kickoff) ?? 'no disponible'}${p?.status === 'vetoed' ? ` (antes vetado: ${p.vetoReason || '?'})` : ' (nuevo en ventana)'}`,
         action: 'Revisar y, si se juega, confirmar como siempre.',
-        value: { odds: o.odds, prob: o.prob, ev: o.ev },
+        value: { odds: o.odds, prob: o.prob, rawProb: o.rawProb, ev: o.ev, kickoff: o.kickoff },
       });
       nextState.opps[key].t6 = { odds: o.odds, ev: o.ev };
     } else if (o.status === 'vetoed' && p?.status === 'approved') {
       push({
         id: 'T2', oppKey: key, game: o.game, pick: o.pick, type: o.type,
         title: 'Pick aprobado en peligro',
-        detail: `Estaba aprobado @${p.odds ?? '?'} (cal ${fmt1(p.prob)}%, EV ${fmt1(p.ev)}%) y ahora está vetado: ${o.vetoReason || '?'}${o.vetoDetail ? ` — ${o.vetoDetail}` : ''}`,
+        detail: `Estaba aprobado @${p.odds ?? '?'} (cal ${probText(p.prob, p.rawProb)}, EV ${fmt1(p.ev)}%) y ahora está vetado: ${o.vetoReason || '?'}${o.vetoDetail ? ` — ${o.vetoDetail}` : ''}`,
         action: 'NO jugarlo en estos términos; esperar al siguiente turno.',
         value: { vetoReason: o.vetoReason },
       });
@@ -310,7 +332,7 @@ export function evaluateTriggers(prev, curr, opts = {}) {
       push({
         id: 'T3', oppKey: key, game: o.game, pick: o.pick, type: o.type,
         title: 'Steam a favor del modelo (candidata de pierna)',
-        detail: `${o.pick} — vetada solo por ${o.vetoReason} (cal ${fmt1(o.prob)}%, EV ${fmt1(o.ev)}%) y la cuota del lado del modelo cayó -${steam.drop.toFixed(1)}% vs apertura${steam.steam ? ' (steam confirmado)' : ''}. NO es RLM confirmado (no hay splits público/dinero).`,
+        detail: `${o.pick} — vetada solo por ${o.vetoReason} (cal ${probText(o.prob, o.rawProb)}, EV ${fmt1(o.ev)}%) y la cuota del lado del modelo cayó -${steam.drop.toFixed(1)}% vs apertura${steam.steam ? ' (steam confirmado)' : ''}. NO es RLM confirmado (no hay splits público/dinero).`,
         action: 'Candidata de pierna para parlay (piso ≥65% mercado, máx 2 por juego, condicional por defecto). No es pick aprobado.',
         value: { drop: steam.drop },
       });
@@ -342,7 +364,7 @@ export function evaluateTriggers(prev, curr, opts = {}) {
       push({
         id: 'T5', game: s.game, pick: `${s.team} ML`,
         title: 'Nuevo Seguro',
-        detail: `${s.team} ML @${s.odds ?? '?'} | cal ${s.calProb ?? '?'}% (${s.game})`,
+        detail: `${s.team} ML @${s.odds ?? '?'} | cal ${probText(s.calProb)} (${s.game})`,
         action: 'Seguro disponible (alta probabilidad, cuota corta, NO +EV).',
         value: { odds: s.odds, calProb: s.calProb },
       });
@@ -355,7 +377,7 @@ export function evaluateTriggers(prev, curr, opts = {}) {
     push({
       id: 'T5', game: s.game, pick: `${s.team} ML`,
       title: 'Seguro en riesgo',
-      detail: `${s.team} ML estaba en Seguros @${s.odds ?? '?'} (cal ${s.calProb ?? '?'}%) y salió de rango (cuota fuera de 1.13–1.50 o cal bajo 55%).`,
+      detail: `${s.team} ML estaba en Seguros @${s.odds ?? '?'} (cal ${probText(s.calProb)}) y salió de rango (cuota fuera de 1.13–1.50 o cal bajo 55%).`,
       action: 'No jugarlo como Seguro en estos términos.',
       value: { odds: s.odds, calProb: s.calProb },
     });

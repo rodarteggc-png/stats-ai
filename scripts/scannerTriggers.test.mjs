@@ -152,6 +152,91 @@ test('T2 dispara aprobado→vetado con el motivo nuevo', () => {
   assert.match(triggers[0].detail, /rlm_trap/);
 });
 
+// ---- Formato T1: probabilidad del motor y datos completos ----
+
+test('snapshot guarda prob cal/cruda aunque el motor las entregue como texto con %', () => {
+  // El motor deja opp.prob = "54.1%" (string con %) tras la calibración
+  // Platt; Number("54.1%") es NaN y el snapshot las perdía (todas en null).
+  const engineOpp = { ...mkOpp(), prob: '54.1%', rawProb: '63.5%' };
+  const s = snapWith({
+    approved: [engineOpp],
+    raw: [engineOpp],
+    markets: [mkMarket()],
+  });
+  const snap = s.opps[oppKey(engineOpp)];
+  assert.equal(snap.prob, 54.1);
+  assert.equal(snap.rawProb, 63.5);
+});
+
+test('T1 incluye partido, mercado, pick, prob cal/cruda, EV e inicio CDMX', () => {
+  const bulls = {
+    ...mkOpp(),
+    game: 'Chicago Bulls vs Brooklyn Nets',
+    type: '🏀 TOTALES NBA (OVER)',
+    pick: 'OVER 228.5 Pts',
+    odds: 1.89,
+    prob: '54.1%',
+    rawProb: '63.5%',
+    evPct: 8.5,
+  };
+  const market = mkMarket({
+    game: 'Chicago Bulls vs Brooklyn Nets',
+    kickoff: '2026-12-08T01:00:00.000Z', // 07/12 19:00 CDMX
+    homeOdds: 1.62,
+    awayOdds: 2.36,
+    openHome: null,
+    openAway: null,
+  });
+  const prev = snapWith({ raw: [], markets: [market] });
+  const curr = snapWith({
+    approved: [bulls],
+    raw: [bulls],
+    markets: [market],
+    runAt: '2026-12-07T17:00:00.000Z',
+  });
+  const { triggers } = evaluateTriggers(prev, curr);
+  const t1 = triggers.find((t) => t.id === 'T1');
+  assert.ok(t1, 'debe disparar T1');
+  assert.match(t1.detail, /Chicago Bulls vs Brooklyn Nets/);
+  assert.match(t1.detail, /TOTALES NBA \(OVER\)/);
+  assert.match(t1.detail, /OVER 228\.5 Pts/);
+  assert.match(t1.detail, /@1\.89/);
+  assert.match(t1.detail, /cal 54\.1% \(cruda 63\.5%\)/);
+  assert.match(t1.detail, /EV 8\.5%/);
+  assert.match(t1.detail, /inicio 07\/12, 19:00/);
+  assert.doesNotMatch(t1.detail, /\?%/);
+});
+
+test('T1 sin probabilidad legible dice "cal no disponible", nunca "?%"', () => {
+  const noProb = { ...mkOpp(), prob: null, rawProb: null };
+  const prev = snapWith({ raw: [], markets: [mkMarket()] });
+  const curr = snapWith({
+    approved: [noProb],
+    raw: [noProb],
+    markets: [mkMarket()],
+    runAt: '2026-12-06T19:00:00.000Z',
+  });
+  const { triggers } = evaluateTriggers(prev, curr);
+  const t1 = triggers.find((t) => t.id === 'T1');
+  assert.ok(t1, 'debe disparar T1');
+  assert.match(t1.detail, /cal no disponible/);
+  assert.doesNotMatch(t1.detail, /\?%/);
+});
+
+test('T5 mantiene formato completo y sin "?%"', () => {
+  const prev = snapWith({ raw: [], markets: [mkMarket()], seguros: [] });
+  const curr = snapWith({
+    raw: [],
+    markets: [mkMarket()],
+    seguros: [mkSeguro()],
+    runAt: '2026-12-06T19:00:00.000Z',
+  });
+  const t5 = evaluateTriggers(prev, curr).triggers.find((t) => t.id === 'T5');
+  assert.ok(t5, 'debe disparar T5');
+  assert.match(t5.detail, /Real Madrid ML @1\.26 \| cal 62%/);
+  assert.doesNotMatch(t5.detail, /\?%/);
+});
+
 // ---- T6 ----
 
 test('T6 dispara con deriva ≥10% de cuota o ≥5 pp de EV; no con movimientos chicos', () => {

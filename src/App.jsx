@@ -30,7 +30,6 @@ import {
 } from "./services/history";
 import { runBatchMonteCarlo } from "./services/simulationBridge";
 import { callGemini } from "./services/geminiClient";
-import { fetchRealCorners, resolveCornersValue } from "./services/cornersClient";
 const MODEL = "gemini-3.8-flash"; 
 
 function buildSystemPrompt() {
@@ -1590,19 +1589,13 @@ export default function App() {
           matchData.home.daysRest, matchData.away.daysRest,
           learned.homePenalty, learned.awayPenalty
         );
-        // CÓRNERS REALES (2026-11-25): intenta el promedio real de API-Sports
-        // vía /api/corners (serverless, sin llave en el navegador). Si existe
-        // para un equipo se usa ese valor; si no, el fallback xG (cornersAvg)
-        // queda intacto. cornersAvg NUNCA se sobreescribe: el real se adjunta
-        // como cornersAvgReal y la fuente por equipo en cornersSource.
-        // Sin dato real el comportamiento es idéntico al actual.
-        const realCorners = await fetchRealCorners(matchData.home.name, matchData.away.name);
-        const homeCornersResolved = resolveCornersValue(realCorners.home, matchData.home.cornersAvg);
-        const awayCornersResolved = resolveCornersValue(realCorners.away, matchData.away.cornersAvg);
-        matchData.home.cornersAvgReal = homeCornersResolved.realAvg;
-        matchData.away.cornersAvgReal = awayCornersResolved.realAvg;
-        const cornersSource = { home: homeCornersResolved.source, away: awayCornersResolved.source };
-        const corners = calculatePropProbabilities(homeCornersResolved.value, awayCornersResolved.value, 9.5, probs);
+        // CÓRNERS (2026-12-07): el endpoint en vivo /api/corners se eliminó
+        // (12 días devolviendo nulos; el respaldo por fixture no cabe en el
+        // timeout serverless con el ritmo de 6 s). El simulador usa siempre
+        // la proyección derivada del xG (cornersAvg); el dato real volverá
+        // por el batch diario (ver xg-batch-flujo-2026-12-06.md).
+        const cornersSource = { home: 'xg', away: 'xg' };
+        const corners = calculatePropProbabilities(matchData.home.cornersAvg, matchData.away.cornersAvg, 9.5, probs);
         const cards = calculatePropProbabilities(matchData.home.cardsAvg, matchData.away.cardsAvg, 4.5);
         mathProbs = { type: 'futbol', probs, props: { corners, cards }, cornersSource };
         
@@ -1651,7 +1644,7 @@ export default function App() {
         Probabilidades (Poisson Bivariado con Ajuste por Memoria IA):
         Local: ${probs.homeWin}% | Empate: ${probs.draw}% | Visita: ${probs.awayWin}%
         Doble Oportunidad 1X: ${probs.doubleChance.dc1X}% | Doble Oportunidad X2: ${probs.doubleChance.dcX2}%
-        Over 1.5 Goles: ${probs.over15}% | Over 2.5 Goles: ${probs.over25}% | Over 3.5 Goles: ${probs.over35}% | Ambos Anotan: ${probs.bttsYes}% | Córners >9.5: ${corners.over}% (fuente córners — local: ${cornersSource.home === 'real' ? `dato real API-Sports (${matchData.home.cornersAvgReal} prom.)` : 'proyección derivada del xG'}; visita: ${cornersSource.away === 'real' ? `dato real API-Sports (${matchData.away.cornersAvgReal} prom.)` : 'proyección derivada del xG'})
+        Over 1.5 Goles: ${probs.over15}% | Over 2.5 Goles: ${probs.over25}% | Over 3.5 Goles: ${probs.over35}% | Ambos Anotan: ${probs.bttsYes}% | Córners >9.5: ${corners.over}% (fuente córners: proyección derivada del xG en ambos equipos)
         Marcadores más probables: ${probs.mostLikelyScores.map(s => s.score + ' (' + s.prob + ')').join(', ')}
         `;
       } else if (activeSport === 'mlb') {
@@ -3705,11 +3698,11 @@ export default function App() {
                             <ProbBox label="OVER 2.5 GOLES" prob={analysisResult.mathProbs.probs.over25} color="#10b981" />
                             <ProbBox label="AMBOS ANOTAN" prob={analysisResult.mathProbs.probs.bttsYes} color="#f59e0b" />
                           </div>
-                          {/* CÓRNERS REALES (2026-11-25): fuente por equipo — dato real de
-                              API-Sports cuando existe, o proyección derivada del xG. */}
+                          {/* CÓRNERS (2026-12-07): proyección derivada del xG —
+                              el dato real vuelve por el batch diario. */}
                           {analysisResult.mathProbs.props?.corners && (
                             <div style={{ fontSize: 12, color: "#94a3b8", marginBottom: 15 }}>
-                              Córners &gt;9.5: {analysisResult.mathProbs.props.corners.over}% (esperados {analysisResult.mathProbs.props.corners.expectedTotal}) — Local: {analysisResult.mathProbs.cornersSource?.home === 'real' ? `dato real (API-Sports, ${analysisResult.match.home.cornersAvgReal} prom.)` : 'proyección derivada del xG'} · Visita: {analysisResult.mathProbs.cornersSource?.away === 'real' ? `dato real (API-Sports, ${analysisResult.match.away.cornersAvgReal} prom.)` : 'proyección derivada del xG'}
+                              Córners &gt;9.5: {analysisResult.mathProbs.props.corners.over}% (esperados {analysisResult.mathProbs.props.corners.expectedTotal}) — Local: proyección derivada del xG · Visita: proyección derivada del xG
                             </div>
                           )}
                         </>
