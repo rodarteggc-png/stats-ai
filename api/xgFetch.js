@@ -167,13 +167,18 @@ export default async function handler(req, res) {
 
     if (op === 'teamFixtures') {
       const team = Number(req.query?.team);
-      const season = Number(req.query?.season || new Date().getFullYear());
+      // season OPCIONAL: sin season el proveedor devuelve los últimos
+      // partidos sin filtrar por temporada. En Free, season=2026 da
+      // error de plan ("solo 2022-2024"); sin season el proveedor
+      // decide (si también bloquea, el runner usa la vía de fechas).
+      const season = req.query?.season ? Number(req.query.season) : null;
       if (!Number.isInteger(team)) return badRequest(res, 'team debe ser un id entero');
-      if (!Number.isInteger(season)) return badRequest(res, 'season debe ser un año entero');
+      if (season !== null && !Number.isInteger(season)) return badRequest(res, 'season debe ser un año entero');
       const last = req.query?.last ? Number(req.query.last) : null;
       const from = typeof req.query?.from === 'string' ? req.query.from : null;
       const to = typeof req.query?.to === 'string' ? req.query.to : null;
-      let path = `/v3/fixtures?team=${team}&season=${season}`;
+      let path = `/v3/fixtures?team=${team}`;
+      if (season !== null) path += `&season=${season}`;
       if (from && to && /^\d{4}-\d{2}-\d{2}$/.test(from) && /^\d{4}-\d{2}-\d{2}$/.test(to)) {
         path += `&from=${from}&to=${to}`;
       } else if (Number.isInteger(last) && last > 0 && last <= 20) {

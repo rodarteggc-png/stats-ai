@@ -161,6 +161,20 @@ test('handler: teamFixtures con last inválido → usa last=10', async () => {
   assert.ok(calls[0].includes('last=10'));
 });
 
+test('handler: teamFixtures sin season → omite &season= (vía Free sin filtro de temporada)', async () => {
+  const calls = [];
+  globalThis.fetch = async (url) => {
+    calls.push(String(url));
+    return jsonRes({ response: [] });
+  };
+  const res = mockRes();
+  await handler({ query: { op: 'teamFixtures', team: '1001', last: '10' }, headers: {} }, res);
+  assert.equal(res.statusCode, 200);
+  assert.ok(calls[0].includes('team=1001'));
+  assert.ok(!calls[0].includes('season='));
+  assert.ok(calls[0].includes('last=10'));
+});
+
 test('handler: auth fail-open sin CRON_SECRET; 401 con CRON_SECRET y Bearer incorrecto', async () => {
   globalThis.fetch = async () => jsonRes({ response: [] });
   // Sin CRON_SECRET: pasa.
