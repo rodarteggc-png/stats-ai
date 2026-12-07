@@ -125,6 +125,16 @@ function badRequest(res, message) {
   return res.status(400).json({ success: false, error: message });
 }
 
+/** Adjunta el conteo y los errores del proveedor (diagnóstico: una lista
+ * vacía con errors explica por qué; sin ellos el runner iría a ciegas). */
+function upstreamMeta(raw) {
+  const errors = raw.data?.errors && typeof raw.data.errors === 'object' ? raw.data.errors : null;
+  return {
+    results: typeof raw.data?.results === 'number' ? raw.data.results : null,
+    errors: errors && Object.keys(errors).length ? errors : null,
+  };
+}
+
 function upstreamError(res, raw) {
   if (raw.status === 429) {
     return res.status(429).json({ success: false, error: 'rate_limited', upstreamStatus: 429 });
@@ -152,7 +162,7 @@ export default async function handler(req, res) {
       const fixtures = (Array.isArray(raw.data?.response) ? raw.data.response : [])
         .map((fx) => trimFixtureItem(fx))
         .filter(Boolean);
-      return res.status(200).json({ success: true, op, date, count: fixtures.length, fixtures });
+      return res.status(200).json({ success: true, op, date, count: fixtures.length, fixtures, ...upstreamMeta(raw) });
     }
 
     if (op === 'teamFixtures') {
@@ -176,7 +186,7 @@ export default async function handler(req, res) {
       const fixtures = (Array.isArray(raw.data?.response) ? raw.data.response : [])
         .map((fx) => trimFixtureItem(fx))
         .filter(Boolean);
-      return res.status(200).json({ success: true, op, team, season, count: fixtures.length, fixtures });
+      return res.status(200).json({ success: true, op, team, season, count: fixtures.length, fixtures, ...upstreamMeta(raw) });
     }
 
     if (op === 'stats') {
@@ -185,7 +195,7 @@ export default async function handler(req, res) {
       const raw = await fetchApiSportsRaw(`/v3/fixtures/statistics?fixture=${fixture}`);
       if (!raw.ok) return upstreamError(res, raw);
       const teams = trimStatisticsResponse(raw.data?.response);
-      return res.status(200).json({ success: true, op, fixture, teams });
+      return res.status(200).json({ success: true, op, fixture, teams, ...upstreamMeta(raw) });
     }
 
     if (op === 'resolveTeam') {
@@ -201,7 +211,7 @@ export default async function handler(req, res) {
       const raw = await fetchApiSportsRaw(`/v3/leagues?season=${season}`);
       if (!raw.ok) return upstreamError(res, raw);
       const leagues = trimLeagues(raw.data?.response);
-      return res.status(200).json({ success: true, op, season, count: leagues.length, leagues });
+      return res.status(200).json({ success: true, op, season, count: leagues.length, leagues, ...upstreamMeta(raw) });
     }
 
     if (op === 'teamsByLeague') {
@@ -212,7 +222,7 @@ export default async function handler(req, res) {
       const raw = await fetchApiSportsRaw(`/v3/teams?league=${league}&season=${season}`);
       if (!raw.ok) return upstreamError(res, raw);
       const teams = trimTeams(raw.data?.response);
-      return res.status(200).json({ success: true, op, league, season, count: teams.length, teams });
+      return res.status(200).json({ success: true, op, league, season, count: teams.length, teams, ...upstreamMeta(raw) });
     }
 
     return badRequest(res, `op desconocida: ${op || '(vacía)'}. Ops: status, fixturesByDate, teamFixtures, stats, resolveTeam, leagues, teamsByLeague.`);
