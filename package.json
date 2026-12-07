@@ -21,7 +21,6 @@
     "nba:ratings": "node scripts/updateNbaRatings.mjs",
     "xg:batch": "node scripts/updateTeamXg.mjs",
     "xg:batch:dry": "node scripts/updateTeamXg.mjs --dry-run",
-    "xg:seed": "node scripts/updateTeamXg.mjs --seed",
     "backtest": "node scripts/backtest.js",
     "closing:capture": "node scripts/captureClosingOdds.mjs",
     "closing:test": "node --test scripts/captureClosingOdds.test.mjs",

@@ -11,26 +11,43 @@
 // data/team_xg.json y reporta. El push file-scoped lo hace el cron (o el
 // operador manual) — el runner solo escribe el archivo.
 //
-// Pasos (§1.1): 0 presupuesto (status, budget = min(60, remaining − 10)) →
-// 1 universo ESPN [09:30 hoy, 09:30 mañana) → 2 mapa de IDs (con resolución
-// bajo demanda) → 3 fetch incremental (1 lista date-scoped + 1 statistics
-// por fixture NUEVO; backfill 1 lista + hasta 5 statistics por equipo,
-// cap 10 equipos/día) → 4 agregación N=5, mín n=3 → 5 persistencia +
-// cobertura ≥50% → 7 reporte y log.
+// LÍMITES DEL PLAN FREE (verificados con llave real 2026-12-07, gate 2):
+// - /fixtures?date= solo acepta [ayer, hoy, mañana] ("Free plans do not
+//   have access to this date, try from ..."). Sin fecha no hay historial.
+// - /fixtures?team&season= : "Free plans do not have access to this
+//   season, try from 2022 to 2024" (la temporada actual está bloqueada).
+// - /fixtures?team&last= : "Free plans do not have access to the Last
+//   parameter" (el parámetro last está bloqueado, con o sin season).
+// - /leagues?season= y /teams?league&season= : mismo bloqueo de temporada.
+// - /fixtures/statistics?fixture= : SIN límite de fecha (verificado con un
+//   fixture del 2 nov 2026). /teams?search= funciona.
+// CONSECUENCIA: no hay backfill masivo posible en Free. El batch es
+// ACUMULATIVO: cada día lee las listas de ayer+hoy, guarda los fixtureIds
+// de los equipos del universo, trae statistics solo de los NUEVOS y
+// engrosa la ventana (últimos 5, mín 3). La cobertura publicable (≥50%)
+// llega tras ~2 semanas de corridas diarias; mientras, el motor usa la
+// tabla estática (fallback seguro ya cableado). El archivo se escribe
+// SIEMPRE (es el estado de acumulación y de dedup); el PUSH lo decide el
+// cron por cobertura ≥50% (spec §1.5).
+//
+// Pasos (§1.1, adaptados a Free): 0 presupuesto (status, budget =
+// min(60, remaining − 10)) → 1 universo ESPN [09:30 hoy, 09:30 mañana) →
+// 2 mapa de IDs (resolución bajo demanda + construcción desde las listas
+// de fixtures) → 3 ingesta acumulativa (listas de ayer+hoy + 1 statistics
+// por fixture NUEVO) → 4 agregación N=5, mín n=3 → 5 persistencia
+// (siempre; el gate de cobertura vive en el cron) → 7 reporte y log.
 //
 // Fallos (§1.7): llave suspendida/ausente → skip, exit 0, sin tocar el
-// archivo. 429 → parar en seco, exit 1, sin push. ESPN caído → abortar,
-// exit 1. Cobertura <50% → no pushear, exit 1. Sin dato → null por campo
-// (fallback a tabla / a proyección xG en el scan); nunca se inventa dato.
+// archivo. 429 → parar en seco, exit 1, sin push (lo parcial queda
+// persistido para no perderlo). ESPN caído → abortar, exit 1. Sin dato →
+// null por campo (fallback a tabla / a proyección xG en el scan); nunca se
+// inventa dato.
 //
 // Uso:
 //   node scripts/updateTeamXg.mjs [--base-url URL] [--log PATH]
 //     [--out PATH] [--map PATH] [--date YYYY-MM-DD]
 //   node scripts/updateTeamXg.mjs --dry-run   (sin llamadas con llave ni
 //     escrituras: solo universo ESPN y plan estimado)
-//   node scripts/updateTeamXg.mjs --seed [--seed-leagues esp.1,eng.1,...]
-//     (siembra el mapa de IDs, una vez por liga; fuera del presupuesto
-//     diario del batch)
 import { readFileSync, writeFileSync, mkdirSync, appendFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -45,7 +62,7 @@ export const WINDOW_N = 5;
 export const MIN_N = 3;
 export const DAILY_BUDGET_CAP = 60;
 export const DAILY_BUDGET_RESERVE = 10;
-export const BACKFILL_CAP_PER_DAY = 10;
+export const BACKFILL_CAP_PER_DAY = 10; // tope estimado de statistics nuevos por corrida (dry-run); el presupuesto manda en la corrida real
 export const FINISHED_STATUSES = ['FT', 'AET', 'PEN'];
 export const MIN_INTERVAL_MS = 6000;
 
@@ -56,37 +73,6 @@ export const TIER_1_LEAGUE_CODES = new Set([
   'mex.1', 'conmebol.libertadores', 'uefa.europa',
 ]);
 
-// Ligas a sembrar en el mapa (ESPN code → nombre + país en API-Football
-// para el match exacto). Las copas no se siembran: sus equipos vienen de
-// sus ligas domésticas (ita.1/ita.2, ned.1/ned.2). Las de selecciones
-// quedan fuera en v1 (spec §1.2).
-export const SEED_LEAGUES = [
-  { code: 'uefa.champions', apiName: 'UEFA Champions League', country: 'World' },
-  { code: 'uefa.europa', apiName: 'UEFA Europa League', country: 'World' },
-  { code: 'uefa.europa.conf', apiName: 'UEFA Europa Conference League', country: 'World' },
-  { code: 'esp.1', apiName: 'La Liga', country: 'Spain' },
-  { code: 'eng.1', apiName: 'Premier League', country: 'England' },
-  { code: 'ita.1', apiName: 'Serie A', country: 'Italy' },
-  { code: 'ita.2', apiName: 'Serie B', country: 'Italy' },
-  { code: 'ger.1', apiName: 'Bundesliga', country: 'Germany' },
-  { code: 'fra.1', apiName: 'Ligue 1', country: 'France' },
-  { code: 'mex.1', apiName: 'Liga MX', country: 'Mexico' },
-  { code: 'conmebol.libertadores', apiName: 'Copa Libertadores', country: 'World' },
-  { code: 'conmebol.sudamericana', apiName: 'Copa Sudamericana', country: 'World' },
-  { code: 'usa.1', apiName: 'Major League Soccer', country: 'USA' },
-  { code: 'ksa.1', apiName: 'Saudi Professional League', country: 'Saudi-Arabia' },
-  { code: 'por.1', apiName: 'Primeira Liga', country: 'Portugal' },
-  { code: 'ned.1', apiName: 'Eredivisie', country: 'Netherlands' },
-  { code: 'ned.2', apiName: 'Eerste Divisie', country: 'Netherlands' },
-  { code: 'sco.1', apiName: 'Premiership', country: 'Scotland' },
-  { code: 'arg.1', apiName: 'Liga Profesional Argentina', country: 'Argentina' },
-  { code: 'bra.1', apiName: 'Serie A', country: 'Brazil' },
-  { code: 'mex.w.1', apiName: 'Liga MX Femenil', country: 'Mexico' },
-  { code: 'usa.nwsl', apiName: 'NWSL', country: 'USA' },
-  { code: 'esp.w.1', apiName: 'Primera División Femenina', country: 'Spain' },
-  { code: 'eng.w.1', apiName: "Women's Super League", country: 'England' },
-  { code: 'uefa.wchampions', apiName: "UEFA Women's Champions League", country: 'World' },
-];
 
 export class RateLimitedError extends Error {
   constructor(message = 'rate_limited') { super(message); this.name = 'RateLimitedError'; }
@@ -235,17 +221,6 @@ export function prioritizeBackfill(teams) {
   });
 }
 
-/** Match exacto de una liga ESPN contra la lista de /v3/leagues. */
-export function matchSeedLeague(seedEntry, leagues) {
-  const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
-  const wantName = norm(seedEntry.apiName);
-  const wantCountry = norm(seedEntry.country);
-  return (leagues || []).find((l) => {
-    if (norm(l.name) !== wantName) return false;
-    if (wantCountry && norm(l.country) !== wantCountry) return false;
-    return true;
-  }) || null;
-}
 
 // ---------------------------------------------------------------------------
 // Cliente del endpoint /api/xgFetch (una petición upstream por llamada)
@@ -291,11 +266,8 @@ export function createXgFetchClient({
     get requestsUsed() { return requestsUsed; },
     status: () => call('op=status'),
     fixturesByDate: (date) => call(`op=fixturesByDate&date=${encodeURIComponent(date)}`),
-    teamFixtures: (team, season, last = 10) => call(`op=teamFixtures&team=${team}&season=${season}&last=${last}`),
     stats: (fixture) => call(`op=stats&fixture=${fixture}`),
     resolveTeam: (name) => call(`op=resolveTeam&name=${encodeURIComponent(name)}`),
-    leagues: (season) => call(`op=leagues&season=${season}`),
-    teamsByLeague: (league, season) => call(`op=teamsByLeague&league=${league}&season=${season}`),
   };
 }
 
@@ -470,7 +442,12 @@ export async function runBatch({
   const prevTeams = (prevTable && typeof prevTable.teams === 'object' && prevTable.teams) || {};
   const prevGeneratedAt = prevTable?.generatedAtUtc || null;
   const prevAgeH = prevGeneratedAt ? (Date.now() - Date.parse(prevGeneratedAt)) / 3600000 : Infinity;
-  const datesToCheck = prevAgeH > 36 ? [addDaysStr(dateStr, -1), addDaysStr(dateStr, -2)] : [addDaysStr(dateStr, -1)];
+  // Ventana Free: [ayer, hoy, mañana]. Ayer+hoy es lo máximo útil (las
+  // listas de hoy traen lo ya terminado del día). Fechas más viejas dan
+  // error de plan; si el archivo tiene >36h, ese hueco NO se puede
+  // recuperar en Free (se registra y se sigue acumulando).
+  const datesToCheck = [addDaysStr(dateStr, -1), dateStr];
+  if (prevAgeH > 36) logLine(`[batch] AVISO: archivo con ${prevAgeH.toFixed(1)}h (>36h); el hueco previo no es recuperable en Free (ventana [ayer, hoy])`);
   logLine(`[batch] estado previo: ${Object.keys(prevTeams).length} equipos, edad ${Number.isFinite(prevAgeH) ? `${prevAgeH.toFixed(1)}h` : 'sin archivo'}; fechas a revisar: ${datesToCheck.join(', ')}`);
 
   // Paso 3a — incremental: fixtures nuevos de equipos con historia.
@@ -508,97 +485,80 @@ export async function runBatch({
   };
 
   try {
-    const teamsWithHistory = universe.filter((u) => {
-      const prev = prevTeams[u.normalized];
-      return prev && Array.isArray(prev.fixtures) && prev.fixtures.length > 0;
-    });
-    if (teamsWithHistory.length > 0) {
-      const historyIds = new Set(teamsWithHistory.map((u) => teamIdByNormalized.get(u.normalized)).filter(Number.isInteger));
-      for (const date of datesToCheck) {
-        if (requestsUsed >= budget) break;
-        const list = await xgClient.fixturesByDate(date);
-        countReq();
-        const seenIds = new Set();
-        for (const u of teamsWithHistory) {
-          const prev = prevTeams[u.normalized];
-          for (const fid of (prev.fixtures || []).map((f) => f.fixtureId)) seenIds.add(fid);
-        }
-        const candidates = (list.fixtures || []).filter((fx) =>
-          isFinishedStatus(fx.statusShort)
-          && (historyIds.has(fx.homeTeamId) || historyIds.has(fx.awayTeamId))
-          && !seenIds.has(fx.fixtureId));
-        // Deduplicar por fixtureId (un partido actualiza a los dos equipos).
-        const unique = [...new Map(candidates.map((fx) => [fx.fixtureId, fx])).values()];
-        logLine(`[batch] incremental ${date}: ${unique.length} fixtures nuevos`);
-        for (const fx of unique) {
-          if (requestsUsed >= budget) break;
-          await ingestFixture(fx, historyIds);
-        }
-      }
+    // Paso 3 — ingesta ACUMULATIVA: las listas de ayer+hoy son la única
+    // fuente de fixtureIds en Free (la ventana del plan es [ayer, mañana];
+    // fechas más viejas devuelven error de plan). Cada fixture terminado
+    // de un equipo del universo aporta 1 statistics; la ventana (últimos
+    // 5, mín 3) se engrosa día a día. El mapa de IDs se construye gratis
+    // desde estas mismas listas (id + nombre por equipo).
+    const universeIds = new Set(universe.map((u) => teamIdByNormalized.get(u.normalized)).filter(Number.isInteger));
+    const seenIds = new Set();
+    for (const u of universe) {
+      for (const f of (prevTeams[u.normalized]?.fixtures || [])) seenIds.add(f.fixtureId);
     }
-
-    // Paso 3b — backfill (cap 10 equipos/día, kickoff luego tier).
-    const withoutHistory = prioritizeBackfill(universe.filter((u) => {
-      const prev = prevTeams[u.normalized];
-      return !(prev && Array.isArray(prev.fixtures) && prev.fixtures.length > 0);
-    }));
-    let backfilled = 0;
-    for (const u of withoutHistory.slice(0, BACKFILL_CAP_PER_DAY)) {
-      const teamId = teamIdByNormalized.get(u.normalized);
-      if (!teamId) continue;
-      if (requestsUsed >= budget) { logLine('[batch] sin presupuesto para más backfill'); break; }
-      const list = await xgClient.teamFixtures(teamId, season, 10);
+    // Prioridad si el presupuesto aprieta: kickoff antes, tier 1 antes.
+    const priorityRank = new Map(prioritizeBackfill(universe).map((u, i) => [u.normalized, i]));
+    const rankOfFixture = (fx) => {
+      const ranks = [];
+      for (const [normalized, id] of teamIdByNormalized.entries()) {
+        if ((fx.homeTeamId === id || fx.awayTeamId === id) && priorityRank.has(normalized)) ranks.push(priorityRank.get(normalized));
+      }
+      return ranks.length ? Math.min(...ranks) : Infinity;
+    };
+    for (const date of datesToCheck) {
+      if (requestsUsed >= budget) { logLine('[batch] sin presupuesto para más listas'); break; }
+      let list;
+      try {
+        list = await xgClient.fixturesByDate(date);
+      } catch (err) {
+        if (err instanceof RateLimitedError || err instanceof SuspendedError) throw err;
+        logLine(`[batch] lista ${date} falló (${err.message}); se salta`);
+        continue;
+      }
       countReq();
-      const finished = (list.fixtures || [])
-        .filter((fx) => isFinishedStatus(fx.statusShort))
-        .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
-      const records = [];
-      for (const fx of finished.slice(0, 10)) {
-        const agg = aggregateTeamRecords(records, WINDOW_N);
-        if (agg.n >= WINDOW_N && agg.nCorners >= WINDOW_N) break;
-        if (requestsUsed >= budget && !Array.isArray(fx.stats)) break;
-        const ok = await ingestFixtureToRecords(fx, teamId, records);
-        if (!ok) break;
+      // Mapa gratis desde la lista: id + nombre de cada equipo visto.
+      let mapDirty = false;
+      for (const fx of (list.fixtures || [])) {
+        for (const [teamId, teamName] of [[fx.homeTeamId, fx.homeTeamName], [fx.awayTeamId, fx.awayTeamName]]) {
+          if (!Number.isInteger(teamId) || !teamName) continue;
+          const key = normalizeTeamName(teamName);
+          if (!key || map[key]?.apiFootballId) continue;
+          map[key] = { apiFootballId: teamId, league: null, lastSeen: todayIso };
+          mapDirty = true;
+        }
       }
-      if (records.length > 0) {
-        for (const r of records) addRecord(u.normalized, r);
-        backfilled += 1;
-      }
-    }
-
-    async function ingestFixtureToRecords(fx, teamId, records) {
-      let teams = null;
-      if (Array.isArray(fx.stats) && fx.stats.length) {
-        teams = fx.stats;
-      } else {
-        if (requestsUsed >= budget) return false;
+      if (mapDirty) writeJsonFile(mapPath, map);
+      const candidates = (list.fixtures || [])
+        .filter((fx) => isFinishedStatus(fx.statusShort)
+          && (universeIds.has(fx.homeTeamId) || universeIds.has(fx.awayTeamId))
+          && !seenIds.has(fx.fixtureId));
+      const unique = [...new Map(candidates.map((fx) => [fx.fixtureId, fx])).values()]
+        .sort((a, b) => rankOfFixture(a) - rankOfFixture(b) || String(b.date || '').localeCompare(String(a.date || '')));
+      logLine(`[batch] ingesta ${date}: ${unique.length} fixtures nuevos de equipos del universo`);
+      for (const fx of unique) {
+        if (requestsUsed >= budget) { logLine('[batch] sin presupuesto para más statistics'); break; }
         try {
-          teams = await fetchStatsForFixture(fx);
+          await ingestFixture(fx, universeIds);
+          seenIds.add(fx.fixtureId);
         } catch (err) {
           if (err instanceof RateLimitedError || err instanceof SuspendedError) throw err;
-          return true; // otro error: ese fixture queda pendiente, no tumba el equipo
+          logLine(`[batch] stats ${fx.fixtureId} falló (${err.message}); queda pendiente`);
         }
       }
-      const values = extractFixtureValues(teams, fx.homeTeamId, fx.awayTeamId);
-      if (!values) return true;
-      for (const { teamId: tid, record } of fixtureToTeamRecords(fx, values)) {
-        if (tid === teamId) records.push(record);
-      }
-      return true;
     }
   } catch (err) {
     if (err instanceof RateLimitedError || err instanceof SuspendedError) {
-      // Parar en seco: persistir lo ya descargado solo si la cobertura lo
-      // permite (el paso 5 lo decide); exit 1, sin push.
+      // Parar en seco: lo parcial se persiste (finishWithPartial) para no
+      // perderlo; exit 1 → el cron no pushea.
       logLine(`[batch] STOP: ${err.name} (${err.message}) con ${requestsUsed} req`);
-      return finishWithPartial();
+      return finishWithPartial({ exitCode: 1, stopNote: `STOP ${err.name}` });
     }
     throw err;
   }
 
   return finishWithPartial();
 
-  function finishWithPartial() {
+  function finishWithPartial({ exitCode = 0, stopNote = '' } = {}) {
     // Paso 4 — agregación (acumulativa: lo no-universo se conserva).
     const nextTeams = { ...prevTeams };
     let teamsUpdated = 0;
@@ -632,9 +592,10 @@ export async function runBatch({
     }
     const teamsRequested = universe.length;
     const coveragePct = teamsRequested > 0 ? Math.round((teamsWithData / teamsRequested) * 100) : 100;
+    const pushRecommended = coveragePct >= 50;
     const stats = {
       teamsRequested, teamsUpdated, teamsWithData, teamsWithCorners,
-      teamsBackfilled, requestsUsed, requestsBudget: budget, coveragePct,
+      teamsBackfilled, requestsUsed, requestsBudget: budget, coveragePct, pushRecommended,
     };
     const now = new Date();
     const table = {
@@ -646,19 +607,17 @@ export async function runBatch({
       teams: nextTeams,
       stats,
     };
-    // Cobertura <50% → NO se escribe el archivo: se conserva el anterior
-    // (spec §1.5). Solo se persiste si la cobertura lo permite.
-    if (coveragePct < 50 && teamsRequested > 0) {
-      logLine(`[batch] agregado: updated=${teamsUpdated} withData=${teamsWithData} withCorners=${teamsWithCorners} backfilled=${teamsBackfilled} cobertura=${coveragePct}% req=${requestsUsed}/${budget} — archivo ANTERIOR conservado`);
-      return finish({ exitCode: 1, reason: `NO PUSH: cobertura ${coveragePct}% < 50%`, stats });
-    }
+    // El archivo se escribe SIEMPRE: es el estado de acumulación y de
+    // dedup (sin él, la próxima corrida re-descargaría los mismos
+    // fixtures). El gate de cobertura ≥50% vive en el CRON, que decide
+    // el push (spec §1.5); aquí solo se reporta pushRecommended.
     writeJsonFile(outPath, table);
-    logLine(`[batch] agregado: updated=${teamsUpdated} withData=${teamsWithData} withCorners=${teamsWithCorners} backfilled=${teamsBackfilled} cobertura=${coveragePct}% req=${requestsUsed}/${budget}`);
-    return finish({ exitCode: 0, reason: 'OK: archivo escrito', stats });
+    logLine(`[batch] agregado: updated=${teamsUpdated} withData=${teamsWithData} withCorners=${teamsWithCorners} backfilled=${teamsBackfilled} cobertura=${coveragePct}% req=${requestsUsed}/${budget} push=${pushRecommended ? 'SÍ' : 'NO (acumulando)'}`);
+    return finish({ exitCode, reason: `OK: archivo escrito (cobertura ${coveragePct}%, push ${pushRecommended ? 'recomendado' : 'no recomendado'})${stopNote ? ` — ${stopNote}` : ''}`, stats });
   }
 
   function emptyStats(req) {
-    return { teamsRequested: 0, teamsUpdated: 0, teamsWithData: 0, teamsWithCorners: 0, teamsBackfilled: 0, requestsUsed: req, requestsBudget: 0, coveragePct: 0 };
+    return { teamsRequested: 0, teamsUpdated: 0, teamsWithData: 0, teamsWithCorners: 0, teamsBackfilled: 0, requestsUsed: req, requestsBudget: 0, coveragePct: 0, pushRecommended: false };
   }
 }
 
@@ -672,46 +631,6 @@ export function mergeRecords(prevRecords, newRecords) {
 }
 
 // ---------------------------------------------------------------------------
-// Siembra del mapa de IDs (paso manual del build, fuera del presupuesto)
-// ---------------------------------------------------------------------------
-
-export async function runSeed({
-  baseUrl = DEFAULT_BASE_URL,
-  mapPath = join(REPO_ROOT, 'data', 'apiSportsTeamIds.json'),
-  client = null,
-  fetchFn = globalThis.fetch,
-  leaguesFilter = null, // array de códigos ESPN o null = todas
-  maxRequests = 40,
-} = {}) {
-  const xgClient = client || createXgFetchClient({ baseUrl, fetchFn });
-  const map = readJsonFile(mapPath, {});
-  const todayIso = new Date().toISOString().slice(0, 10);
-  const wanted = SEED_LEAGUES.filter((s) => !leaguesFilter || leaguesFilter.includes(s.code));
-  const leaguesRes = await xgClient.leagues(new Date().getFullYear());
-  const leagues = Array.isArray(leaguesRes.leagues) ? leaguesRes.leagues : [];
-  const report = { matched: [], skipped: [], teamsAdded: 0, requestsUsed: 0 };
-  for (const seed of wanted) {
-    if (xgClient.requestsUsed >= maxRequests) { report.skipped.push({ code: seed.code, reason: 'sin presupuesto de seed' }); continue; }
-    const found = matchSeedLeague(seed, leagues);
-    if (!found) { report.skipped.push({ code: seed.code, reason: `sin match en /v3/leagues para "${seed.apiName}" (${seed.country})` }); continue; }
-    const teamsRes = await xgClient.teamsByLeague(found.id, new Date().getFullYear());
-    const teams = Array.isArray(teamsRes.teams) ? teamsRes.teams : [];
-    let added = 0;
-    for (const t of teams) {
-      const key = normalizeTeamName(t.name);
-      if (!key || map[key]?.apiFootballId) continue;
-      map[key] = { apiFootballId: t.id, league: seed.code, lastSeen: todayIso };
-      added += 1;
-    }
-    report.matched.push({ code: seed.code, leagueId: found.id, apiName: found.name, teams: teams.length, added });
-    report.teamsAdded += added;
-  }
-  report.requestsUsed = xgClient.requestsUsed;
-  writeJsonFile(mapPath, map);
-  return report;
-}
-
-// ---------------------------------------------------------------------------
 // CLI
 // ---------------------------------------------------------------------------
 
@@ -720,14 +639,11 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--dry-run') out.dryRun = true;
-    else if (a === '--seed') out.seed = true;
     else if (a === '--base-url') out.baseUrl = argv[++i];
     else if (a === '--log') out.logPath = argv[++i];
     else if (a === '--out') out.outPath = argv[++i];
     else if (a === '--map') out.mapPath = argv[++i];
     else if (a === '--date') out.dateStr = argv[++i];
-    else if (a === '--seed-leagues') out.seedLeagues = argv[++i].split(',').map((s) => s.trim()).filter(Boolean);
-    else if (a === '--seed-budget') out.seedBudget = Number(argv[++i]);
     else out._.push(a);
   }
   return out;
@@ -735,16 +651,6 @@ function parseArgs(argv) {
 
 async function main() {
   const args = parseArgs(process.argv.slice(2));
-  if (args.seed) {
-    const report = await runSeed({
-      baseUrl: args.baseUrl,
-      mapPath: args.mapPath,
-      leaguesFilter: args.seedLeagues || null,
-      maxRequests: args.seedBudget || 40,
-    });
-    console.log(JSON.stringify({ op: 'seed', ...report }, null, 2));
-    process.exit(0);
-  }
   if (args.dryRun) {
     // Sin llamadas con llave ni escrituras: solo universo ESPN y plan.
     const dateStr = args.dateStr || cdmxTodayStr();
@@ -756,11 +662,12 @@ async function main() {
     const prevTeams = (prevTable && typeof prevTable.teams === 'object' && prevTable.teams) || {};
     const withHistory = universe.filter((u) => prevTeams[u.normalized]?.fixtures?.length > 0).length;
     const withoutHistory = universe.length - withHistory;
-    const estRequests = 1 + Math.min(withoutHistory, BACKFILL_CAP_PER_DAY) * 6 + (withHistory > 0 ? 1 : 0);
+    // 1 status + 2 listas (ayer+hoy) + hasta 10 statistics de fixtures nuevos.
+    const estRequests = 1 + 2 + Math.min(BACKFILL_CAP_PER_DAY, universe.length);
     console.log(JSON.stringify({
       op: 'dry-run', date: dateStr, universe: universe.length,
       withHistory, withoutHistory,
-      backfillCappedAt: BACKFILL_CAP_PER_DAY,
+      coldStart: 'acumulación incremental en Free: cobertura ≥50% esperada tras ~2 semanas de corridas diarias; mientras, el motor usa la tabla estática',
       estimatedRequests: estRequests,
       budgetCap: DAILY_BUDGET_CAP,
       teams: universe.map((u) => ({ name: u.name, league: u.leagueName, kickoff: new Date(u.kickoffMs).toISOString(), hasHistory: Boolean(prevTeams[u.normalized]?.fixtures?.length) })),

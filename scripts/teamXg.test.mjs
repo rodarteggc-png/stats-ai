@@ -12,7 +12,6 @@ import {
   mergeRecords,
   buildUniverse,
   prioritizeBackfill,
-  matchSeedLeague,
   runBatch,
   RateLimitedError,
 } from './updateTeamXg.mjs';
@@ -187,18 +186,6 @@ test('prioritizeBackfill: kickoff antes primero; a igual hora, tier 1 antes', ()
   assert.deepEqual(sorted, ['C', 'A', 'B']);
 });
 
-test('matchSeedLeague: match exacto por nombre + país; Serie A Italia ≠ Brasil', () => {
-  const leagues = [
-    { id: 135, name: 'Serie A', country: 'Italy' },
-    { id: 71, name: 'Serie A', country: 'Brazil' },
-    { id: 140, name: 'La Liga', country: 'Spain' },
-  ];
-  assert.equal(matchSeedLeague({ apiName: 'Serie A', country: 'Italy' }, leagues).id, 135);
-  assert.equal(matchSeedLeague({ apiName: 'Serie A', country: 'Brazil' }, leagues).id, 71);
-  assert.equal(matchSeedLeague({ apiName: 'La Liga', country: 'Spain' }, leagues).id, 140);
-  assert.equal(matchSeedLeague({ apiName: 'Bundesliga', country: 'Germany' }, leagues), null);
-});
-
 // --- teamXgTable: validación, lookups, fusión ---
 const goodTable = {
   schemaVersion: 1, season: 2026, generatedAt: '2026-12-07T12:00:00-06:00',
@@ -241,32 +228,30 @@ test('fusión 70/30 por equipo: con dato real ajusta; sin dato deja tabla', () =
   assert.deepEqual(fuseTeamXgIntoMatches(matches, null), { appliedTeams: 0, stale: false });
 });
 
-// --- runBatch end-to-end con cliente mock ---
+// --- runBatch end-to-end con cliente mock (vía acumulativa Free) ---
 function mockSchedule(matches) {
   return async (sport, range) => (range === 'ayer' ? [] : matches);
 }
 
-function mockClientImpl({ statusRemaining = 95, statsByFixture = {}, teamFixtures = {}, resolve = {} } = {}) {
+function mockClientImpl({ statusRemaining = 95, statsByFixture = {}, listsByDate = {}, resolve = {}, failStatsAt = null } = {}) {
   let calls = 0;
-  const failStatsAt = null;
+  let statsCalls = 0;
+  const datesRequested = [];
   return {
     get requestsUsed() { return calls; },
     _calls: () => calls,
+    _datesRequested: () => datesRequested,
     status: async () => { calls += 1; return { success: true, status: { success: true, suspended: false, remainingToday: statusRemaining } }; },
-    fixturesByDate: async () => { calls += 1; return { success: true, fixtures: [] }; },
-    teamFixtures: async (teamId) => {
-      calls += 1;
-      return { success: true, fixtures: teamFixtures[teamId] || [] };
-    },
+    fixturesByDate: async (date) => { calls += 1; datesRequested.push(date); return { success: true, fixtures: listsByDate[date] || [] }; },
     stats: async (fixtureId) => {
       calls += 1;
+      statsCalls += 1;
+      if (failStatsAt !== null && statsCalls >= failStatsAt) throw new RateLimitedError();
       const teams = statsByFixture[fixtureId];
       if (!teams) throw new Error(`sin mock para fixture ${fixtureId}`);
       return { success: true, teams };
     },
     resolveTeam: async (name) => { calls += 1; return { success: true, teamId: resolve[name] ?? null }; },
-    leagues: async () => { calls += 1; return { success: true, leagues: [] }; },
-    teamsByLeague: async () => { calls += 1; return { success: true, teams: [] }; },
   };
 }
 
@@ -277,7 +262,26 @@ function statsFor(fixtureId, homeId, awayId, homeXg, awayXg, homeCorners, awayCo
   ] };
 }
 
-test('runBatch cold start (mock): backfill 2 equipos, cobertura 100%, archivo válido', async () => {
+// 5 fixtures por equipo repartidos en 2 listas (3 el 6 dic + 2 el 7 dic).
+function buildAccumulationData() {
+  const statsByFixture = {};
+  const listsByDate = { '2026-12-06': [], '2026-12-07': [] };
+  const ids = { sevilla: 1001, malaga: 1002, venezia: 1003, sassuolo: 1004 };
+  for (const [team, id] of Object.entries(ids)) {
+    const rival = 9000 + id;
+    for (let i = 0; i < 5; i++) {
+      const fid = id * 100 + i;
+      const date = i < 3 ? '2026-12-06' : '2026-12-07';
+      listsByDate[date].push({ fixtureId: fid, date: `${date}T20:00:00Z`, statusShort: 'FT', homeTeamId: id, homeTeamName: team, awayTeamId: rival, awayTeamName: 'Rival' });
+      Object.assign(statsByFixture, statsFor(fid, id, rival, 1.6 + i * 0.1, 0.9, 5 + (i % 2), 3));
+    }
+  }
+  // Fixture de equipos fuera del universo: alimenta el mapa, no los datos.
+  listsByDate['2026-12-06'].push({ fixtureId: 777, date: '2026-12-06T18:00:00Z', statusShort: 'FT', homeTeamId: 2001, homeTeamName: 'Getafe', awayTeamId: 2002, awayTeamName: 'Osasuna' });
+  return { statsByFixture, listsByDate, ids };
+}
+
+test('runBatch acumulación (mock): 4 equipos, 2 listas, cobertura 100%, mapa desde listas', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'xg-batch-'));
   const outPath = join(dir, 'team_xg.json');
   const mapPath = join(dir, 'apiSportsTeamIds.json');
@@ -286,19 +290,8 @@ test('runBatch cold start (mock): backfill 2 equipos, cobertura 100%, archivo v�
     match('Sevilla', 'Málaga', '2026-12-07T20:00:00Z', 'LaLiga'),
     match('Venezia', 'Sassuolo', '2026-12-07T17:30:00Z', 'Serie A'),
   ];
-  const statsByFixture = {};
-  const teamFixtures = {};
-  const ids = { sevilla: 1001, malaga: 1002, venezia: 1003, sassuolo: 1004 };
-  for (const [team, id, rival] of [['sevilla', 1001, 1002], ['malaga', 1002, 1001], ['venezia', 1003, 1004], ['sassuolo', 1004, 1003]]) {
-    const list = [];
-    for (let i = 0; i < 5; i++) {
-      const fid = id * 100 + i;
-      list.push({ fixtureId: fid, date: `2026-12-0${6 - i}T20:00:00Z`, statusShort: 'FT', homeTeamId: id, homeTeamName: team, awayTeamId: rival, awayTeamName: 'Rival' });
-      Object.assign(statsByFixture, statsFor(fid, id, rival, 1.6 + i * 0.1, 0.9, 5 + (i % 2), 3));
-    }
-    teamFixtures[id] = list;
-  }
-  const client = mockClientImpl({ statsByFixture, teamFixtures, resolve: { Sevilla: 1001, Málaga: 1002, Venezia: 1003, Sassuolo: 1004 } });
+  const { statsByFixture, listsByDate } = buildAccumulationData();
+  const client = mockClientImpl({ statsByFixture, listsByDate, resolve: { Sevilla: 1001, Málaga: 1002, Venezia: 1003, Sassuolo: 1004 } });
   const result = await runBatch({
     outPath, mapPath, logPath, dateStr: '2026-12-07',
     client, fetchSchedule: mockSchedule(matches),
@@ -309,7 +302,9 @@ test('runBatch cold start (mock): backfill 2 equipos, cobertura 100%, archivo v�
   assert.equal(result.stats.teamsWithData, 4);
   assert.equal(result.stats.teamsWithCorners, 4);
   assert.equal(result.stats.coveragePct, 100);
+  assert.equal(result.stats.pushRecommended, true);
   assert.ok(result.stats.requestsUsed <= 60, `req=${result.stats.requestsUsed}`);
+  assert.deepEqual(client._datesRequested(), ['2026-12-06', '2026-12-07']); // ventana Free: ayer+hoy, nunca fechas viejas
   const written = JSON.parse(readFileSync(outPath, 'utf8'));
   assert.equal(written.schemaVersion, 1);
   assert.equal(written.season, 2026);
@@ -318,6 +313,35 @@ test('runBatch cold start (mock): backfill 2 equipos, cobertura 100%, archivo v�
   assert.equal(written.teams.sevilla.cornersFor, 5.4);
   assert.equal(written.teams.sevilla.nCorners, 5);
   assert.ok(existsSync(logPath));
+  const map = JSON.parse(readFileSync(mapPath, 'utf8'));
+  assert.equal(map.getafe.apiFootballId, 2001); // mapa construido desde las listas
+  assert.equal(map.osasuna.apiFootballId, 2002);
+});
+
+test('runBatch día 1 (mock): n=1 por equipo → cobertura 0% pero el archivo SE escribe (acumulación)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'xg-batch-'));
+  const outPath = join(dir, 'team_xg.json');
+  const matches = [match('Sevilla', 'Málaga', '2026-12-07T20:00:00Z', 'LaLiga')];
+  const statsByFixture = {
+    ...statsFor(100100, 1001, 1002, 1.7, 0.8, 6, 3),
+  };
+  const listsByDate = {
+    '2026-12-06': [{ fixtureId: 100100, date: '2026-12-06T20:00:00Z', statusShort: 'FT', homeTeamId: 1001, homeTeamName: 'Sevilla', awayTeamId: 1002, awayTeamName: 'Málaga' }],
+    '2026-12-07': [],
+  };
+  const client = mockClientImpl({ statsByFixture, listsByDate, resolve: { Sevilla: 1001, Málaga: 1002 } });
+  const result = await runBatch({
+    outPath, mapPath: join(dir, 'map.json'), logPath: join(dir, 'runs.log'), dateStr: '2026-12-07',
+    client, fetchSchedule: mockSchedule(matches),
+    fetchFn: async () => ({ ok: true }),
+  });
+  assert.equal(result.exitCode, 0, JSON.stringify(result));
+  assert.equal(result.stats.coveragePct, 0);
+  assert.equal(result.stats.pushRecommended, false);
+  assert.ok(existsSync(outPath), 'el archivo debe escribirse aunque la cobertura sea 0%');
+  const written = JSON.parse(readFileSync(outPath, 'utf8'));
+  assert.equal(written.teams.sevilla.n, 1);
+  assert.equal(written.teams.sevilla.xgFor, null); // n<3
 });
 
 test('runBatch: llave suspendida → skip exit 0, sin escribir archivo', async () => {
@@ -334,19 +358,19 @@ test('runBatch: llave suspendida → skip exit 0, sin escribir archivo', async (
   assert.equal(existsSync(outPath), false);
 });
 
-test('runBatch: 429 en mitad del backfill → exit 1, sin push (cobertura <50%)', async () => {
+test('runBatch: 429 en mitad de la ingesta → exit 1, archivo parcial escrito (el cron no pushea)', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'xg-batch-'));
   const outPath = join(dir, 'team_xg.json');
   const matches = [match('Sevilla', 'Málaga', '2026-12-07T20:00:00Z', 'LaLiga')];
-  const client = mockClientImpl({ resolve: { Sevilla: 1001, Málaga: 1002 }, teamFixtures: { 1001: [{ fixtureId: 1, date: '2026-12-06T20:00:00Z', statusShort: 'FT', homeTeamId: 1001, homeTeamName: 'Sevilla', awayTeamId: 1002, awayTeamName: 'Málaga' }] } });
-  let statsCalls = 0;
-  client.stats = async () => { statsCalls += 1; throw new RateLimitedError(); };
+  const { statsByFixture, listsByDate } = buildAccumulationData();
+  const client = mockClientImpl({ statsByFixture, listsByDate, resolve: { Sevilla: 1001, Málaga: 1002 }, failStatsAt: 1 });
   const result = await runBatch({
     outPath, mapPath: join(dir, 'map.json'), logPath: join(dir, 'runs.log'), dateStr: '2026-12-07',
     client, fetchSchedule: mockSchedule(matches),
     fetchFn: async () => ({ ok: true }),
   });
-  assert.equal(statsCalls, 1);
   assert.equal(result.exitCode, 1);
-  assert.match(result.reason, /NO PUSH|STOP/);
+  assert.match(result.reason, /STOP/);
+  assert.equal(result.stats.pushRecommended, false);
+  assert.ok(existsSync(outPath), 'lo parcial se persiste para no perderlo');
 });
