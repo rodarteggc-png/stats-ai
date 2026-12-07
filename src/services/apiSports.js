@@ -5,6 +5,32 @@
 
 import { fetchWithRetry } from './httpClient.js';
 import { isTeamMatch, normalizeTeamName } from './history.js';
+import { createProviderGuard, API_SPORTS_MIN_INTERVAL_MS } from './providerGuard.js';
+
+// Guard COMPARTIDO de la instancia: serializa TODAS las peticiones a
+// API-Sports (Pinnacle, córners, /status, boletos) con ritmo ≥6 s
+// (límite 10 req/min). Sin él, el Promise.all de Pinnacle, el loop de
+// estadísticas de córners, los /status de /cuota y el cliente de boletos
+// disparan ráfagas desde la misma instancia — esa fue la causa probable de
+// las suspensiones del 10 nov y del 6 dic. El guard es por instancia (no
+// comparte memoria entre invocaciones serverless), pero evita que UNA
+// invocación dispare la ráfaga. Ver src/services/providerGuard.js.
+let apiSportsGuard = createProviderGuard({ minIntervalMs: API_SPORTS_MIN_INTERVAL_MS });
+
+/** El guard compartido vigente (lo usa también el cliente de boletos). */
+export function getApiSportsGuard() {
+  return apiSportsGuard;
+}
+
+/** Solo para tests: sustituye el guard compartido (p. ej. ritmo 0). */
+export function setApiSportsGuardForTests(guard) {
+  apiSportsGuard = guard;
+}
+
+/** Solo para tests: restaura el guard compartido de producción (≥6 s). */
+export function resetApiSportsGuardForTests() {
+  apiSportsGuard = createProviderGuard({ minIntervalMs: API_SPORTS_MIN_INTERVAL_MS });
+}
 
 // Sin llave en el codigo: solo APISPORTS_KEY en variables de entorno (servidor).
 const CACHE_TTL_MS = 3 * 60 * 60 * 1000; // 3 Horas de caché (consumo mínimo: ~2 a 4 req/día)
@@ -83,10 +109,18 @@ export async function getApiSportsStatus(apiKeyOverride = '') {
     return { success: false, error: 'APISPORTS_KEY no configurada', requestsUsedToday: null, dailyLimit: 100, remainingToday: null, suspended: false, status: '🔴 ERROR' };
   }
   try {
+    // Ritmo ≥6 s (guard compartido): un /status también es una petición al
+    // proveedor y cuenta para el límite de 10/min.
+    await apiSportsGuard.acquire();
     const res = await fetchWithRetry('https://v3.football.api-sports.io/status', {
       headers: { 'x-apisports-key': apiKey }
-    }, { retries: 1, timeoutMs: 5000 });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    }, { retries: 1, timeoutMs: 5000, retryOn429: false });
+    if (!res.ok) {
+      // Igual que fetchApiSportsJson: un 429 marca la llave no saludable
+      // para que el round-robin la salte en la siguiente invocación.
+      if (res.status === 429) markApiSportsKeyUnhealthy(apiKey, 'HTTP 429 en /status');
+      throw new Error(`HTTP ${res.status}`);
+    }
     const data = await res.json();
     const errorText = Object.values(data.errors || {}).join(' ');
     if (/suspended/i.test(errorText)) {
@@ -176,11 +210,16 @@ export async function fetchApiSportsPinnacleOdds(dateStr = null) {
   try {
     console.log(`[API-Sports] Consultando fixtures y cuotas Pinnacle para ${targetDate}...`);
 
-    // Descarga paralela: fixtures del día + cuotas de Pinnacle (bookmaker 4)
-    const [fixturesRes, oddsPinnacleRes] = await Promise.all([
-      fetchWithRetry(`https://v3.football.api-sports.io/fixtures?date=${targetDate}`, { headers }, { retries: 1, timeoutMs: 8000 }).then(r => (r.ok ? r.json() : { response: [] })),
-      fetchWithRetry(`https://v3.football.api-sports.io/odds?date=${targetDate}&bookmaker=4`, { headers }, { retries: 1, timeoutMs: 8000 }).then(r => (r.ok ? r.json() : { response: [] }))
-    ]);
+    // Serializado con el guard compartido (≥6 s entre peticiones): el
+    // Promise.all original disparaba las 2 llamadas a la vez, y un 429 en
+    // cualquiera reintentaba (fetchWithRetry) y alimentaba la suspensión.
+    // Con retryOn429: false, un 429 se devuelve sin reintentar y el
+    // llamador degrada a ESPN. El caché de 3 h hace que esto corra como
+    // máximo 2 requests por scan.
+    await apiSportsGuard.acquire();
+    const fixturesRes = await fetchWithRetry(`https://v3.football.api-sports.io/fixtures?date=${targetDate}`, { headers }, { retries: 1, timeoutMs: 8000, retryOn429: false }).then(r => (r.ok ? r.json() : { response: [] }));
+    await apiSportsGuard.acquire();
+    const oddsPinnacleRes = await fetchWithRetry(`https://v3.football.api-sports.io/odds?date=${targetDate}&bookmaker=4`, { headers }, { retries: 1, timeoutMs: 8000, retryOn429: false }).then(r => (r.ok ? r.json() : { response: [] }));
 
     const fixtureMap = new Map();
     (fixturesRes.response || []).forEach(f => {
@@ -301,10 +340,16 @@ async function fetchApiSportsJson(path, { retries = 1, timeoutMs = 8000 } = {}) 
   const apiKey = getApiSportsKey();
   if (!apiKey) return null;
   try {
+    // Ritmo ≥6 s (guard compartido): este es el camino de córners
+    // (resolución de id, lista de fixtures y hasta 10 statistics por
+    // equipo). Sin el guard, el loop de respaldo disparaba 10 requests
+    // seguidas sin pausa. Un 429 no se reintenta (retryOn429: false):
+    // se marca la llave no saludable y se devuelve null.
+    await apiSportsGuard.acquire();
     const res = await fetchWithRetry(
       `https://v3.football.api-sports.io${path}`,
       { headers: { 'x-apisports-key': apiKey } },
-      { retries, timeoutMs }
+      { retries, timeoutMs, retryOn429: false }
     );
     if (!res.ok) {
       if (res.status === 429) markApiSportsKeyUnhealthy(apiKey, `HTTP 429 en ${path}`);

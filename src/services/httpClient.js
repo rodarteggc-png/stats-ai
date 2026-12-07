@@ -41,7 +41,7 @@ const sleep = (ms) => new Promise(r => setTimeout(r, ms));
  * fetch con timeout, reintentos (5xx, 429, errores de red) y circuit breaker.
  * Los 4xx distintos de 429 se devuelven sin reintentar (errores del cliente/llave inválida).
  */
-export async function fetchWithRetry(url, options = {}, { retries = 2, timeoutMs = 6000, baseDelayMs = 400, maxDelayMs = 4000 } = {}) {
+export async function fetchWithRetry(url, options = {}, { retries = 2, timeoutMs = 6000, baseDelayMs = 400, maxDelayMs = 4000, retryOn429 = true } = {}) {
   const host = getHost(url);
   if (isCircuitOpen(host)) {
     throw new Error(`Circuit breaker abierto para ${host}`);
@@ -57,6 +57,13 @@ export async function fetchWithRetry(url, options = {}, { retries = 2, timeoutMs
 
       if (res.status === 429 || res.status >= 500) {
         lastError = new Error(`HTTP ${res.status} en ${host}`);
+        // Un 429 NO se reintenta cuando el llamador lo pide (retryOn429:
+        // false): la cuenta ya está sobre el límite y reintentar alimenta
+        // la suspensión. Se devuelve la respuesta para que el llamador
+        // pare la ráfaga (guard degradado / llave no saludable).
+        if (res.status === 429 && !retryOn429) {
+          return res;
+        }
         if (attempt < retries) {
           const retryAfter = parseFloat(res.headers.get('retry-after'));
           const backoff = Number.isFinite(retryAfter)

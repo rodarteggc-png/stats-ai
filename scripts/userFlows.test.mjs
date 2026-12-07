@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { test } from 'node:test';
+import { test, beforeEach, afterEach } from 'node:test';
 import { getContextForPrompt } from '../src/services/history.js';
 import { createTicketClient, auditTicketLive, formatLiveTicketReport, extractTicketSelections } from '../api/_lib/parlayLive.js';
 import { scanFuture48Hours, formatFutureScan } from '../api/_lib/futureScan.js';
@@ -13,6 +13,19 @@ import { resolveScanTargetChat } from '../api/scan.js';
 import { fetchClosingOddsForPick } from '../src/services/sportsApi.js';
 import { calculatePickEffectiveStake, collectScheduleBatches, enrichSoccerWithSharpOdds, generateAiExecutiveReport, parseValidDecimalOdds } from './alertEngine.js';
 import { fetchPinnacleOdds } from '../src/services/oddsFeed.js';
+import { setApiSportsGuardForTests, resetApiSportsGuardForTests } from '../src/services/apiSports.js';
+
+// Throttling (2026-12-06): el guard compartido de API-Sports ritma ≥6 s.
+// Los tests que tocan API-Sports (boletos, enriquecimiento, /futuro) no
+// deben dormir 6 s por petición: antes de cada test se instala un guard
+// rápido (ritmo 0) y se restaura el de producción al terminar. Los tests
+// que prueban el guard en sí crean el suyo propio y no dependen de este.
+beforeEach(() => {
+  setApiSportsGuardForTests(createProviderGuard({ minIntervalMs: 0 }));
+});
+afterEach(() => {
+  resetApiSportsGuardForTests();
+});
 
 test('una cuota decimal ausente o invalida no se reemplaza por una cuota supuesta', () => {
   assert.equal(parseValidDecimalOdds('1.91'), 1.91);

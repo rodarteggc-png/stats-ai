@@ -7,7 +7,10 @@ import {
   extractTeamCornersFromFixture,
   clearCornersCache,
   resetApiSportsKeyHealth,
+  setApiSportsGuardForTests,
+  resetApiSportsGuardForTests,
 } from '../src/services/apiSports.js';
+import { createProviderGuard } from '../src/services/providerGuard.js';
 import cornersHandler from '../api/corners.js';
 import {
   fetchRealCorners,
@@ -50,6 +53,9 @@ beforeEach(() => {
   clearCornersCache();
   clearCornersClientCache();
   resetApiSportsKeyHealth();
+  // Throttling (2026-12-06): el guard compartido ritma ≥6 s por defecto;
+  // los tests de córners (hasta 10 statistics por equipo) usan ritmo 0.
+  setApiSportsGuardForTests(createProviderGuard({ minIntervalMs: 0 }));
 });
 
 afterEach(() => {
@@ -58,6 +64,7 @@ afterEach(() => {
   delete process.env.APISPORTS_KEYS;
   clearCornersCache();
   clearCornersClientCache();
+  resetApiSportsGuardForTests();
 });
 
 // Router de mocks por URL: equipos Barcelona (529) y Real Madrid (541).

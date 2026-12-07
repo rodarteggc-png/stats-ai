@@ -1,6 +1,6 @@
 // api/webhook.js - Webhook interactivo de Telegram para Stats-AI Pro
 import { runAlertEngine, runDailyTelegramAudit, sendTelegramMessage, answerTelegramCallback, generateCheatsheetReport } from '../scripts/alertEngine.js';
-import { getApiSportsStatus } from '../src/services/apiSports.js';
+import { getApiSportsStatusAll } from '../src/services/apiSports.js';
 import { getOddsApiKeys } from '../src/services/sportsApi.js';
 import { extractTicketSelections, auditTicketLive, formatLiveTicketReport } from './_lib/parlayLive.js';
 import { scanFutureMultiSport, formatFutureMultiSport } from './_lib/futureMultiSport.js';
@@ -77,6 +77,37 @@ async function sendReport(report, chatId, keyboard) {
 
 export function getVipScanWindow(isPrivateVip) {
   return isPrivateVip ? { dateRange: 'hoy_y_manana', maxHoursAhead: 12 } : {};
+}
+
+/**
+ * Sección de API-Sports para /cuota con el POOL completo (2026-12-06):
+ * por llave, solo los últimos 4 caracteres enmascarados (****abcd), nunca
+ * el valor. Una llave suspendida se muestra con SUSPENDIDA y nulls como —,
+ * nunca se oculta. Compacto para Telegram. Función pura (testeable).
+ */
+export function formatApiSportsPoolSection(pool) {
+  const summary = pool?.poolSummary || {};
+  const keys = Array.isArray(pool?.keys) ? pool.keys : [];
+  if (!keys.length) {
+    return ['• *Llaves:* `sin llaves configuradas`'];
+  }
+  const healthy = summary.healthyKeys ?? keys.filter((k) => k.success && !k.suspended).length;
+  const suspended = summary.suspendedKeys ?? keys.filter((k) => k.suspended).length;
+  const lines = [
+    `• *Plan:* \`Free (100 req/día por llave)\``,
+    `• *Llaves:* \`${keys.length}\` (${healthy} sana${healthy === 1 ? '' : 's'}, ${suspended} suspendida${suspended === 1 ? '' : 's'})`,
+    `• *Capacidad total:* \`${summary.totalCapacity ?? 0} req/día\``,
+    `• *Usadas hoy:* \`${summary.totalUsed ?? 0} / ${summary.totalCapacity ?? 0}\``,
+    `• *Margen libre:* \`${summary.totalRemaining ?? 0} requests disponibles\``,
+    ``,
+    `*Pool:*`,
+  ];
+  for (const k of keys) {
+    const used = k.requestsUsedToday === null || k.requestsUsedToday === undefined ? '—' : k.requestsUsedToday;
+    const remaining = k.remainingToday === null || k.remainingToday === undefined ? '—' : k.remainingToday;
+    lines.push(`• \`${k.id} (${k.key})\` — ${k.status} — \`${used} / ${k.dailyLimit || 100}\` (quedan ${remaining})`);
+  }
+  return lines;
 }
 
 export default async function handler(req, res) {
@@ -297,17 +328,17 @@ export default async function handler(req, res) {
     // ==========================================
     if (command === '/cuota' || command === '/quota' || command === '2' || command === 'cuota' || command === 'quota') {
       try {
-        const apiSports = await getApiSportsStatus();
+        // Pool completo (2026-12-06): 1 /status por llave; cada /cuota
+        // cuesta 1 request por llave del pool. La llave suspendida se
+        // muestra, no se oculta (ver formatApiSportsPoolSection).
+        const pool = await getApiSportsStatusAll();
         const keys = getOddsApiKeys();
 
         const msg = [
           `📊 *ESTADO OFICIAL DE CONSUMO DE APIS*`,
           ``,
           `🏛️ *API-Sports (Pinnacle & Bet365 Failover):*`,
-          `• *Plan:* \`Free (100 req/día)\``,
-          `• *Usadas hoy:* \`${apiSports.requestsUsedToday} / ${apiSports.dailyLimit}\``,
-          `• *Margen libre:* \`${apiSports.remainingToday} requests disponibles\``,
-          `• *Estatus:* \`${apiSports.status}\``,
+          ...formatApiSportsPoolSection(pool),
           ``,
           `⚡ *The Odds API:*`,
           `• *Llaves configuradas:* \`${keys.length} llaves activas\``,

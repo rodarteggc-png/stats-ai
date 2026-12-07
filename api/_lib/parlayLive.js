@@ -1,22 +1,33 @@
-import { getApiSportsKey, markApiSportsKeyUnhealthy } from '../../src/services/apiSports.js';
+import { getApiSportsKey, getApiSportsGuard, markApiSportsKeyUnhealthy } from '../../src/services/apiSports.js';
 import { getOddsApiKeys, inMemoryExhaustedKeys } from '../../src/services/sportsApi.js';
-import { createProviderGuard, isSuspendedError } from '../../src/services/providerGuard.js';
+import { createProviderGuard, isSuspendedError, API_SPORTS_MIN_INTERVAL_MS } from '../../src/services/providerGuard.js';
 
 const cache = new Map();
 const RESERVE_REQUESTS = 10;
 const MAX_TICKET_REQUESTS = 10;
+// Ritmo mínimo entre peticiones a API-Sports (10 req/min → ≥6 s). El default
+// anterior era 150 ms (400/min): con 6 s, un boleto de 10 consultas tarda
+// hasta ~60 s, por eso el presupuesto subió de 20 s a 60 s.
+export const TICKET_GUARD_MIN_INTERVAL_MS = API_SPORTS_MIN_INTERVAL_MS;
+export const TICKET_BUDGET_MS = 60000;
 const ODDS_API_SPORTS = { nba: 'basketball_nba', nfl: 'americanfootball_nfl', ncaaf: 'americanfootball_ncaaf', mlb: 'baseball_mlb' };
 const FOOTBALL_MARKETS = ['match_winner', 'goals_over_under', 'both_teams_score', 'double_chance', 'asian_handicap'];
 const US_MARKETS = ['match_winner', 'total', 'spread'];
 
-export function createTicketClient({ fetchImpl = fetch, now = Date.now, apiKey = getApiSportsKey(), maxRequests = MAX_TICKET_REQUESTS, reserveRequests = RESERVE_REQUESTS, budgetMs = 20000, providerGuard = null, guardMinIntervalMs = 150 } = {}) {
+export function createTicketClient({ fetchImpl = fetch, now = Date.now, apiKey = getApiSportsKey(), maxRequests = MAX_TICKET_REQUESTS, reserveRequests = RESERVE_REQUESTS, budgetMs = TICKET_BUDGET_MS, providerGuard = null, guardMinIntervalMs = null } = {}) {
   let remaining = null;
   let requests = 0;
   let initialized = false;
   const deadline = now() + budgetMs;
-  // Guardrail anti-ráfaga (mejora 2, 2026-11-10): serializa las peticiones,
-  // impone ritmo mínimo y convierte un 429/suspensión en señal de respaldo.
-  const guard = providerGuard || createProviderGuard({ now, minIntervalMs: guardMinIntervalMs });
+  // Guardrail anti-ráfaga (mejora 2, 2026-11-10; ritmo endurecido 2026-12-06):
+  // por defecto se usa el guard COMPARTIDO de apiSports.js (≥6 s entre
+  // peticiones a API-Sports en toda la instancia), así el boleto no puede
+  // rebasar el límite de 10/min aunque el scan corra en la misma instancia.
+  // guardMinIntervalMs explícito crea un guard dedicado (tests).
+  const guard = providerGuard
+    || (guardMinIntervalMs !== null && guardMinIntervalMs !== undefined
+      ? createProviderGuard({ now, minIntervalMs: guardMinIntervalMs })
+      : getApiSportsGuard());
 
   async function request(path, params = {}, ttl = 60000) {
     const url = new URL(path, 'https://v3.football.api-sports.io');

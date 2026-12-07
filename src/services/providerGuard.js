@@ -17,7 +17,11 @@
 // Sin dependencias: funciona en Node (serverless) y en el navegador.
 
 export const API_SPORTS_RATE_LIMIT_PER_MIN = 10;
-export const API_SPORTS_MIN_INTERVAL_MS = 1000;
+// Límite 10 req/min → ritmo mínimo de 6 s entre peticiones. El default era
+// 1000 ms (60/min, 6× el límite) y el cliente de boletos usaba 150 ms:
+// esas ráfagas suspendieron la cuenta el 10 nov y de nuevo el 6 dic.
+// Subir el intervalo es el ajuste principal anti-suspensión.
+export const API_SPORTS_MIN_INTERVAL_MS = 6000;
 export const API_SPORTS_COOLDOWN_MS = 5 * 60 * 1000;
 
 export function createProviderGuard({
