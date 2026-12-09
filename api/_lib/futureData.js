@@ -1,5 +1,5 @@
 import { getOddsApiKeys, inMemoryExhaustedKeys } from '../../src/services/sportsApi.js';
-import { getDynamicElo } from '../../src/services/history.js';
+import { getDynamicElo, isTeamMatch } from '../../src/services/history.js';
 import { createTicketClient } from './parlayLive.js';
 import { ensureLiveNbaRatings } from '../../src/services/nbaRatings.js';
 
@@ -39,14 +39,8 @@ function normalized(value) {
   return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
-function recent(value, now) {
-  const age = now - Date.parse(value);
-  return Number.isFinite(age) && age >= -60000 && age <= 15 * 60000;
-}
-
 // Para el escaneo a 48h las cuotas de partidos de manana o pasado no se
-// actualizan cada 15 minutos como las de hoy: se aceptan hasta 12h. Solo se
-// usa en la ruta de futbol del futuro; las alertas del dia siguen con 15 min.
+// actualizan cada 15 minutos como las de hoy: se aceptan hasta 12h.
 function recentFuture(value, now) {
   const age = now - Date.parse(value);
   return Number.isFinite(age) && age >= -60000 && age <= 12 * 3600000;
@@ -61,7 +55,7 @@ function applyBook(match, book) {
   const money = book.markets.find(market => market.key === 'h2h');
   const spread = book.markets.find(market => market.key === 'spreads');
   const total = book.markets.find(market => market.key === 'totals');
-  const find = (market, name) => market?.outcomes?.find(outcome => normalized(outcome.name) === normalized(name));
+  const find = (market, name) => market?.outcomes?.find(outcome => normalized(outcome.name) === normalized(name) || isTeamMatch(outcome.name, name));
   const home = find(money, match.home.name);
   const away = find(money, match.away.name);
   const homeSpread = find(spread, match.home.name);
@@ -229,14 +223,15 @@ export async function loadFutureModelData(options = {}) {
     }
     for (const game of upcoming.slice(0, 4)) {
       try {
-        const matching = odds.filter(event => normalized(event.home_team) === normalized(game.home.name)
-          && normalized(event.away_team) === normalized(game.away.name) && Math.abs(Date.parse(event.commence_time) - Date.parse(game.date)) < 15 * 60000);
+        const matching = odds.filter(event => (normalized(event.home_team) === normalized(game.home.name) || isTeamMatch(event.home_team, game.home.name))
+          && (normalized(event.away_team) === normalized(game.away.name) || isTeamMatch(event.away_team, game.away.name))
+          && Math.abs(Date.parse(event.commence_time) - Date.parse(game.date)) < 15 * 60000);
         if (matching.length !== 1) throw new Error('Sin cruce unico de equipos y horario con cuotas.');
-        const book = matching[0].bookmakers?.filter(book => ['pinnacle', 'bet365'].includes(book.key) && recent(book.last_update, now()))
+        const book = matching[0].bookmakers?.filter(book => ['pinnacle', 'bet365'].includes(book.key) && recentFuture(book.last_update, now()))
           .sort((first, second) => Number(second.key === 'pinnacle') - Number(first.key === 'pinnacle'))[0];
-        if (!book) throw new Error('Sin cuota sharp actualizada en 15 minutos.');
+        if (!book) throw new Error('Sin cuota sharp actualizada en 12 horas.');
         const match = { id: `${sport}-${game.id}`, sport, league: config.league, gameDate: game.date, date: game.date, home: game.home, away: game.away, inputBasis: sport === 'nba' ? 'Baseline NBA existente; no alineaciones confirmadas' : 'Estadisticas oficiales de temporada; no alineaciones confirmadas' };
-        applyBook(match, { ...book, markets: (book.markets || []).filter(market => recent(market.last_update || book.last_update, now())) });
+        applyBook(match, { ...book, markets: (book.markets || []).filter(market => recentFuture(market.last_update || book.last_update, now())) });
         if (sport === 'nfl' || sport === 'ncaaf') {
           [match.home, match.away] = await Promise.all([footballStats(sport, game.home), footballStats(sport, game.away)]);
           if (!match.hasRealSpread || !match.hasRealTotal) throw new Error('Faltan lineas y precios reales para el modelo de americano.');
@@ -398,8 +393,8 @@ export async function loadFutureModelData(options = {}) {
     for (const fixture of picked) {
       try {
         const events = oddsByLeague.get(fixture.league.espn) || [];
-        const matching = events.filter(event => normalized(event.home_team) === normalized(fixture.home.displayName)
-          && normalized(event.away_team) === normalized(fixture.away.displayName)
+        const matching = events.filter(event => (normalized(event.home_team) === normalized(fixture.home.displayName) || isTeamMatch(event.home_team, fixture.home.displayName))
+          && (normalized(event.away_team) === normalized(fixture.away.displayName) || isTeamMatch(event.away_team, fixture.away.displayName))
           && Math.abs(Date.parse(event.commence_time) - Date.parse(fixture.date)) < 15 * 60000);
         if (matching.length !== 1) throw new Error('Sin cruce unico de equipos y horario con cuotas.');
         const book = matching[0].bookmakers?.filter(item => ['pinnacle', 'bet365'].includes(item.key) && recentFuture(item.last_update, now()))

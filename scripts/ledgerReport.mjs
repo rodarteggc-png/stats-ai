@@ -19,11 +19,13 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { computePnl, parsePickMarket } from './gradeLedger.mjs';
+import { reconcileStoredClosures } from './captureClosingOdds.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const LEDGER_PATH = path.join(__dirname, '..', 'data', 'pick_ledger.jsonl');
 const CLOSURES_PATH = path.join(__dirname, '..', 'data', 'pick_ledger_closures.jsonl');
+const CLOSING_LEDGER_PATH = path.join(__dirname, '..', 'data', 'closing_ledger.jsonl');
 const RECORD_DATA_PATH = path.join(__dirname, '..', 'data', 'record.json');
 const RECORD_PUBLIC_PATH = path.join(__dirname, '..', 'public', 'record.json');
 
@@ -205,7 +207,9 @@ export function applyVerifiedResultCorrections(rows, closures) {
 
 export function readLedgerRows() {
   const readJsonLines = file => fs.existsSync(file) ? fs.readFileSync(file, 'utf-8').split('\n').filter(Boolean).map(JSON.parse) : [];
-  return applyVerifiedResultCorrections(readJsonLines(LEDGER_PATH), readJsonLines(CLOSURES_PATH));
+  const corrected = applyVerifiedResultCorrections(readJsonLines(LEDGER_PATH), readJsonLines(CLOSURES_PATH));
+  const closingRecords = readJsonLines(CLOSING_LEDGER_PATH);
+  return closingRecords.length ? reconcileStoredClosures(corrected, closingRecords).rows : corrected;
 }
 
 function printReport(report) {

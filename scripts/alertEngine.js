@@ -367,10 +367,67 @@ export async function notifyShiftFailure({ reason, detail = '', targetChatId = n
   return sendTelegramMessage(msg, isDryRun, vipChatId);
 }
 
+const pendingLedgerMirrors = new Set();
+
+function trackMirrorPromise(promise) {
+  if (!promise || typeof promise.then !== 'function') return Promise.resolve(false);
+  const tracked = Promise.resolve(promise).finally(() => pendingLedgerMirrors.delete(tracked));
+  pendingLedgerMirrors.add(tracked);
+  return tracked;
+}
+
+/**
+ * Espera a que terminen todos los envíos pendientes del espejo de Telegram
+ * (LEDGER / PAPER_LEDGER) para evitar cortes en funciones serverless (Vercel).
+ */
+export async function flushLedgerMirrors() {
+  if (pendingLedgerMirrors.size === 0) return [];
+  return Promise.allSettled([...pendingLedgerMirrors]);
+}
+
+function buildLedgerEntry(pick, effectiveStake = 1.0) {
+  return {
+    id: pick.id,
+    timestamp: new Date().toISOString(),
+    sport: pick.sport || 'Deporte',
+    league: pick.league || pick.sport || 'General',
+    game: pick.game || `${pick.match?.home?.name || 'Local'} vs ${pick.match?.away?.name || 'Visitante'}`,
+    gameDate: pick.gameDate || new Date().toISOString(),
+    pick: pick.pick,
+    tier: pick.isTopJoya ? 'TIER_1_VIP' : (pick.isWhalePick ? 'TIER_1_ESTELAR' : 'TIER_2_ACTION'),
+    type: pick.type || 'Apuesta',
+    placedOdds: parseValidDecimalOdds(pick.odds),
+    closingOdds: null,
+    clvPct: null,
+    prob: parseFloat(pick.prob) || 60.0,
+    rawProb: pick.rawProb ? parseFloat(pick.rawProb) : null,
+    evPct: Number.isFinite(pick.evPct) ? Number(pick.evPct.toFixed(2)) : null,
+    confidenceTier: pick.confidence?.tier || null,
+    // R7 (2026-11-24): sin procedencia NO se inventa 'market'. Un pick
+    // sin oddsSource queda en null (procedencia desconocida), nunca con
+    // un tier fabricado; el espejo de Telegram lleva los mismos valores.
+    oddsSource: pick.oddsSource || null,
+    oddsProvider: pick.oddsProvider || null,
+    evNoVig: Boolean(pick.evNoVig),
+    fairOdds: pick.fairOdds || null,
+    stakeUnits: parseFloat(effectiveStake) || 1.0,
+    consensus: `${pick.consensus?.votesPassed || 3}/3`,
+    sharpBook: pick.sharpBookmaker || null,
+    isPinnacle: Boolean(pick.isPinnacle),
+    ratingsSource: pick.ratingsSource || null,
+    source: 'telegram_alert',
+    status: 'PENDING',
+    result: null,
+    score: null,
+    pnlUnits: null
+  };
+}
+
 /**
  * Registra inmutablemente un pick en data/pick_ledger.jsonl en disco para auditoría permanente
  */
 export function recordPickToLedger(pick, effectiveStake = 1.0, options = {}) {
+  const entry = buildLedgerEntry(pick, effectiveStake);
   try {
     const dataDir = path.join(__dirname, '..', 'data');
     if (!fs.existsSync(dataDir)) {
@@ -395,41 +452,6 @@ export function recordPickToLedger(pick, effectiveStake = 1.0, options = {}) {
     }
 
     if (!exists) {
-      const entry = {
-        id: pick.id,
-        timestamp: new Date().toISOString(),
-        sport: pick.sport || 'Deporte',
-        league: pick.league || pick.sport || 'General',
-        game: pick.game || `${pick.match?.home?.name || 'Local'} vs ${pick.match?.away?.name || 'Visitante'}`,
-        gameDate: pick.gameDate || new Date().toISOString(),
-        pick: pick.pick,
-        tier: pick.isTopJoya ? 'TIER_1_VIP' : (pick.isWhalePick ? 'TIER_1_ESTELAR' : 'TIER_2_ACTION'),
-        type: pick.type || 'Apuesta',
-        placedOdds: parseValidDecimalOdds(pick.odds),
-        closingOdds: null,
-        clvPct: null,
-        prob: parseFloat(pick.prob) || 60.0,
-        rawProb: pick.rawProb ? parseFloat(pick.rawProb) : null,
-        evPct: Number.isFinite(pick.evPct) ? Number(pick.evPct.toFixed(2)) : null,
-        confidenceTier: pick.confidence?.tier || null,
-        // R7 (2026-11-24): sin procedencia NO se inventa 'market'. Un pick
-        // sin oddsSource queda en null (procedencia desconocida), nunca con
-        // un tier fabricado; el espejo de Telegram lleva los mismos valores.
-        oddsSource: pick.oddsSource || null,
-        oddsProvider: pick.oddsProvider || null,
-        evNoVig: Boolean(pick.evNoVig),
-        fairOdds: pick.fairOdds || null,
-        stakeUnits: parseFloat(effectiveStake) || 1.0,
-        consensus: `${pick.consensus?.votesPassed || 3}/3`,
-        sharpBook: pick.sharpBookmaker || null,
-        isPinnacle: Boolean(pick.isPinnacle),
-        ratingsSource: pick.ratingsSource || null,
-        source: 'telegram_alert',
-        status: 'PENDING',
-        result: null,
-        score: null,
-        pnlUnits: null
-      };
       fs.appendFileSync(ledgerFile, JSON.stringify(entry) + '\n', 'utf-8');
       console.log(`📝 Pick [${pick.id}] asentado en data/pick_ledger.jsonl`);
       mirrorLedgerEntryToTelegram(entry);
@@ -438,25 +460,7 @@ export function recordPickToLedger(pick, effectiveStake = 1.0, options = {}) {
     console.error('Error registrando pick en pick_ledger.jsonl:', err.message);
     // En Vercel el disco es de solo lectura: el espejo en Telegram es la copia inmutable de auditoría
     if (err.code === 'EROFS' || err.code === 'EACCES' || err.code === 'ENOENT') {
-      mirrorLedgerEntryToTelegram({
-        id: pick.id,
-        timestamp: new Date().toISOString(),
-        game: pick.game,
-        gameDate: pick.gameDate,
-        pick: pick.pick,
-        placedOdds: parseFloat(pick.odds) || null,
-        prob: parseFloat(pick.prob) || null,
-        rawProb: pick.rawProb ? parseFloat(pick.rawProb) : null,
-        evPct: Number.isFinite(pick.evPct) ? Number(pick.evPct.toFixed(2)) : null,
-        oddsSource: pick.oddsSource || null,
-        oddsProvider: pick.oddsProvider || null,
-        evNoVig: Boolean(pick.evNoVig),
-        fairOdds: pick.fairOdds || null,
-        sharpBook: pick.sharpBookmaker || null,
-        isPinnacle: Boolean(pick.isPinnacle),
-        stakeUnits: parseFloat(effectiveStake) || 1.0,
-        status: 'PENDING'
-      });
+      mirrorLedgerEntryToTelegram(entry);
     }
   }
 }
@@ -468,12 +472,19 @@ export function recordPickToLedger(pick, effectiveStake = 1.0, options = {}) {
 function mirrorLedgerEntryToTelegram(entry) {
   const ledgerChat = process.env.TELEGRAM_LEDGER_CHAT_ID;
   const botToken = process.env.TELEGRAM_BOT_TOKEN;
-  if (!ledgerChat || !botToken) return;
-  fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ chat_id: ledgerChat, text: `LEDGER ${JSON.stringify(entry)}`, disable_notification: true })
-  }).catch(err => console.warn('Aviso espejo ledger:', err.message));
+  if (!ledgerChat || !botToken) return Promise.resolve(false);
+  return trackMirrorPromise(
+    fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: ledgerChat, text: `LEDGER ${JSON.stringify(entry)}`, disable_notification: true })
+    })
+      .then(res => Boolean(res?.ok))
+      .catch(err => {
+        console.warn('Aviso espejo ledger:', err.message);
+        return false;
+      })
+  );
 }
 
 /**
@@ -484,12 +495,19 @@ function mirrorLedgerEntryToTelegram(entry) {
 function mirrorPaperEntryToTelegram(entry) {
   const ledgerChat = process.env.TELEGRAM_LEDGER_CHAT_ID;
   const botToken = process.env.TELEGRAM_BOT_TOKEN;
-  if (!ledgerChat || !botToken) return;
-  fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ chat_id: ledgerChat, text: `PAPER_LEDGER ${JSON.stringify(entry)}`, disable_notification: true })
-  }).catch(err => console.warn('Aviso espejo paper:', err.message));
+  if (!ledgerChat || !botToken) return Promise.resolve(false);
+  return trackMirrorPromise(
+    fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: ledgerChat, text: `PAPER_LEDGER ${JSON.stringify(entry)}`, disable_notification: true })
+    })
+      .then(res => Boolean(res?.ok))
+      .catch(err => {
+        console.warn('Aviso espejo paper:', err.message);
+        return false;
+      })
+  );
 }
 
 /**
@@ -1444,6 +1462,10 @@ export function gradeOfficialPick(pick, match) {
   const aName = (m.away?.name || pick.awayName || '').toLowerCase();
   const pickStr = (pick.pick || '').toLowerCase();
   const isPickProp = isPlayerIndividualProp(pick);
+  // Nunca calificar un Player Prop individual con el marcador final del equipo.
+  if (isPickProp) {
+    return null;
+  }
   const isPickElite = pick.isEliteProp || 
                       pick.consensus?.isEliteProp || 
                       (pick.type || '').toUpperCase().includes('PONCHES') || 
@@ -1463,8 +1485,12 @@ export function gradeOfficialPick(pick, match) {
 
   // 1. MLB Primeros 5 Innings (F5)
   if (pickStr.includes('f5') || (pick.id && pick.id.startsWith('mlb-f5-'))) {
-    const f5H = m.f5HomeScore !== undefined && m.f5HomeScore !== null ? parseInt(m.f5HomeScore, 10) : hScore;
-    const f5A = m.f5AwayScore !== undefined && m.f5AwayScore !== null ? parseInt(m.f5AwayScore, 10) : aScore;
+    if (m.f5HomeScore === undefined || m.f5HomeScore === null || m.f5AwayScore === undefined || m.f5AwayScore === null) {
+      return null;
+    }
+    const f5H = parseInt(m.f5HomeScore, 10);
+    const f5A = parseInt(m.f5AwayScore, 10);
+    if (isNaN(f5H) || isNaN(f5A)) return null;
     scoreDisplay = `F5: ${f5H}-${f5A} (Final ${hScore}-${aScore})`;
 
     if (f5H === f5A) {
@@ -1489,7 +1515,7 @@ export function gradeOfficialPick(pick, match) {
   }
   // 3. Totales (Over / Under)
   else if (pickStr.includes('over') || pickStr.includes('under') || pickStr.includes('más de') || pickStr.includes('menos de') || (pick.id && pick.id.startsWith('nfl-tot-'))) {
-    const lineMatch = pickStr.match(/(\d+\.?\d*)/);
+    const lineMatch = pickStr.match(/(?:over|under|más de|menos de)\s*(\d+(?:\.\d+)?)/) || pickStr.match(/(\d+\.?\d*)/);
     const line = lineMatch ? parseFloat(lineMatch[1]) : 44.5;
     const total = hScore + aScore;
     const isUnder = pickStr.includes('under') || pickStr.includes('menos de');
@@ -3627,9 +3653,14 @@ export async function resolvePlayerPropBoxscore(entry, matchedGame) {
   try {
     const isSoccer = entry.sport === 'Fútbol' || (entry.id && entry.id.startsWith('prop-soc-'));
     const isMlb = entry.sport === 'MLB' || (entry.id && entry.id.startsWith('prop-k-'));
+    const isNfl = entry.sport === 'NFL' || (entry.id && entry.id.startsWith('prop-nfl-'));
 
     const stakeUnits = parseFloat(entry.stakeUnits) || 1.0;
     const oddsDec = parseFloat(entry.odds) || 1.90;
+    const pickStr = String(entry.pick || '');
+    const parsedLineMatch = pickStr.match(/(?:más de|over|menos de|under)\s*(\d+(?:\.\d+)?)/i);
+    const parsedLine = parsedLineMatch ? parseFloat(parsedLineMatch[1]) : null;
+    const isUnderPick = /(?:menos de|under)/i.test(pickStr);
 
     if (isSoccer) {
       const eventId = String(matchedGame.id).replace('soccer-', '');
@@ -3685,8 +3716,9 @@ export async function resolvePlayerPropBoxscore(entry, matchedGame) {
         };
       }
 
-      const sotStat = matchedPlayer.stats?.find(s => s.name === 'shotsOnTarget')?.value ?? 0;
-      const isWon = sotStat >= 1;
+      const sotStat = Number(matchedPlayer.stats?.find(s => s.name === 'shotsOnTarget')?.value ?? 0);
+      const sotLine = parsedLine !== null ? parsedLine : 0.5;
+      const isWon = isUnderPick ? sotStat < sotLine : sotStat > sotLine;
 
       return {
         id: entry.id,
@@ -3701,7 +3733,7 @@ export async function resolvePlayerPropBoxscore(entry, matchedGame) {
         stakeUnits,
         status: isWon ? 'won' : 'lost',
         netUnits: isWon ? Number((stakeUnits * (oddsDec - 1)).toFixed(2)) : Number((-stakeUnits).toFixed(2)),
-        scoreDisplay: `${sotStat} tiro(s) a puerta`,
+        scoreDisplay: `${sotStat} tiro(s) a puerta (Línea ${sotLine})`,
         resultDetails: `${matchedPlayer.athlete?.displayName}: ${sotStat} tiro(s) a puerta registrado(s) en marcadores oficiales.`
       };
     } else if (isMlb) {
@@ -3770,6 +3802,76 @@ export async function resolvePlayerPropBoxscore(entry, matchedGame) {
         netUnits: isWon ? Number((stakeUnits * (oddsDec - 1)).toFixed(2)) : Number((-stakeUnits).toFixed(2)),
         scoreDisplay: `${strikeOuts} ponches (Línea ${line})`,
         resultDetails: `${matchedPitcher.person?.fullName}: ${strikeOuts} ponches en ${pitchingStats.inningsPitched} IP.`
+      };
+    } else if (isNfl) {
+      const eventId = String(matchedGame.id).replace('nfl-', '');
+      const url = `https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=${eventId}`;
+      const res = await fetch(url);
+      if (!res.ok) return null;
+      const data = await res.json();
+
+      const pickLower = pickStr.toLowerCase();
+      let matchedAthlete = null;
+      let passYardsIdx = -1;
+
+      for (const team of (data.boxscore?.players || [])) {
+        for (const cat of (team.statistics || [])) {
+          if (cat.name !== 'passing') continue;
+          const idx = (cat.keys || []).indexOf('passingYards');
+          if (idx === -1) continue;
+          for (const ath of (cat.athletes || [])) {
+            const dName = (ath.athlete?.displayName || '').toLowerCase();
+            const sName = (ath.athlete?.shortName || '').toLowerCase();
+            if ((dName && pickLower.includes(dName)) || (sName && pickLower.includes(sName))) {
+              matchedAthlete = ath;
+              passYardsIdx = idx;
+              break;
+            }
+          }
+          if (matchedAthlete) break;
+        }
+        if (matchedAthlete) break;
+      }
+
+      if (!matchedAthlete || passYardsIdx === -1) return null;
+      const rawYards = parseFloat(String(matchedAthlete.stats?.[passYardsIdx] ?? '').replace(/,/g, ''));
+      if (!Number.isFinite(rawYards) || parsedLine === null) return null;
+
+      if (rawYards === parsedLine) {
+        return {
+          id: entry.id,
+          sport: 'NFL',
+          league: entry.league || 'NFL',
+          type: entry.type || '🏈 PLAYER PROP (YARDAS POR PASE QB)',
+          game: entry.game,
+          gameDate: entry.gameDate,
+          pick: entry.pick,
+          prob: entry.prob,
+          odds: entry.odds,
+          stakeUnits,
+          status: 'void',
+          netUnits: 0,
+          scoreDisplay: `${rawYards} yardas por pase (Push en ${parsedLine})`,
+          resultDetails: `${matchedAthlete.athlete?.displayName}: ${rawYards} yardas por pase exactas en la línea ${parsedLine}.`
+        };
+      }
+
+      const isWon = isUnderPick ? rawYards < parsedLine : rawYards > parsedLine;
+      return {
+        id: entry.id,
+        sport: 'NFL',
+        league: entry.league || 'NFL',
+        type: entry.type || '🏈 PLAYER PROP (YARDAS POR PASE QB)',
+        game: entry.game,
+        gameDate: entry.gameDate,
+        pick: entry.pick,
+        prob: entry.prob,
+        odds: entry.odds,
+        stakeUnits,
+        status: isWon ? 'won' : 'lost',
+        netUnits: isWon ? Number((stakeUnits * (oddsDec - 1)).toFixed(2)) : Number((-stakeUnits).toFixed(2)),
+        scoreDisplay: `${rawYards} yardas por pase (Línea ${parsedLine})`,
+        resultDetails: `${matchedAthlete.athlete?.displayName}: ${rawYards} yardas por pase en marcador oficial ESPN.`
       };
     }
 
@@ -4291,16 +4393,21 @@ async function enrichMatchesWithSharpOdds(matches = [], sportKey = 'nfl') {
     if (!sharpEvents || sharpEvents.length === 0) return matches;
 
     let enrichedCount = 0;
-    const namesMatch = (a, b) => a.length >= 3 && b.length >= 3 && (a === b || a.includes(b) || b.includes(a));
+    const stripAccents = (s = '') => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    const namesMatch = (a, b) => {
+      const na = stripAccents(a);
+      const nb = stripAccents(b);
+      return (na.length >= 3 && nb.length >= 3 && (na === nb || na.includes(nb) || nb.includes(na))) || isTeamMatch(a, b);
+    };
     const enriched = matches.map(m => {
-      const hNorm = (m.home?.baseName || m.home?.name || '').toLowerCase().trim();
-      const aNorm = (m.away?.baseName || m.away?.name || '').toLowerCase().trim();
+      const hRaw = m.home?.baseName || m.home?.name || '';
+      const aRaw = m.away?.baseName || m.away?.name || '';
       const gameTs = m.gameDate ? new Date(m.gameDate).getTime() : NaN;
 
       const matchedSharp = sharpEvents.find(s => {
-        const sh = (s.homeTeam || '').toLowerCase().trim();
-        const sa = (s.awayTeam || '').toLowerCase().trim();
-        if (!namesMatch(sh, hNorm) || !namesMatch(sa, aNorm)) return false;
+        const sh = s.homeTeam || '';
+        const sa = s.awayTeam || '';
+        if (!namesMatch(sh, hRaw) || !namesMatch(sa, aRaw)) return false;
         // Mismo cruce en fechas distintas (series MLB, ida/vuelta): exigir proximidad de horario
         if (s.commenceTime && Number.isFinite(gameTs)) {
           return Math.abs(new Date(s.commenceTime).getTime() - gameTs) <= 12 * 60 * 60 * 1000;
@@ -4771,6 +4878,7 @@ export async function runAlertEngine(options = {}) {
     if (!isDryRun && (usesLock || auditResult.auditSent || autoSavedUnanimousCount > 0)) {
       await saveCloudLedger(sentCache);
     }
+    await flushLedgerMirrors();
     // C5 (2026-11-16): turno vacío con fuentes caídas es sospechoso (el
     // 9:30 del 2026-11-16 murió así, sin señal). Se registra siempre y se
     // avisa al VIP solo cuando hubo avisos de calendario; un slate vacío
@@ -4818,6 +4926,7 @@ export async function runAlertEngine(options = {}) {
     if (!isDryRun) {
       try { await saveCloudLedger(sentCache); } catch (e) { console.warn('Aviso persistiendo ledger tras freno:', e.message); }
     }
+    await flushLedgerMirrors();
     return {
       sentCount: 0,
       skipped: 'bankroll-stop',
@@ -4894,6 +5003,7 @@ export async function runAlertEngine(options = {}) {
     if (!isDryRun) {
       try { await saveCloudLedger(sentCache); } catch (e) { console.warn('Aviso persistiendo paper ledger:', e.message); }
     }
+    await flushLedgerMirrors();
     console.log(`🧪 Modo paper: ${emittedEntries.length} emitidos, ${approvedNotInSlate.length} aprobados sin cupo, ${vetoedEntries.length} vetados registrados (${paperRecorded} nuevos) → ${paperDestLabel}.`);
     return {
       sentCount: 0,
@@ -5216,6 +5326,7 @@ export async function runAlertEngine(options = {}) {
   if (!isDryRun && (usesLock || sentCount > 0 || auditResult.auditSent || autoSavedUnanimousCount > 0)) {
     await saveCloudLedger(sentCache);
   }
+  await flushLedgerMirrors();
 
   // C5 (2026-11-16): cada turno deja una línea en el registro de ejecuciones.
   recordShiftExecution({ outcome: sentCount > 0 ? 'dispatched' : 'empty', reason: sentCount > 0 ? 'ok' : 'no_opportunities', sentCount, totalOpportunities: approvedOpps.length, bankrollSource: bankrollState.source, bankrollUnreliable: bankrollState.unreliable, dryRun: isDryRun });
@@ -5289,6 +5400,7 @@ export async function registerPortalUnanimousPicks(picks = []) {
   if (registeredCount > 0) {
     await saveCloudLedger(sentCache);
   }
+  await flushLedgerMirrors();
 
   return { registeredCount };
 }

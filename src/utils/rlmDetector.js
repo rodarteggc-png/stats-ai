@@ -176,10 +176,13 @@ export function detectReverseLineMovement({
   // FILTRO SHARP BOOKMAKER: El Drift (subida de cuota) SÓLO se penaliza si proviene de
   // casas de apuestas institucionales ('pinnacle', 'circa', 'betcris').
   // Se ignora el movimiento puramente recreacional o margen inflado de casas de retail.
-  const bookmakerStr = (mkt.bookmaker || mkt.bookie || mkt.provider || match.bookmaker || 'Pinnacle').toLowerCase();
+  const bookmakerStr = String(
+    mkt.sharpBookmaker || match.sharpBook || mkt.bookmaker || mkt.bookie || mkt.provider || match.bookmaker || ''
+  ).trim().toLowerCase();
   const isSharpBookie = bookmakerStr.includes('pinnacle') || 
                         bookmakerStr.includes('circa') || 
                         bookmakerStr.includes('betcris') || 
+                        mkt.isPinnacle === true ||
                         mkt.isSharpBookmaker === true;
 
   // REGLA 4.7: FILTRO DE VETO (MICROESTRUCTURA DE MERCADO SHARP)

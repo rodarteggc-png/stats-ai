@@ -54,14 +54,14 @@ test('el archivo real de aciertos del 16 nov tiene 6 picks, 4W-2L', () => {
   assert.equal(report.hits.wins, 4);
   assert.equal(report.hits.losses, 2);
   assert.equal(report.hits.hitRatePct, 66.67);
-  // Combinado con el ledger real (68 picks, 67 cerrados, 30W-37L — el
-  // despacho del 26 nov añadió 4 derrotas): 74 picks, 73 cerrados,
-  // 34W-39L, acierto 46.58%. ROI solo del ledger.
-  assert.equal(report.combined.n, 74);
-  assert.equal(report.combined.closed, 73);
-  assert.equal(report.combined.wins, 34);
-  assert.equal(report.combined.losses, 39);
-  assert.equal(report.combined.hitRatePct, 46.58);
-  assert.equal(report.ledger.netUnits, -8.45);
-  assert.equal(report.ledger.roiPct, -15.94);
+  // Combinado con el ledger real (78 picks con reconstrucción 2–6 dic 2026:
+  // 3W-6L-1P adicionales → 76 WON/LOST en ledger sin pick_ledger_closures):
+  // 84 picks, 82 cerrados WON/LOST, 37W-45L, acierto 45.12%. ROI solo del ledger.
+  assert.equal(report.combined.n, 84);
+  assert.equal(report.combined.closed, 82);
+  assert.equal(report.combined.wins, 37);
+  assert.equal(report.combined.losses, 45);
+  assert.equal(report.combined.hitRatePct, 45.12);
+  assert.equal(report.ledger.netUnits, -9.45);
+  assert.equal(report.ledger.roiPct, -16.15);
 });

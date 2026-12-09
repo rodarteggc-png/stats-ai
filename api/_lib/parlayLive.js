@@ -73,7 +73,7 @@ export function createTicketClient({ fetchImpl = fetch, now = Date.now, apiKey =
       const current = data.response?.requests?.current;
       const limit = data.response?.requests?.limit_day;
       if (!Number.isFinite(current) || !Number.isFinite(limit)) throw new Error('No se pudo verificar el saldo diario.');
-      remaining = Math.max(0, Math.min(100, limit) - current);
+      remaining = Math.max(0, limit - current);
       initialized = true;
     } else {
       const teamStatistics = path === '/teams/statistics' && data.response && typeof data.response === 'object' && !Array.isArray(data.response);

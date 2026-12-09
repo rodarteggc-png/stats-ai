@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -32,7 +32,7 @@ import {
   formatAlertedList,
 } from './scannerTriggers.mjs';
 
-const PLAYED_CLI = '/home/hatch/workspace/goals/stats-ai-pro-tipster-platform/hidden_files/scanner-played.mjs';
+const PLAYED_CLI = process.env.SCANNER_PLAYED_CLI || '/home/hatch/workspace/goals/stats-ai-pro-tipster-platform/hidden_files/scanner-played.mjs';
 
 // ---- Fixtures ----
 
@@ -1109,7 +1109,7 @@ test('markAlertedPickResolved y formatAlertedList: marca, no inventa ledgerId, l
   assert.match(all, /not-played/);
 });
 
-test('scanner-played CLI: marca played en un estado temporal y --list lo refleja', () => {
+test('scanner-played CLI: marca played en un estado temporal y --list lo refleja', { skip: existsSync(PLAYED_CLI) ? false : 'CLI externo hidden_files/scanner-played.mjs no presente en este entorno' }, () => {
   const dir = mkdtempSync(join(tmpdir(), 'scanner-played-'));
   try {
     const statePath = join(dir, 'scanner-state.json');

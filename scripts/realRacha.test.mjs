@@ -37,17 +37,16 @@ test('loadRecentLedgerResults: últimos 10 cerrados en orden cronológico, pick 
   }
 });
 
-test('racha real: los últimos 10 del ledger+hits son 4W-6L, no 7/10', () => {
+test('racha real: los últimos 10 del ledger+hits son 3W-7L, no 7/10', () => {
   clearRecentResultsCache();
   const res = loadRecentLedgerResults(10);
-  // Últimos 10 por fecha de juego: 6 de hits (16 nov, 4W-2L) + 4 del
-  // ledger (26 nov, todos L — despacho registrado 2026-12-07). Los puntos
-  // salen mezclados, como pidió Tavo.
-  assert.deepEqual(res, ['WON', 'LOST', 'LOST', 'WON', 'WON', 'WON', 'LOST', 'LOST', 'LOST', 'LOST']);
+  // Últimos 10 WON/LOST por fecha de juego: último del 26 nov (LOST) + 9 resueltos
+  // del 2–6 dic (3W-6L; Ricardo Marín PUSH no entra en WON/LOST).
+  assert.deepEqual(res, ['LOST', 'WON', 'WON', 'LOST', 'LOST', 'WON', 'LOST', 'LOST', 'LOST', 'LOST']);
   const hr = generateHitRateAndMatchup({ prob: '59.1%', sport: 'Baloncesto' }, res);
   // El pick de Lakers (prob 59.1%) antes mostraba "7/10 L10 (70%)" inventado.
-  assert.equal(hr.hitRateStr, '4/10 L10 (40%)');
-  assert.equal(hr.hitsL10, 4);
+  assert.equal(hr.hitRateStr, '3/10 L10 (30%)');
+  assert.equal(hr.hitsL10, 3);
   assert.equal(hr.hitsL5, 1);
   assert.equal(hr.hitRateDots, '🟢🔴🔴🔴🔴');
 });
@@ -252,8 +251,8 @@ test('racha del equipo: fail-closed sin streak real en el pick', () => {
 
 test('racha del sistema: una sola vez por turno, etiquetada; cheatsheet la lleva en el header', () => {
   clearRecentResultsCache();
-  // Últimos 10 del ledger real del clon: 4W-6L (mismo dato del test de arriba).
-  assert.equal(getSystemStreakLine(), '🔥 *Racha del sistema:* `4/10 L10 (40%)` 🟢🔴🔴🔴🔴');
+  // Últimos 10 WON/LOST del ledger real: 3W-7L (mismo dato del test de arriba).
+  assert.equal(getSystemStreakLine(), '🔥 *Racha del sistema:* `3/10 L10 (30%)` 🟢🔴🔴🔴🔴');
   const cs = generateCheatsheetReport([
     {
       id: 'nfl-x', sport: 'NFL', league: 'NFL', type: 'SPREAD', game: 'Chicago Bulls vs Denver Nuggets',

@@ -245,8 +245,16 @@ export function evaluateEnsembleConsensus({
     //   incompetente (YPP < 4.65 / EPA < -0.12 / pérdidas <= -5) a ganar
     //   el partido es el mismo riesgo que respaldarlo con puntos. NO
     //   aplica al pick favorito (el veto es sobre el underdog).
-    const isMlPick = pTypeUpper.includes('DIRECTO') && !isTotalsNfl;
-    if (isMlPick) {
+    const isPropNfl = pTypeUpper.includes('PROP') || pTypeUpper.includes('YARDAS');
+    const isMlPick = pTypeUpper.includes('DIRECTO') && !isTotalsNfl && !isPropNfl;
+    if (isPropNfl) {
+      if (edgeVal >= 2.5) {
+        vote1Passed = true;
+        vote1Reason = `Player Prop NFL validado (Prob: ${parseFloat(prob || 60).toFixed(1)}% | Edge: +${edgeVal.toFixed(1)} pp) frente a línea de mercado.`;
+      } else {
+        vote1Reason = `Player Prop NFL sin ventaja matemática suficiente (+${edgeVal.toFixed(1)} pp).`;
+      }
+    } else if (isMlPick) {
       const mlLabel = sLower.includes('ncaaf') ? 'NCAAF' : 'NFL';
       const hWin = parseFloat(probs.homeWinProb ?? probs.homeWin ?? 50);
       const aWin = parseFloat(probs.awayWinProb ?? probs.awayWin ?? 50);
@@ -487,8 +495,9 @@ export function evaluateEnsembleConsensus({
     vote3Passed = false;
     vote3Reason = `${rlm.badgeText}: ${rlm.reason}`;
     // RLM Agresivo en Pinnacle (> 4.0% en contra del pick o veto oficial de microestructura)
-    const isPinnacleOrSharp = (match.market?.bookmaker || '').toLowerCase().includes('pinnacle') ||
-                              (match.bookmaker || '').toLowerCase().includes('pinnacle');
+    const isPinnacleOrSharp = (match.market?.sharpBookmaker || match.market?.bookmaker || match.sharpBook || '').toLowerCase().includes('pinnacle') ||
+                              (match.bookmaker || '').toLowerCase().includes('pinnacle') ||
+                              match.market?.isPinnacle === true;
     const adverseMovementPct = Math.abs(parseFloat(match.market?.homeRisePct || match.market?.awayRisePct || match.market?.homeDropPct || match.market?.awayDropPct || 0));
     if (rlm.isVetoedByMarket || adverseMovementPct >= 4.0 || isPinnacleOrSharp) {
       isAggressiveSharpRlmTrap = true;
@@ -504,24 +513,33 @@ export function evaluateEnsembleConsensus({
   
   if (isNflOrNba) {
     const rawInjuries = match.injuries || match.payload?.injuries || [];
+    const extractConfirmedStars = (report) => (Array.isArray(report?.starAbsences)
+      ? report.starAbsences.filter(p => !p?.status || ['out', 'ir', 'doubtful'].includes(String(p.status).toLowerCase()))
+      : []);
+    const homeSleeperStars = extractConfirmedStars(match.injuryIntelligence?.home);
+    const awaySleeperStars = extractConfirmedStars(match.injuryIntelligence?.away);
     const isHomeKeyOut = Boolean(
       match.keyPlayerOut?.home ||
       match.home?.keyPlayerOut ||
+      homeSleeperStars.length > 0 ||
       (Array.isArray(rawInjuries) && rawInjuries.some(inj => (inj.isKeyPlayer || inj.impact === 'HIGH' || inj.status === 'OUT') && isTeamMatch(inj.team, match.home?.name)))
     );
     const isAwayKeyOut = Boolean(
       match.keyPlayerOut?.away ||
       match.away?.keyPlayerOut ||
+      awaySleeperStars.length > 0 ||
       (Array.isArray(rawInjuries) && rawInjuries.some(inj => (inj.isKeyPlayer || inj.impact === 'HIGH' || inj.status === 'OUT') && isTeamMatch(inj.team, match.away?.name)))
     );
 
     // Si apostamos al lado del equipo con su jugador estrella descartado (no contemplado en rating inicial)
     if (isHomeSidePick && isHomeKeyOut) {
       keyPlayerOutVeto = true;
-      keyPlayerOutReason = `⛔ VETO DE LESIÓN CRÍTICA (KeyPlayerOut): Jugador estelar descartado en ${match.home?.name || 'Local'} no contemplado en rating original.`;
+      const starNames = homeSleeperStars.map(p => `${p.name} (${p.status})`).join(', ');
+      keyPlayerOutReason = `⛔ VETO DE LESIÓN CRÍTICA (KeyPlayerOut): Jugador estelar descartado en ${match.home?.name || 'Local'}${starNames ? ` [${starNames}]` : ''} no contemplado en rating original.`;
     } else if (isAwaySidePick && isAwayKeyOut) {
       keyPlayerOutVeto = true;
-      keyPlayerOutReason = `⛔ VETO DE LESIÓN CRÍTICA (KeyPlayerOut): Jugador estelar descartado en ${match.away?.name || 'Visitante'} no contemplado en rating original.`;
+      const starNames = awaySleeperStars.map(p => `${p.name} (${p.status})`).join(', ');
+      keyPlayerOutReason = `⛔ VETO DE LESIÓN CRÍTICA (KeyPlayerOut): Jugador estelar descartado en ${match.away?.name || 'Visitante'}${starNames ? ` [${starNames}]` : ''} no contemplado en rating original.`;
     }
 
     if (keyPlayerOutVeto) {

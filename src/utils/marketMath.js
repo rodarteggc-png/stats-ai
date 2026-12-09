@@ -88,7 +88,7 @@ export function getConfidenceTier({ probPct, odds, votesPassed = 2, oddsSource =
   const p = toNum(probPct);
   if (!Number.isFinite(ev) || ev <= 0) return { tier: 'NO_BET', label: '⛔ Sin valor', kellyMultiplier: 0, evPct: ev };
 
-  const realPrice = oddsSource === 'market' || oddsSource === 'derived';
+  const realPrice = oddsSource === 'market' || oddsSource === 'propline' || oddsSource === 'derived';
   if (ev >= 6 && p >= 55 && votesPassed >= 3 && realPrice) {
     return { tier: 'A', label: '🟢 Tier A (Élite)', kellyMultiplier: 1.0, evPct: ev };
   }

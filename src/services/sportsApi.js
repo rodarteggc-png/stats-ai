@@ -1407,8 +1407,8 @@ async function fetchRealSoccerSchedule(dateRange) {
       const odds = comp.odds?.[0];
       const overUnderLine = odds?.overUnder || 2.5;
 
-      const homeForm = home.form || "WDLWD";
-      const awayForm = away.form || "LDWLD";
+      const homeForm = home.form || "";
+      const awayForm = away.form || "";
 
       // Extraer Estadísticas Avanzadas (Si están disponibles, ej. partidos en vivo o completados)
       const getStat = (comp, statName) => {

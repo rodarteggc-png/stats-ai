@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-07T18:03:02.950Z",
-  "source": "data/pick_ledger.jsonl (68 picks publicados por Telegram, calificados con marcador final ESPN)",
-  "totalPicks": 68,
-  "closed": 67,
+  "generatedAt": "2026-12-09T21:22:26.184Z",
+  "source": "data/pick_ledger.jsonl (78 picks publicados por Telegram, calificados con marcador final ESPN)",
+  "totalPicks": 78,
+  "closed": 77,
   "pending": 1,
   "pendingIds": [
     "prop-soc-soccer-401874971-NikolaKrstovic"
@@ -46,20 +46,20 @@
     }
   ],
   "overall": {
-    "n": 67,
-    "wins": 31,
-    "losses": 36,
-    "pushes": 0,
-    "hitRate": 46.27,
-    "financialN": 41,
-    "netUnits": -6.57,
-    "stakedUnits": 35.2,
-    "roiPct": -18.66,
-    "calibrationN": 60,
-    "calibrationHitRatePct": 48.33,
-    "avgProbPct": 67.5,
-    "avgImpliedPct": 55.17,
-    "calibrationGapPts": 19.17
+    "n": 77,
+    "wins": 34,
+    "losses": 42,
+    "pushes": 1,
+    "hitRate": 44.74,
+    "financialN": 51,
+    "netUnits": -7.57,
+    "stakedUnits": 41.8,
+    "roiPct": -18.11,
+    "calibrationN": 69,
+    "calibrationHitRatePct": 46.38,
+    "avgProbPct": 66.39,
+    "avgImpliedPct": 54.32,
+    "calibrationGapPts": 20.02
   },
   "clv": {
     "n": 0,
@@ -68,90 +68,90 @@
     "note": "Sin datos: no hay cuotas de cierre capturadas. El CLV requiere correr scripts/captureClosingOdds.mjs (ESPN/DraftKings, gratis) poco antes del inicio de cada partido."
   },
   "drawdown": {
-    "maxDrawdownUnits": 11.02,
-    "currentDrawdownUnits": 11.02,
+    "maxDrawdownUnits": 12.02,
+    "currentDrawdownUnits": 12.02,
     "peakUnits": 4.45
   },
   "recentForm": [
     {
-      "id": "rec-20261112-08",
-      "date": "",
-      "game": "Antigua and Barbuda vs Trinidad and Tobago",
-      "pick": "Victoria Antigua and Barbuda (1X2)",
-      "result": "LOST",
-      "pnlUnits": null
+      "id": "rec-20261202-01",
+      "date": "2026-12-03",
+      "game": "San Antonio Spurs vs Toronto Raptors",
+      "pick": "OVER 214.5 Pts",
+      "result": "WON",
+      "pnlUnits": 0.19
     },
     {
-      "id": "rec-20261113-01",
-      "date": "",
-      "game": "Slovakia vs Faroe Islands",
-      "pick": "Victoria Slovakia (1X2)",
-      "result": "LOST",
-      "pnlUnits": null
+      "id": "rec-20261204-01",
+      "date": "2026-12-05",
+      "game": "Chelsea vs Liverpool",
+      "pick": "Morgan Rogers Más de 0.5 Tiros a Puerta",
+      "result": "WON",
+      "pnlUnits": 0.81
     },
     {
-      "id": "rec-20261113-02",
-      "date": "",
-      "game": "UCLA Bruins vs Illinois Fighting Illini",
-      "pick": "OVER 48.5 Pts",
+      "id": "rec-20261205-01",
+      "date": "2026-12-05",
+      "game": "Napoli vs Lecce",
+      "pick": "Napoli -1.5 (Gana por 2+ goles)",
       "result": "LOST",
-      "pnlUnits": null
+      "pnlUnits": -1
     },
     {
-      "id": "rec-20261113-03",
-      "date": "",
-      "game": "Montserrat vs Nicaragua",
-      "pick": "Victoria Montserrat (1X2)",
+      "id": "rec-20261205-02",
+      "date": "2026-12-05",
+      "game": "Braga vs Arouca",
+      "pick": "UNDER 2.5 Goles",
       "result": "LOST",
-      "pnlUnits": null
+      "pnlUnits": -0.3
     },
     {
-      "id": "rec-20261113-04",
-      "date": "",
-      "game": "San Antonio Spurs vs Golden State Warriors",
-      "pick": "OVER 217.5 Pts",
-      "result": "LOST",
-      "pnlUnits": null
-    },
-    {
-      "id": "rec-20261113-05",
-      "date": "",
-      "game": "St. Martin vs El Salvador",
-      "pick": "Victoria St. Martin (1X2)",
-      "result": "LOST",
-      "pnlUnits": null
-    },
-    {
-      "id": "rec-20261126-01",
-      "date": "2026-11-26",
-      "game": "Brighton & Hove Albion vs CSU Craiova",
-      "pick": "UNDER 3.5 Goles",
-      "result": "LOST",
-      "pnlUnits": -0.6
-    },
-    {
-      "id": "rec-20261126-03",
-      "date": "2026-11-26",
-      "game": "Union St.-Gilloise vs Lech Poznan",
-      "pick": "Union St.-Gilloise -1.5 (Gana por 2+ goles)",
+      "id": "rec-20261205-03",
+      "date": "2026-12-05",
+      "game": "Paris FC vs Le Mans",
+      "pick": "OVER 2.5 Goles",
       "result": "LOST",
       "pnlUnits": -0.4
     },
     {
-      "id": "rec-20261126-02",
-      "date": "2026-11-26",
-      "game": "TSG Hoffenheim vs SK Sturm Graz",
-      "pick": "UNDER 3.5 Goles",
-      "result": "LOST",
-      "pnlUnits": -0.7
+      "id": "rec-20261205-04",
+      "date": "2026-12-05",
+      "game": "Brentford vs Manchester City",
+      "pick": "Keane Lewis-Potter Más de 0.5 Tiros a Puerta",
+      "result": "WON",
+      "pnlUnits": 1.1
     },
     {
-      "id": "rec-20261126-04",
-      "date": "2026-11-26",
-      "game": "Dallas Cowboys vs Philadelphia Eagles",
-      "pick": "UNDER 49.5 Pts",
+      "id": "rec-20261206-01",
+      "date": "2026-12-06",
+      "game": "Marseille vs Nice",
+      "pick": "OVER 2.5 Goles",
+      "result": "LOST",
+      "pnlUnits": -0.1
+    },
+    {
+      "id": "rec-20261206-03",
+      "date": "2026-12-06",
+      "game": "Minnesota Vikings vs Carolina Panthers",
+      "pick": "Kirk Cousins Menos de 236.5 yardas por pase",
+      "result": "LOST",
+      "pnlUnits": -1.1
+    },
+    {
+      "id": "rec-20261206-02",
+      "date": "2026-12-06",
+      "game": "Utah Jazz vs Milwaukee Bucks",
+      "pick": "UNDER 231.5 Pts",
       "result": "LOST",
       "pnlUnits": -0.2
+    },
+    {
+      "id": "rec-20261206-04",
+      "date": "2026-12-07",
+      "game": "Guadalajara vs Monterrey",
+      "pick": "Ricardo Marín Más de 1.5 Tiros a Puerta",
+      "result": "PUSH",
+      "pnlUnits": 0
     }
   ],
   "equityCurve": [
@@ -318,12 +318,52 @@
     {
       "date": "2026-11-26",
       "units": -6.57
+    },
+    {
+      "date": "2026-12-03",
+      "units": -6.38
+    },
+    {
+      "date": "2026-12-05",
+      "units": -5.57
+    },
+    {
+      "date": "2026-12-05",
+      "units": -6.57
+    },
+    {
+      "date": "2026-12-05",
+      "units": -6.87
+    },
+    {
+      "date": "2026-12-05",
+      "units": -7.27
+    },
+    {
+      "date": "2026-12-05",
+      "units": -6.17
+    },
+    {
+      "date": "2026-12-06",
+      "units": -6.27
+    },
+    {
+      "date": "2026-12-06",
+      "units": -7.37
+    },
+    {
+      "date": "2026-12-06",
+      "units": -7.57
+    },
+    {
+      "date": "2026-12-07",
+      "units": -7.57
     }
   ],
   "streaks": {
     "current": {
-      "type": "L",
-      "count": 10
+      "type": null,
+      "count": 0
     },
     "longestWin": 5,
     "longestLoss": 10
@@ -331,37 +371,37 @@
   "bySport": [
     {
       "key": "Fútbol",
-      "n": 30,
-      "wins": 15,
-      "losses": 15,
-      "pushes": 0,
-      "hitRate": 50,
-      "financialN": 17,
-      "netUnits": 0.43,
-      "stakedUnits": 14.2,
-      "roiPct": 3.03,
-      "calibrationN": 26,
-      "calibrationHitRatePct": 53.85,
-      "avgProbPct": 65.09,
-      "avgImpliedPct": 58.83,
-      "calibrationGapPts": 11.25
+      "n": 37,
+      "wins": 17,
+      "losses": 19,
+      "pushes": 1,
+      "hitRate": 47.22,
+      "financialN": 24,
+      "netUnits": 0.54,
+      "stakedUnits": 19.3,
+      "roiPct": 2.8,
+      "calibrationN": 32,
+      "calibrationHitRatePct": 50,
+      "avgProbPct": 63.73,
+      "avgImpliedPct": 56.24,
+      "calibrationGapPts": 13.73
     },
     {
       "key": "Baloncesto",
-      "n": 19,
-      "wins": 7,
-      "losses": 12,
+      "n": 21,
+      "wins": 8,
+      "losses": 13,
       "pushes": 0,
-      "hitRate": 36.84,
-      "financialN": 10,
-      "netUnits": -6.2,
-      "stakedUnits": 10.6,
-      "roiPct": -58.49,
-      "calibrationN": 18,
-      "calibrationHitRatePct": 38.89,
-      "avgProbPct": 75.59,
-      "avgImpliedPct": 52.36,
-      "calibrationGapPts": 36.7
+      "hitRate": 38.1,
+      "financialN": 12,
+      "netUnits": -6.21,
+      "stakedUnits": 11,
+      "roiPct": -56.45,
+      "calibrationN": 20,
+      "calibrationHitRatePct": 40,
+      "avgProbPct": 73.53,
+      "avgImpliedPct": 52.31,
+      "calibrationGapPts": 33.53
     },
     {
       "key": "NCAAF",
@@ -381,6 +421,23 @@
       "calibrationGapPts": 12.79
     },
     {
+      "key": "NFL",
+      "n": 2,
+      "wins": 0,
+      "losses": 2,
+      "pushes": 0,
+      "hitRate": 0,
+      "financialN": 2,
+      "netUnits": -1.3,
+      "stakedUnits": 1.3,
+      "roiPct": -100,
+      "calibrationN": 2,
+      "calibrationHitRatePct": 0,
+      "avgProbPct": 64.15,
+      "avgImpliedPct": 53.23,
+      "calibrationGapPts": 64.15
+    },
+    {
       "key": "MLB",
       "n": 1,
       "wins": 1,
@@ -396,42 +453,25 @@
       "avgProbPct": 63.7,
       "avgImpliedPct": 58.82,
       "calibrationGapPts": -36.3
-    },
-    {
-      "key": "NFL",
-      "n": 1,
-      "wins": 0,
-      "losses": 1,
-      "pushes": 0,
-      "hitRate": 0,
-      "financialN": 1,
-      "netUnits": -0.2,
-      "stakedUnits": 0.2,
-      "roiPct": -100,
-      "calibrationN": 1,
-      "calibrationHitRatePct": 0,
-      "avgProbPct": 54.1,
-      "avgImpliedPct": 51.81,
-      "calibrationGapPts": 54.1
     }
   ],
   "byLeague": [
     {
       "key": "NBA",
-      "n": 19,
-      "wins": 7,
-      "losses": 12,
+      "n": 21,
+      "wins": 8,
+      "losses": 13,
       "pushes": 0,
-      "hitRate": 36.84,
-      "financialN": 10,
-      "netUnits": -6.2,
-      "stakedUnits": 10.6,
-      "roiPct": -58.49,
-      "calibrationN": 18,
-      "calibrationHitRatePct": 38.89,
-      "avgProbPct": 75.59,
-      "avgImpliedPct": 52.36,
-      "calibrationGapPts": 36.7
+      "hitRate": 38.1,
+      "financialN": 12,
+      "netUnits": -6.21,
+      "stakedUnits": 11,
+      "roiPct": -56.45,
+      "calibrationN": 20,
+      "calibrationHitRatePct": 40,
+      "avgProbPct": 73.53,
+      "avgImpliedPct": 52.31,
+      "calibrationGapPts": 33.53
     },
     {
       "key": "NCAAF Colegial FBS (Semana 7)",
@@ -570,6 +610,23 @@
       "calibrationGapPts": 30.27
     },
     {
+      "key": "Ligue 1 (Francia)",
+      "n": 3,
+      "wins": 0,
+      "losses": 3,
+      "pushes": 0,
+      "hitRate": 0,
+      "financialN": 3,
+      "netUnits": -0.6,
+      "stakedUnits": 0.6,
+      "roiPct": -100,
+      "calibrationN": 3,
+      "calibrationHitRatePct": 0,
+      "avgProbPct": 60.73,
+      "avgImpliedPct": 58.02,
+      "calibrationGapPts": 60.73
+    },
+    {
       "key": "NCAAF Colegial FBS (Semana 8)",
       "n": 2,
       "wins": 1,
@@ -585,6 +642,23 @@
       "avgProbPct": 62.3,
       "avgImpliedPct": 52.36,
       "calibrationGapPts": 12.3
+    },
+    {
+      "key": "Serie A",
+      "n": 2,
+      "wins": 0,
+      "losses": 2,
+      "pushes": 0,
+      "hitRate": 0,
+      "financialN": 2,
+      "netUnits": -1.7,
+      "stakedUnits": 1.7,
+      "roiPct": -100,
+      "calibrationN": 2,
+      "calibrationHitRatePct": 0,
+      "avgProbPct": 57.75,
+      "avgImpliedPct": 51.05,
+      "calibrationGapPts": 57.75
     },
     {
       "key": "NCAAF Colegial FBS (Semana 9)",
@@ -621,6 +695,40 @@
       "calibrationGapPts": 56.5
     },
     {
+      "key": "NFL",
+      "n": 2,
+      "wins": 0,
+      "losses": 2,
+      "pushes": 0,
+      "hitRate": 0,
+      "financialN": 2,
+      "netUnits": -1.3,
+      "stakedUnits": 1.3,
+      "roiPct": -100,
+      "calibrationN": 2,
+      "calibrationHitRatePct": 0,
+      "avgProbPct": 64.15,
+      "avgImpliedPct": 53.23,
+      "calibrationGapPts": 64.15
+    },
+    {
+      "key": "Premier League",
+      "n": 2,
+      "wins": 2,
+      "losses": 0,
+      "pushes": 0,
+      "hitRate": 100,
+      "financialN": 2,
+      "netUnits": 1.91,
+      "stakedUnits": 2.2,
+      "roiPct": 86.82,
+      "calibrationN": 2,
+      "calibrationHitRatePct": 100,
+      "avgProbPct": 64.15,
+      "avgImpliedPct": 53.74,
+      "calibrationGapPts": -35.85
+    },
+    {
       "key": "Major League Baseball",
       "n": 1,
       "wins": 1,
@@ -636,23 +744,6 @@
       "avgProbPct": 63.7,
       "avgImpliedPct": 58.82,
       "calibrationGapPts": -36.3
-    },
-    {
-      "key": "Serie A",
-      "n": 1,
-      "wins": 0,
-      "losses": 1,
-      "pushes": 0,
-      "hitRate": 0,
-      "financialN": 1,
-      "netUnits": -0.7,
-      "stakedUnits": 0.7,
-      "roiPct": -100,
-      "calibrationN": 1,
-      "calibrationHitRatePct": 0,
-      "avgProbPct": 60.5,
-      "avgImpliedPct": 52.36,
-      "calibrationGapPts": 60.5
     },
     {
       "key": "LaLiga",
@@ -672,23 +763,6 @@
       "calibrationGapPts": -17.2
     },
     {
-      "key": "Ligue 1 (Francia)",
-      "n": 1,
-      "wins": 0,
-      "losses": 1,
-      "pushes": 0,
-      "hitRate": 0,
-      "financialN": 1,
-      "netUnits": -0.1,
-      "stakedUnits": 0.1,
-      "roiPct": -100,
-      "calibrationN": 1,
-      "calibrationHitRatePct": 0,
-      "avgProbPct": 73.4,
-      "avgImpliedPct": 71.94,
-      "calibrationGapPts": 73.4
-    },
-    {
       "key": "UEFA Conference League",
       "n": 1,
       "wins": 0,
@@ -706,40 +780,57 @@
       "calibrationGapPts": 62.6
     },
     {
-      "key": "NFL",
+      "key": "Primeira Liga",
       "n": 1,
       "wins": 0,
       "losses": 1,
       "pushes": 0,
       "hitRate": 0,
       "financialN": 1,
-      "netUnits": -0.2,
-      "stakedUnits": 0.2,
+      "netUnits": -0.3,
+      "stakedUnits": 0.3,
       "roiPct": -100,
       "calibrationN": 1,
       "calibrationHitRatePct": 0,
-      "avgProbPct": 54.1,
+      "avgProbPct": 55,
       "avgImpliedPct": 51.81,
-      "calibrationGapPts": 54.1
+      "calibrationGapPts": 55
+    },
+    {
+      "key": "Liga MX",
+      "n": 1,
+      "wins": 0,
+      "losses": 0,
+      "pushes": 1,
+      "hitRate": null,
+      "financialN": 1,
+      "netUnits": 0,
+      "stakedUnits": 1.1,
+      "roiPct": 0,
+      "calibrationN": 0,
+      "calibrationHitRatePct": null,
+      "avgProbPct": null,
+      "avgImpliedPct": 38.46,
+      "calibrationGapPts": null
     }
   ],
   "byMarket": [
     {
       "key": "Totales",
-      "n": 36,
-      "wins": 22,
-      "losses": 14,
+      "n": 41,
+      "wins": 23,
+      "losses": 18,
       "pushes": 0,
-      "hitRate": 61.11,
-      "financialN": 20,
-      "netUnits": 0.38,
-      "stakedUnits": 16.5,
-      "roiPct": 2.3,
-      "calibrationN": 32,
-      "calibrationHitRatePct": 62.5,
-      "avgProbPct": 65.31,
-      "avgImpliedPct": 53.06,
-      "calibrationGapPts": 2.81
+      "hitRate": 56.1,
+      "financialN": 25,
+      "netUnits": -0.43,
+      "stakedUnits": 17.7,
+      "roiPct": -2.43,
+      "calibrationN": 37,
+      "calibrationHitRatePct": 56.76,
+      "avgProbPct": 63.89,
+      "avgImpliedPct": 52.77,
+      "calibrationGapPts": 7.13
     },
     {
       "key": "Spread/Hándicap",
@@ -776,6 +867,23 @@
       "calibrationGapPts": -9.4
     },
     {
+      "key": "Player prop",
+      "n": 6,
+      "wins": 3,
+      "losses": 2,
+      "pushes": 1,
+      "hitRate": 60,
+      "financialN": 6,
+      "netUnits": 0.28,
+      "stakedUnits": 7.4,
+      "roiPct": 3.78,
+      "calibrationN": 5,
+      "calibrationHitRatePct": 60,
+      "avgProbPct": 75.72,
+      "avgImpliedPct": 53.63,
+      "calibrationGapPts": 15.72
+    },
+    {
       "key": "BTTS",
       "n": 4,
       "wins": 2,
@@ -794,37 +902,20 @@
     },
     {
       "key": "Sin clasificar",
-      "n": 3,
+      "n": 4,
       "wins": 1,
-      "losses": 2,
+      "losses": 3,
       "pushes": 0,
-      "hitRate": 33.33,
-      "financialN": 1,
-      "netUnits": -0.4,
-      "stakedUnits": 0.4,
-      "roiPct": -100,
-      "calibrationN": 3,
-      "calibrationHitRatePct": 33.33,
-      "avgProbPct": 54.97,
-      "avgImpliedPct": 51.28,
-      "calibrationGapPts": 21.63
-    },
-    {
-      "key": "Player prop",
-      "n": 2,
-      "wins": 1,
-      "losses": 1,
-      "pushes": 0,
-      "hitRate": 50,
+      "hitRate": 25,
       "financialN": 2,
-      "netUnits": -0.53,
-      "stakedUnits": 3,
-      "roiPct": -17.67,
-      "calibrationN": 2,
-      "calibrationHitRatePct": 50,
-      "avgProbPct": 88.05,
-      "avgImpliedPct": 60.61,
-      "calibrationGapPts": 38.05
+      "netUnits": -1.4,
+      "stakedUnits": 1.4,
+      "roiPct": -100,
+      "calibrationN": 4,
+      "calibrationHitRatePct": 25,
+      "avgProbPct": 54.98,
+      "avgImpliedPct": 50.52,
+      "calibrationGapPts": 29.98
     },
     {
       "key": "Doble oportunidad",
@@ -847,37 +938,37 @@
   "byProbBucket": [
     {
       "key": "60–70%",
-      "n": 29,
-      "wins": 17,
+      "n": 31,
+      "wins": 19,
       "losses": 12,
       "pushes": 0,
-      "hitRate": 58.62,
-      "financialN": 21,
-      "netUnits": -2.89,
-      "stakedUnits": 18.5,
-      "roiPct": -15.62,
-      "calibrationN": 29,
-      "calibrationHitRatePct": 58.62,
-      "avgProbPct": 63.91,
-      "avgImpliedPct": 54.87,
-      "calibrationGapPts": 5.29
+      "hitRate": 61.29,
+      "financialN": 23,
+      "netUnits": -0.98,
+      "stakedUnits": 20.7,
+      "roiPct": -4.73,
+      "calibrationN": 31,
+      "calibrationHitRatePct": 61.29,
+      "avgProbPct": 63.93,
+      "avgImpliedPct": 54.77,
+      "calibrationGapPts": 2.64
     },
     {
       "key": "50–60%",
-      "n": 14,
-      "wins": 5,
-      "losses": 9,
-      "pushes": 0,
-      "hitRate": 35.71,
-      "financialN": 8,
-      "netUnits": -1.52,
-      "stakedUnits": 4.7,
-      "roiPct": -32.34,
-      "calibrationN": 14,
-      "calibrationHitRatePct": 35.71,
-      "avgProbPct": 57.18,
-      "avgImpliedPct": 52.34,
-      "calibrationGapPts": 21.46
+      "n": 21,
+      "wins": 6,
+      "losses": 14,
+      "pushes": 1,
+      "hitRate": 30,
+      "financialN": 15,
+      "netUnits": -3.33,
+      "stakedUnits": 8,
+      "roiPct": -41.62,
+      "calibrationN": 20,
+      "calibrationHitRatePct": 30,
+      "avgProbPct": 56.47,
+      "avgImpliedPct": 51,
+      "calibrationGapPts": 26.47
     },
     {
       "key": "80%+",
@@ -898,20 +989,20 @@
     },
     {
       "key": "70–80%",
-      "n": 7,
+      "n": 8,
       "wins": 3,
-      "losses": 4,
+      "losses": 5,
       "pushes": 0,
-      "hitRate": 42.86,
-      "financialN": 4,
-      "netUnits": 0.34,
-      "stakedUnits": 4.8,
-      "roiPct": 7.08,
-      "calibrationN": 7,
-      "calibrationHitRatePct": 42.86,
-      "avgProbPct": 75.46,
-      "avgImpliedPct": 57.32,
-      "calibrationGapPts": 32.6
+      "hitRate": 37.5,
+      "financialN": 5,
+      "netUnits": -0.76,
+      "stakedUnits": 5.9,
+      "roiPct": -12.88,
+      "calibrationN": 8,
+      "calibrationHitRatePct": 37.5,
+      "avgProbPct": 75.3,
+      "avgImpliedPct": 56.79,
+      "calibrationGapPts": 37.8
     },
     {
       "key": "Sin probabilidad",
@@ -932,9 +1023,9 @@
     }
   ],
   "warnings": [
-    "Muestra insuficiente: 67 picks cerrados. Con menos de ~100 picks no se puede concluir que el modelo tenga edge; el ROI observado puede ser varianza.",
-    "Cobertura financiera: 41 de 67 cierres tienen cuota, stake y P&L válidos. El ROI y la curva solo cubren esa muestra.",
+    "Muestra insuficiente: 77 picks cerrados. Con menos de ~100 picks no se puede concluir que el modelo tenga edge; el ROI observado puede ser varianza.",
+    "Cobertura financiera: 51 de 77 cierres tienen cuota, stake y P&L válidos. El ROI y la curva solo cubren esa muestra.",
     "ROI negativo en la muestra con datos financieros. No usar el backtest de 83.9% como argumento comercial.",
-    "El modelo sobreestima en 60 picks con pronóstico registrado: probabilidad promedio 67.5% vs acierto 48.33%. Revisar calibración antes de subir stakes."
+    "El modelo sobreestima en 69 picks con pronóstico registrado: probabilidad promedio 66.39% vs acierto 46.38%. Revisar calibración antes de subir stakes."
   ]
 }
