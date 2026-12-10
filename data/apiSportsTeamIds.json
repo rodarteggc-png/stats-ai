@@ -13343,5 +13343,316 @@
     "apiFootballId": 11,
     "league": null,
     "lastSeen": "2026-12-09"
+  },
+  "kairat almaty": {
+    "apiFootballId": 664,
+    "league": "uefa.europa.conf",
+    "lastSeen": "2026-12-10"
+  },
+  "al diriyah": {
+    "apiFootballId": 26738,
+    "league": "ksa.1",
+    "lastSeen": "2026-12-10"
+  },
+  "al fayha": {
+    "apiFootballId": null,
+    "unmapped": true,
+    "retryAfter": "2026-12-17",
+    "lastSeen": "2026-12-10"
+  },
+  "anderlecht": {
+    "apiFootballId": 554,
+    "league": "uefa.europa",
+    "lastSeen": "2026-12-10"
+  },
+  "tsg hoffenheim": {
+    "apiFootballId": null,
+    "unmapped": true,
+    "retryAfter": "2026-12-17",
+    "lastSeen": "2026-12-10"
+  },
+  "ararat armenia": {
+    "apiFootballId": null,
+    "unmapped": true,
+    "retryAfter": "2026-12-17",
+    "lastSeen": "2026-12-10"
+  },
+  "nec nijmegen": {
+    "apiFootballId": 413,
+    "league": "uefa.europa",
+    "lastSeen": "2026-12-10"
+  },
+  "az alkmaar": {
+    "apiFootballId": 201,
+    "league": "uefa.europa",
+    "lastSeen": "2026-12-10"
+  },
+  "sk sturm graz": {
+    "apiFootballId": null,
+    "unmapped": true,
+    "retryAfter": "2026-12-17",
+    "lastSeen": "2026-12-10"
+  },
+  "hapoel be er": {
+    "apiFootballId": null,
+    "unmapped": true,
+    "retryAfter": "2026-12-17",
+    "lastSeen": "2026-12-10"
+  },
+  "jagiellonia bialystok": {
+    "apiFootballId": null,
+    "unmapped": true,
+    "retryAfter": "2026-12-17",
+    "lastSeen": "2026-12-10"
+  },
+  "crystal palace": {
+    "apiFootballId": 52,
+    "league": "uefa.europa",
+    "lastSeen": "2026-12-10"
+  },
+  "celta vigo": {
+    "apiFootballId": 538,
+    "league": "uefa.europa",
+    "lastSeen": "2026-12-10"
+  },
+  "nk celje": {
+    "apiFootballId": null,
+    "unmapped": true,
+    "retryAfter": "2026-12-17",
+    "lastSeen": "2026-12-10"
+  },
+  "olympiacos": {
+    "apiFootballId": null,
+    "unmapped": true,
+    "retryAfter": "2026-12-17",
+    "lastSeen": "2026-12-10"
+  },
+  "celtic": {
+    "apiFootballId": 247,
+    "league": "uefa.europa",
+    "lastSeen": "2026-12-10"
+  },
+  "stade rennais": {
+    "apiFootballId": null,
+    "unmapped": true,
+    "retryAfter": "2026-12-17",
+    "lastSeen": "2026-12-10"
+  },
+  "f c  k benhavn": {
+    "apiFootballId": null,
+    "unmapped": true,
+    "retryAfter": "2026-12-17",
+    "lastSeen": "2026-12-10"
+  },
+  "fc lugano": {
+    "apiFootballId": 606,
+    "league": "uefa.europa.conf",
+    "lastSeen": "2026-12-10"
+  },
+  "inter d escaldes": {
+    "apiFootballId": null,
+    "unmapped": true,
+    "retryAfter": "2026-12-17",
+    "lastSeen": "2026-12-10"
+  },
+  "iberia 1999": {
+    "apiFootballId": 3502,
+    "league": "uefa.europa.conf",
+    "lastSeen": "2026-12-10"
+  },
+  "red star belgrade": {
+    "apiFootballId": null,
+    "unmapped": true,
+    "retryAfter": "2026-12-17",
+    "lastSeen": "2026-12-10"
+  },
+  "kups kuopio": {
+    "apiFootballId": null,
+    "unmapped": true,
+    "retryAfter": "2026-12-17",
+    "lastSeen": "2026-12-10"
+  },
+  "cska sofia": {
+    "apiFootballId": 853,
+    "league": "uefa.europa.conf",
+    "lastSeen": "2026-12-10"
+  },
+  "lincoln red imps": {
+    "apiFootballId": 667,
+    "league": "uefa.europa.conf",
+    "lastSeen": "2026-12-10"
+  },
+  "riga fc": {
+    "apiFootballId": 2263,
+    "league": "uefa.europa.conf",
+    "lastSeen": "2026-12-10"
+  },
+  "sc freiburg": {
+    "apiFootballId": 160,
+    "league": "uefa.europa.conf",
+    "lastSeen": "2026-12-10"
+  },
+  "sk brann": {
+    "apiFootballId": null,
+    "unmapped": true,
+    "retryAfter": "2026-12-17",
+    "lastSeen": "2026-12-10"
+  },
+  "braga": {
+    "apiFootballId": 217,
+    "league": "uefa.europa.conf",
+    "lastSeen": "2026-12-10"
+  },
+  "jablonec": {
+    "apiFootballId": 1122,
+    "league": "uefa.europa.conf",
+    "lastSeen": "2026-12-10"
+  },
+  "afc bournemouth": {
+    "apiFootballId": 15513,
+    "league": "uefa.europa",
+    "lastSeen": "2026-12-10"
+  },
+  "viktoria plzen": {
+    "apiFootballId": 7970,
+    "league": "uefa.europa",
+    "lastSeen": "2026-12-10"
+  },
+  "bayer leverkusen": {
+    "apiFootballId": 168,
+    "league": "uefa.europa",
+    "lastSeen": "2026-12-10"
+  },
+  "benfica": {
+    "apiFootballId": 211,
+    "league": "uefa.europa",
+    "lastSeen": "2026-12-10"
+  },
+  "ofi crete": {
+    "apiFootballId": null,
+    "unmapped": true,
+    "retryAfter": "2026-12-17",
+    "lastSeen": "2026-12-10"
+  },
+  "lech poznan": {
+    "apiFootballId": 347,
+    "league": "uefa.europa",
+    "lastSeen": "2026-12-10"
+  },
+  "ferencvaros": {
+    "apiFootballId": 10888,
+    "league": "uefa.europa",
+    "lastSeen": "2026-12-10"
+  },
+  "union st  gilloise": {
+    "apiFootballId": null,
+    "unmapped": true,
+    "retryAfter": "2026-12-17",
+    "lastSeen": "2026-12-10"
+  },
+  "rb salzburg": {
+    "apiFootballId": null,
+    "unmapped": true,
+    "retryAfter": "2026-12-17",
+    "lastSeen": "2026-12-10"
+  },
+  "sparta prague": {
+    "apiFootballId": null,
+    "unmapped": true,
+    "retryAfter": "2026-12-17",
+    "lastSeen": "2026-12-10"
+  },
+  "agf": {
+    "apiFootballId": null,
+    "unmapped": true,
+    "retryAfter": "2026-12-17",
+    "lastSeen": "2026-12-10"
+  },
+  "fc twente": {
+    "apiFootballId": 25085,
+    "league": "uefa.europa.conf",
+    "lastSeen": "2026-12-10"
+  },
+  "brighton   hove albion": {
+    "apiFootballId": null,
+    "unmapped": true,
+    "retryAfter": "2026-12-17",
+    "lastSeen": "2026-12-10"
+  },
+  "as monaco": {
+    "apiFootballId": null,
+    "unmapped": true,
+    "retryAfter": "2026-12-17",
+    "lastSeen": "2026-12-10"
+  },
+  "egnatia": {
+    "apiFootballId": 3327,
+    "league": "uefa.europa.conf",
+    "lastSeen": "2026-12-10"
+  },
+  "kauno zalgiris": {
+    "apiFootballId": 3872,
+    "league": "uefa.europa.conf",
+    "lastSeen": "2026-12-10"
+  },
+  "fc thun": {
+    "apiFootballId": 1012,
+    "league": "uefa.europa.conf",
+    "lastSeen": "2026-12-10"
+  },
+  "kaa gent": {
+    "apiFootballId": 19685,
+    "league": "uefa.europa.conf",
+    "lastSeen": "2026-12-10"
+  },
+  "hajduk split": {
+    "apiFootballId": 608,
+    "league": "uefa.europa.conf",
+    "lastSeen": "2026-12-10"
+  },
+  "fc nordsj lland": {
+    "apiFootballId": null,
+    "unmapped": true,
+    "retryAfter": "2026-12-17",
+    "lastSeen": "2026-12-10"
+  },
+  "heart of midlothian": {
+    "apiFootballId": 254,
+    "league": "uefa.europa.conf",
+    "lastSeen": "2026-12-10"
+  },
+  "mjallby aif": {
+    "apiFootballId": 2240,
+    "league": "uefa.europa.conf",
+    "lastSeen": "2026-12-10"
+  },
+  "sint truidense": {
+    "apiFootballId": null,
+    "unmapped": true,
+    "retryAfter": "2026-12-17",
+    "lastSeen": "2026-12-10"
+  },
+  "ajax amsterdam": {
+    "apiFootballId": null,
+    "unmapped": true,
+    "retryAfter": "2026-12-17",
+    "lastSeen": "2026-12-10"
+  },
+  "al qadsiah": {
+    "apiFootballId": null,
+    "unmapped": true,
+    "retryAfter": "2026-12-17",
+    "lastSeen": "2026-12-10"
+  },
+  "al fateh": {
+    "apiFootballId": null,
+    "unmapped": true,
+    "retryAfter": "2026-12-17",
+    "lastSeen": "2026-12-10"
+  },
+  "al hilal": {
+    "apiFootballId": 8097,
+    "league": "ksa.1",
+    "lastSeen": "2026-12-10"
   }
 }
