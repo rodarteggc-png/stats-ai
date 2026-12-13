@@ -13654,5 +13654,172 @@
     "apiFootballId": 8097,
     "league": "ksa.1",
     "lastSeen": "2026-12-10"
+  },
+  "al ahli": {
+    "apiFootballId": 4529,
+    "league": "ksa.1",
+    "lastSeen": "2026-12-11"
+  },
+  "tottenham hotspur": {
+    "apiFootballId": 4899,
+    "league": "eng.w.1",
+    "lastSeen": "2026-12-11"
+  },
+  "charlton athletic": {
+    "apiFootballId": 15402,
+    "league": "eng.w.1",
+    "lastSeen": "2026-12-11"
+  },
+  "hamburg sv": {
+    "apiFootballId": null,
+    "unmapped": true,
+    "retryAfter": "2026-12-18",
+    "lastSeen": "2026-12-11"
+  },
+  "schalke 04": {
+    "apiFootballId": 174,
+    "league": "ger.1",
+    "lastSeen": "2026-12-11"
+  },
+  "frosinone": {
+    "apiFootballId": 512,
+    "league": "ita.1",
+    "lastSeen": "2026-12-11"
+  },
+  "aj auxerre": {
+    "apiFootballId": null,
+    "unmapped": true,
+    "retryAfter": "2026-12-18",
+    "lastSeen": "2026-12-11"
+  },
+  "toulouse": {
+    "apiFootballId": 96,
+    "league": "fra.1",
+    "lastSeen": "2026-12-11"
+  },
+  "academico de viseu": {
+    "apiFootballId": null,
+    "unmapped": true,
+    "retryAfter": "2026-12-18",
+    "lastSeen": "2026-12-11"
+  },
+  "arouca": {
+    "apiFootballId": 240,
+    "league": "por.1",
+    "lastSeen": "2026-12-11"
+  },
+  "pumas unam": {
+    "apiFootballId": null,
+    "unmapped": true,
+    "retryAfter": "2026-12-18",
+    "lastSeen": "2026-12-11"
+  },
+  "america": {
+    "apiFootballId": null,
+    "unmapped": true,
+    "retryAfter": "2026-12-18",
+    "lastSeen": "2026-12-11"
+  },
+  "neom sc": {
+    "apiFootballId": null,
+    "unmapped": true,
+    "retryAfter": "2026-12-18",
+    "lastSeen": "2026-12-11"
+  },
+  "al taawoun": {
+    "apiFootballId": null,
+    "unmapped": true,
+    "retryAfter": "2026-12-18",
+    "lastSeen": "2026-12-11"
+  },
+  "chelsea": {
+    "apiFootballId": 1853,
+    "league": "eng.w.1",
+    "lastSeen": "2026-12-11"
+  },
+  "london city lionesses": {
+    "apiFootballId": 15406,
+    "league": "eng.w.1",
+    "lastSeen": "2026-12-11"
+  },
+  "al hazem": {
+    "apiFootballId": null,
+    "unmapped": true,
+    "retryAfter": "2026-12-18",
+    "lastSeen": "2026-12-11"
+  },
+  "fc augsburg": {
+    "apiFootballId": 170,
+    "league": "ger.1",
+    "lastSeen": "2026-12-11"
+  },
+  "fc cologne": {
+    "apiFootballId": null,
+    "unmapped": true,
+    "retryAfter": "2026-12-18",
+    "lastSeen": "2026-12-11"
+  },
+  "sc paderborn 07": {
+    "apiFootballId": 185,
+    "league": "ger.1",
+    "lastSeen": "2026-12-11"
+  },
+  "1  fc union berlin": {
+    "apiFootballId": null,
+    "unmapped": true,
+    "retryAfter": "2026-12-18",
+    "lastSeen": "2026-12-11"
+  },
+  "brentford": {
+    "apiFootballId": 55,
+    "league": "eng.1",
+    "lastSeen": "2026-12-11"
+  },
+  "ipswich town": {
+    "apiFootballId": 15422,
+    "league": "eng.1",
+    "lastSeen": "2026-12-11"
+  },
+  "newcastle united": {
+    "apiFootballId": 7199,
+    "league": "eng.1",
+    "lastSeen": "2026-12-11"
+  },
+  "leeds united": {
+    "apiFootballId": 14430,
+    "league": "eng.1",
+    "lastSeen": "2026-12-11"
+  },
+  "dundee united": {
+    "apiFootballId": 16852,
+    "league": "sco.1",
+    "lastSeen": "2026-12-11"
+  },
+  "st mirren": {
+    "apiFootballId": 251,
+    "league": "sco.1",
+    "lastSeen": "2026-12-11"
+  },
+  "falkirk": {
+    "apiFootballId": 1389,
+    "league": "sco.1",
+    "lastSeen": "2026-12-11"
+  },
+  "aberdeen": {
+    "apiFootballId": 252,
+    "league": "sco.1",
+    "lastSeen": "2026-12-11"
+  },
+  "kilmarnock": {
+    "apiFootballId": null,
+    "unmapped": true,
+    "retryAfter": "2026-12-18",
+    "lastSeen": "2026-12-11"
+  },
+  "dundee": {
+    "apiFootballId": null,
+    "unmapped": true,
+    "retryAfter": "2026-12-18",
+    "lastSeen": "2026-12-11"
   }
 }
