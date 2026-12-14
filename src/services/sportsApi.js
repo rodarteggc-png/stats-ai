@@ -1,3 +1,4 @@
+import { confirmedLineups } from './confirmedLineups.js';
 // src/services/sportsApi.js
 // LIVE SPORTS BIG DATA INTEGRATION (Official MLB Stats API + ESPN Live Scoreboards)
 import { normalizeTeamName, getDynamicElo, isTeamMatch } from './history.js';
@@ -115,77 +116,16 @@ export function trackAndDetectSteamMoves(matchKey, homeTeam, awayTeam, currentHo
 
 // ================= DETECTOR 3: ALINEACIONES OFICIALES Y BREAKING NEWS =================
 export function getMatchLineupStatus(gameDate, sport = 'futbol', homeMeta = null, awayMeta = null) {
-  if (!gameDate) return { isImminent: false, confirmed: false, label: "⏱️ Horario por Confirmar", color: "#94a3b8", xgModifier: 0 };
-  
-  const now = Date.now();
-  const matchTime = new Date(gameDate).getTime();
-  const diffMinutes = (matchTime - now) / (1000 * 60);
-
-  if (sport === 'futbol') {
-    if (diffMinutes > 0 && diffMinutes <= 90) {
-      return {
-        isImminent: true,
-        confirmed: true,
-        label: "📋 Once Titular Confirmado",
-        color: "#10b981",
-        notice: "Juego a menos de 90 min. Alineación oficial de árbitros ratificada sin bajas imprevistas.",
-        xgModifier: 0
-      };
-    } else if (diffMinutes <= 0 && diffMinutes >= -130) {
-      return {
-        isImminent: true,
-        confirmed: true,
-        label: "⚽ Partido En Juego / En Vivo",
-        color: "#ef4444",
-        notice: "Partido en desarrollo.",
-        xgModifier: 0
-      };
-    } else {
-      return {
-        isImminent: false,
-        confirmed: false,
-        label: "⏱️ Alineación Proyectada",
-        color: "#94a3b8",
-        notice: "Alineaciones oficiales se publican 60 min antes del silbatazo.",
-        xgModifier: 0
-      };
-    }
-  } else if (sport === 'mlb') {
-    const homeP = homeMeta?.pitcher?.name || homeMeta?.pitcherName;
-    const awayP = awayMeta?.pitcher?.name || awayMeta?.pitcherName;
-    const isTbd = (!homeP || homeP.includes('TBD') || homeP.includes('Anunciar')) || (!awayP || awayP.includes('TBD') || awayP.includes('Anunciar'));
-    
-    if (isTbd) {
-      return {
-        isImminent: false,
-        confirmed: false,
-        label: "⚠️ Abridor TBD (Por Confirmar)",
-        color: "#f59e0b",
-        notice: "Precaución: El abridor no está ratificado. Las Vegas ajustará momios al anunciarlo.",
-        xgModifier: 0
-      };
-    } else {
-      return {
-        isImminent: diffMinutes <= 120 && diffMinutes > 0,
-        confirmed: true,
-        label: "⚾ Abridores Confirmados",
-        color: "#10b981",
-        notice: `Montículo oficial: ${homeP} vs ${awayP}`,
-        xgModifier: 0
-      };
-    }
-  } else if (sport === 'nfl' || sport === 'ncaaf') {
-    return {
-      isImminent: diffMinutes <= 180 && diffMinutes > 0,
-      confirmed: true,
-      label: `🏈 QB: ${homeMeta?.qb || 'Titular'} vs ${awayMeta?.qb || 'Titular'}`,
-      color: "#10b981",
-      notice: sport === 'ncaaf' ? "Informe oficial de Colegial FBS validado." : "Informe de lesionados oficial validado.",
-      xgModifier: 0
-    };
-  }
-
-  return { isImminent: false, confirmed: true, label: "Normal", color: "#94a3b8", xgModifier: 0 };
+  const minutes = (Date.parse(gameDate) - Date.now()) / 60000;
+  const pitchers = [homeMeta, awayMeta].map(t => t?.pitcher?.name || t?.pitcherName);
+  const probable = sport === 'mlb' && pitchers.every(n => n && !/TBD|anunciar/i.test(n));
+  return {
+    isImminent: minutes > 0 && minutes <= 90,
+    confirmed: false,
+    label: probable ? 'Abridores probables' : 'Alineación sin verificar',
+    notice: probable ? pitchers.join(' vs ') : 'Sin titulares confirmados por el proveedor.',
+    color: '#94a3b8', xgModifier: 0
+  };
 }
 
 // Helper para convertir fechas al formato requerido (anclado a America/Mexico_City)
@@ -257,7 +197,7 @@ function americanToDecimal(american) {
 export function extractEspnSharpMarket(oddsObj, homeName = "Local", awayName = "Visitante") {
   if (!oddsObj) return null;
 
-  const provider = oddsObj.provider?.displayName || oddsObj.provider?.name || "DraftKings";
+  const provider = oddsObj.provider?.displayName || oddsObj.provider?.name || null;
 
   // 1. Moneyline (Open vs Close/Current)
   const rawHomeMLOpen = oddsObj.moneyline?.home?.open?.odds;
@@ -929,8 +869,8 @@ async function fetchRealMlbSchedule(dateRange) {
         const hStanding = mlbStandings[homeTeam.team.id] || mlbStandings[homeTeam.team.name?.toLowerCase()];
         const aStanding = mlbStandings[awayTeam.team.id] || mlbStandings[awayTeam.team.name?.toLowerCase()];
 
-        const homeForm = hStanding?.streak ? `Racha: ${hStanding.streak} | L10: ${hStanding.lastTen}` : (homePct >= 0.55 ? "W W L W W" : "L W L L W");
-        const awayForm = aStanding?.streak ? `Racha: ${aStanding.streak} | L10: ${aStanding.lastTen}` : (awayPct >= 0.55 ? "W W W L W" : "L L W L L");
+        const homeForm = hStanding?.streak ? `Racha: ${hStanding.streak} | L10: ${hStanding.lastTen}` : null;
+        const awayForm = aStanding?.streak ? `Racha: ${aStanding.streak} | L10: ${aStanding.lastTen}` : null;
 
         const innings = g.linescore?.innings || [];
         let f5HomeScore = null;
@@ -1023,7 +963,7 @@ async function fetchRealMlbSchedule(dateRange) {
                 awaySpreadPoint: espnSharp.spreadAwayClose ?? 1.5,
                 homeSpreadOdds: espnSharp.homeSpreadOdds || null,
                 awaySpreadOdds: espnSharp.awaySpreadOdds || null,
-                bookmaker: espnSharp.provider || "DraftKings",
+                bookmaker: espnSharp.provider || null,
                 hasRealOdds: true
               };
             }
@@ -1543,6 +1483,7 @@ async function fetchRealSoccerSchedule(dateRange) {
 
       games.push({
         id: `soccer-${ev.id}`,
+        leagueCode,
         sport: 'futbol',
         league: leagueName,
         gameDate: ev.date,
@@ -1554,6 +1495,7 @@ async function fetchRealSoccerSchedule(dateRange) {
         homeScore: regHome,
         awayScore: regAway,
         home: {
+          espnId: homeId,
           name: home.team?.displayName || "Local",
           recentForm: homeForm.split('').join(' '),
           // Racha real del equipo (ESPN): streak derivado del `form` real del
@@ -1566,9 +1508,10 @@ async function fetchRealSoccerSchedule(dateRange) {
           daysRest: soccerDaysRest,
           cornersAvg: (3.5 + (parseFloat(homeXG) || 1) * 1.8).toFixed(1),
           cardsAvg: (2.8 - (parseFloat(homeXG) || 1) * 0.3).toFixed(1),
-          keyPlayer: { name: homeLeader, shotsOnTargetAvg: (parseFloat(homeXG) || 1).toFixed(1), leaderCategory: homeLeaderCategory, leaderValue: homeLeaderValue, leaderPosition: homeLeaderPosition }
+          keyPlayer: { espnId: (comp.leaders?.[0]?.leaders?.[0]?.athlete || home.leaders?.[0]?.leaders?.[0]?.athlete)?.id, name: homeLeader, shotsOnTargetAvg: (parseFloat(homeXG) || 1).toFixed(1), leaderCategory: homeLeaderCategory, leaderValue: homeLeaderValue, leaderPosition: homeLeaderPosition }
         },
         away: {
+          espnId: awayId,
           name: away.team?.displayName || "Visitante",
           recentForm: awayForm.split('').join(' '),
           streak: streakFromForm(away.form),
@@ -1578,7 +1521,7 @@ async function fetchRealSoccerSchedule(dateRange) {
           daysRest: soccerDaysRest,
           cornersAvg: (3.0 + (parseFloat(awayXG) || 1) * 1.5).toFixed(1),
           cardsAvg: (3.0 - (parseFloat(awayXG) || 1) * 0.2).toFixed(1),
-          keyPlayer: { name: awayLeader, shotsOnTargetAvg: ((parseFloat(awayXG) || 1) * 0.8).toFixed(1), leaderCategory: awayLeaderCategory, leaderValue: awayLeaderValue, leaderPosition: awayLeaderPosition }
+          keyPlayer: { espnId: (comp.leaders?.[1]?.leaders?.[0]?.athlete || away.leaders?.[0]?.leaders?.[0]?.athlete)?.id, name: awayLeader, shotsOnTargetAvg: ((parseFloat(awayXG) || 1) * 0.8).toFixed(1), leaderCategory: awayLeaderCategory, leaderValue: awayLeaderValue, leaderPosition: awayLeaderPosition }
         },
         market: (() => {
           // Si no hay momios reales de ESPN, calcular cuota justa real (Fair Odds) alineada con Poisson para NO inventar 1.95/2.05 ni cuotas subvaluadas
@@ -1628,13 +1571,27 @@ async function fetchRealSoccerSchedule(dateRange) {
             isSteamMove,
             steamTeam,
             details: odds?.details || `O/U ${overUnderLine}`,
-            provider: hasEspnRealOdds ? (odds?.provider?.displayName || odds?.provider?.name || "DraftKings") : "Modelo Cuantitativo (Sin Línea Vegas)"
+            provider: hasEspnRealOdds ? (odds?.provider?.displayName || odds?.provider?.name || null) : "Modelo Cuantitativo (Sin Línea Vegas)"
           };
         })(),
         lineupStatus: getMatchLineupStatus(ev.date, 'futbol')
       });
     });
   });
+
+  // La hora habilita la consulta. Solo dos listas completas confirman el XI.
+  const imminent = games.filter(g => g.lineupStatus.isImminent && !g.isPostponed && !g.isCompleted)
+    .sort((a,b)=>Date.parse(a.gameDate)-Date.parse(b.gameDate)).slice(0,10);
+  await Promise.allSettled(imminent.map(async game => {
+    const url = `https://site.api.espn.com/apis/site/v2/sports/soccer/${game.leagueCode}/summary?event=${game.id.slice(7)}`;
+    const response = await fetch(url, { signal: AbortSignal.timeout(3500) });
+    if (!response.ok) return;
+    const lineups = confirmedLineups(await response.json(),game);
+    if (!lineups) return;
+    game.lineups = lineups;
+    game.lineupStatus = { ...game.lineupStatus, confirmed:true, label:'Once confirmado por ESPN',
+      color:'#10b981', notice:'Ambas listas de titulares recibidas antes del inicio.' };
+  }));
 
   // ================= INTEGRAR THE ODDS API EN FÚTBOL (LIGA MX / EUROPA) =================
   const soccerApiKeys = getOddsApiKeys();
@@ -2015,7 +1972,7 @@ async function fetchRealNflSchedule(dateRange) {
       lineupStatus: getMatchLineupStatus(g.gameDate, 'nfl', g.home, g.away),
       home: {
         ...g.home,
-        recentForm: g.home.streak ? `Racha: ${g.home.streak} (${g.home.record})` : (g.home.elo > 1550 ? "W W L W W" : "L W L L W"),
+        recentForm: g.home.streak ? `Racha: ${g.home.streak} (${g.home.record})` : null,
         netYardsPerPlay: g.home.ypp.toFixed(1),
         turnoverDifferential: g.home.turnoverDiff,
         epaNet: g.home.epaNet !== undefined ? g.home.epaNet : 0.0,
@@ -2035,7 +1992,7 @@ async function fetchRealNflSchedule(dateRange) {
       },
       away: {
         ...g.away,
-        recentForm: g.away.streak ? `Racha: ${g.away.streak} (${g.away.record})` : (g.away.elo > 1550 ? "W W W L W" : "L L W L L"),
+        recentForm: g.away.streak ? `Racha: ${g.away.streak} (${g.away.record})` : null,
         netYardsPerPlay: g.away.ypp.toFixed(1),
         turnoverDifferential: g.away.turnoverDiff,
         epaNet: g.away.epaNet !== undefined ? g.away.epaNet : 0.0,
@@ -2066,7 +2023,7 @@ async function fetchRealNflSchedule(dateRange) {
         steamTeam: g.market?.steamTeam || null,
         steamDetails: g.market?.steamDetails || null,
         details: g.vegas.details,
-        provider: g.market?.provider || "DraftKings"
+        provider: g.market?.provider || null
       }
     };
   });
@@ -2356,7 +2313,7 @@ export async function fetchNflWeekSchedule(weekNumber = null, options = {}) {
         current: espnSharp?.homeOdds || "1.90",
         hasRealOdds: Boolean(espnSharp?.hasRealML || odds?.spread !== undefined),
         details: odds?.details || `${spread > 0 ? '+' : ''}${spread}`,
-        provider: espnSharp?.provider || "DraftKings"
+        provider: espnSharp?.provider || null
       }
     };
   });
@@ -2660,7 +2617,7 @@ export async function fetchNcaafWeekSchedule(options = {}) {
         current: espnSharp?.homeOdds || "1.90",
         hasRealOdds: Boolean(espnSharp?.hasRealML || odds?.spread !== undefined),
         details: odds?.details || `${spread > 0 ? '+' : ''}${spread}`,
-        provider: espnSharp?.provider || "DraftKings"
+        provider: espnSharp?.provider || null
       }
     };
   });
@@ -2758,7 +2715,7 @@ async function fetchRealNcaafSchedule(dateRange = "hoy", options = {}) {
       lineupStatus: getMatchLineupStatus(g.gameDate, 'ncaaf', g.home, g.away),
       home: {
         ...g.home,
-        recentForm: g.home.streak ? `Racha: ${g.home.streak} (${g.home.record})` : (g.home.elo > 1580 ? "W W W W W" : "L W L L W"),
+        recentForm: g.home.streak ? `Racha: ${g.home.streak} (${g.home.record})` : null,
         netYardsPerPlay: g.home.ypp ? g.home.ypp.toFixed(1) : "5.8",
         turnoverDifferential: g.home.turnoverDiff !== undefined ? g.home.turnoverDiff : 0,
         epaNet: g.home.epaNet !== undefined ? g.home.epaNet : 0.0,
@@ -2778,7 +2735,7 @@ async function fetchRealNcaafSchedule(dateRange = "hoy", options = {}) {
       },
       away: {
         ...g.away,
-        recentForm: g.away.streak ? `Racha: ${g.away.streak} (${g.away.record})` : (g.away.elo > 1580 ? "W W W W W" : "L L W L L"),
+        recentForm: g.away.streak ? `Racha: ${g.away.streak} (${g.away.record})` : null,
         netYardsPerPlay: g.away.ypp ? g.away.ypp.toFixed(1) : "5.4",
         turnoverDifferential: g.away.turnoverDiff !== undefined ? g.away.turnoverDiff : 0,
         epaNet: g.away.epaNet !== undefined ? g.away.epaNet : 0.0,
@@ -2809,7 +2766,7 @@ async function fetchRealNcaafSchedule(dateRange = "hoy", options = {}) {
         steamTeam: g.market?.steamTeam || null,
         steamDetails: g.market?.steamDetails || null,
         details: g.vegas.details,
-        provider: g.market?.provider || "DraftKings"
+        provider: g.market?.provider || null
       }
     };
   });
@@ -2850,161 +2807,14 @@ export async function fetchDailySchedule(sport, dateRange = "hoy", options = {})
  * Obtiene datos completos para el Simulador
  */
 export async function fetchMatchData(query, sport) {
-  // 1. Buscar si el partido existe en la lista de partidos reales descargados
-  const normalizedQuery = query.toLowerCase().trim();
-  const cachedList = liveCache[sport] || [];
-
-  const foundMatch = cachedList.find(m => {
-    const home = m.home.name.toLowerCase();
-    const away = m.away.name.toLowerCase();
-    const full = `${home} vs ${away}`;
-    return full.includes(normalizedQuery) || normalizedQuery.includes(home) || normalizedQuery.includes(away);
-  });
-
-  if (foundMatch) {
-    return foundMatch;
-  }
-
-  // 2. Si no estaba en cache, intentar descargar la jornada de hoy y buscar
-  try {
-    const liveMatches = await fetchDailySchedule(sport, "hoy");
-    const foundInLive = liveMatches.find(m => {
-      const home = m.home.name.toLowerCase();
-      const away = m.away.name.toLowerCase();
-      return normalizedQuery.includes(home) || normalizedQuery.includes(away);
-    });
-    if (foundInLive) return foundInLive;
-  } catch (e) {}
-
-  // 3. Si el usuario escribió un partido fuera de calendario (ej. "Real Madrid vs Barcelona" cuando juegan la otra semana)
-  const homeName = query.includes(" vs ") ? query.split(" vs ")[0].trim() : query.trim();
-  const awayName = query.includes(" vs ") ? query.split(" vs ")[1].trim() : "Rival";
-
-  if (sport === 'mlb') {
-    return {
-      sport: 'mlb',
-      league: 'MLB (Simulación)',
-      home: {
-        name: homeName,
-        recentForm: "W W L W W",
-        ops: "0.760",
-        elo: 1550,
-        daysRest: 1,
-        pitcher: { name: "Abridor Titular", whip: "1.18" }
-      },
-      away: {
-        name: awayName,
-        recentForm: "L W L L W",
-        ops: "0.710",
-        elo: 1480,
-        daysRest: 1,
-        pitcher: { name: "Rotación 2", whip: "1.35" }
-      },
-      market: { open: "1.95", current: "1.85", isSteamMove: true }
-    };
-  } else if (sport === 'nfl' || sport === 'ncaaf') {
-    const isCol = sport === 'ncaaf';
-    return {
-      sport,
-      isCollege: isCol,
-      league: isCol ? 'NCAAF Colegial (Simulación)' : 'NFL (Simulación)',
-      home: {
-        name: homeName,
-        recentForm: "W W L W W",
-        netYardsPerPlay: isCol ? "6.2" : "5.8",
-        turnoverDifferential: 2,
-        elo: isCol ? 1580 : 1560,
-        daysRest: 7,
-        keyPlayer: { name: "QB Titular", passYardsAvg: isCol ? 280 : 260, statsSource: 'derived' }
-      },
-      away: {
-        name: awayName,
-        recentForm: "L L W L W",
-        netYardsPerPlay: isCol ? "5.4" : "5.1",
-        turnoverDifferential: -1,
-        elo: isCol ? 1490 : 1470,
-        daysRest: 7,
-        keyPlayer: { name: "RB Estrella", rushYardsAvg: isCol ? 85 : 70, statsSource: 'derived' }
-      },
-      market: { open: "2.10", current: "1.90", isSteamMove: true }
-    };
-  } else if (sport === 'nba') {
-    return {
-      sport: 'nba',
-      league: 'NBA (Simulación)',
-      home: {
-        name: homeName,
-        recentForm: "W W L W W",
-        elo: 1560,
-        daysRest: 2
-      },
-      away: {
-        name: awayName,
-        recentForm: "L W L L W",
-        elo: 1510,
-        daysRest: 2
-      },
-      spread: 0,
-      total: 224.5,
-      vegas: {
-        spread: 0,
-        overUnder: 224.5,
-        spreadHomeOdds: '1.91',
-        spreadAwayOdds: '1.91',
-        overOdds: '1.91',
-        underOdds: '1.91'
-      },
-      market: {
-        open: "1.91",
-        current: "1.91",
-        homeOdds: "1.90",
-        awayOdds: "1.90",
-        spread: 0,
-        overUnder: 224.5,
-        hasRealOdds: true,
-        details: 'NBA Spread 0.0 | Total 224.5'
-      }
-    };
-  } else {
-    const normHome = homeName.toLowerCase();
-    const normAway = awayName.toLowerCase();
-
-    // Buscar si conocemos los equipos de las tablas de posiciones oficiales
-    const foundHomeKey = Object.keys(knownSoccerTeams).find(k => k.includes(normHome) || normHome.includes(k));
-    const foundAwayKey = Object.keys(knownSoccerTeams).find(k => k.includes(normAway) || normAway.includes(k));
-
-    const homeStats = foundHomeKey ? knownSoccerTeams[foundHomeKey] : null;
-    const awayStats = foundAwayKey ? knownSoccerTeams[foundAwayKey] : null;
-
-    const realHomeXg = homeStats ? (homeStats.homeOffenseXg || homeStats.xG) : "1.65";
-    const realAwayXg = awayStats ? (awayStats.awayOffenseXg || awayStats.xG) : "1.15";
-    const realHomeElo = getDynamicElo(homeName, homeStats ? homeStats.elo : 1540, 'futbol');
-    const realAwayElo = getDynamicElo(awayName, awayStats ? awayStats.elo : 1480, 'futbol');
-
-    return {
-      sport: 'futbol',
-      league: homeStats ? 'Liga Oficial' : 'Fútbol (Simulación)',
-      home: {
-        name: homeStats?.name || homeName,
-        recentForm: "W W D W L",
-        xG: realHomeXg.toString(),
-        elo: realHomeElo,
-        daysRest: 6,
-        cornersAvg: (3.5 + parseFloat(realHomeXg) * 1.6).toFixed(1),
-        cardsAvg: "2.1",
-        keyPlayer: { name: "Goleador", shotsOnTargetAvg: "1.4" }
-      },
-      away: {
-        name: awayStats?.name || awayName,
-        recentForm: "L D L W L",
-        xG: realAwayXg.toString(),
-        elo: realAwayElo,
-        daysRest: 4,
-        cornersAvg: (3.0 + parseFloat(realAwayXg) * 1.4).toFixed(1),
-        cardsAvg: "2.5",
-        keyPlayer: { name: "Extremo", shotsOnTargetAvg: "0.7" }
-      },
-      market: { open: "1.95", current: "1.80", isSteamMove: true }
-    };
-  }
+  const norm = name => name.trim().toLowerCase();
+  const key = norm(query);
+  const find = matches => {
+    const exact = matches.filter(m => [m.home.name, m.away.name,
+      m.home.name + ' vs ' + m.away.name].some(name => norm(name) === key));
+    return exact.length === 1 ? exact[0] : null;
+  };
+  const match = find(liveCache[sport] || []) || find(await fetchDailySchedule(sport, 'hoy'));
+  if (!match) throw new Error('Partido sin verificar. Selecciona un encuentro del calendario.');
+  return match;
 }

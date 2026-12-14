@@ -180,8 +180,8 @@ export function isPlayerInLineup(playerName, lineupArray = []) {
   });
 }
 
-export function generateDailySoccerProps(games = [], options = {}) {
-  const requireLineup = options.requireConfirmedLineup !== false;
+export function generateDailySoccerProps(games = []) {
+
   const sotCandidates = [];
 
   games.forEach(game => {
@@ -201,25 +201,11 @@ export function generateDailySoccerProps(games = [], options = {}) {
     const hasOfficialHomeLineup = game.lineups?.hasOfficialLineup || homeLineup.length >= 11;
     const hasOfficialAwayLineup = game.lineups?.hasOfficialLineup || awayLineup.length >= 11;
 
-    const isHomePlayerInLineup = !hasOfficialHomeLineup || (game.home.keyPlayer && isPlayerInLineup(game.home.keyPlayer.name, homeLineup));
-    const isAwayPlayerInLineup = !hasOfficialAwayLineup || (game.away.keyPlayer && isPlayerInLineup(game.away.keyPlayer.name, awayLineup));
+    const listed = (player, list) => Boolean(player && (game.lineups?.byAthleteId
+      ? list.includes(player.espnId) : isPlayerInLineup(player.name, list)));
+    const isHomePlayerInLineup = !hasOfficialHomeLineup || listed(game.home.keyPlayer, homeLineup);
+    const isAwayPlayerInLineup = !hasOfficialAwayLineup || listed(game.away.keyPlayer, awayLineup);
 
-    if (requireLineup && hasOfficialHomeLineup && !isHomePlayerInLineup) return;
-    if (requireLineup && hasOfficialAwayLineup && !isAwayPlayerInLineup) return;
-
-    // Hallazgo 2026-11-25 (Sturm, lesionado, generó prop): `game.lineups`
-    // SOLO existe para MLB (sportsApi.js); el fútbol NUNCA trae
-    // alineaciones en el scoreboard ESPN (se publican ~1h antes del
-    // partido y el pipeline no las descarga). Por eso el chequeo de arriba
-    // es vacuo para fútbol: sin `game.lineups`, `hasOfficialHomeLineup`
-    // es false y el prop se genera igual. Decisión: NO se hace fail-closed
-    // (no generar sin alineación), porque eso eliminaría TODOS los props
-    // SOT de fútbol de forma permanente. En su lugar cada prop lleva
-    // `lineupVerified` (true solo si hay alineación oficial Y el jugador
-    // está en ella) y `lineupNote`. La protección operativa contra un prop
-    // de un jugador fuera sigue siendo el veto C3/P4: sin precio real
-    // (PropLine) el prop no despacha. El flag es el gancho para un futuro
-    // fail-closed cuando exista una fuente de alineaciones/lesiones.
     const homeLineupVerified = hasOfficialHomeLineup && isHomePlayerInLineup;
     const awayLineupVerified = hasOfficialAwayLineup && isAwayPlayerInLineup;
     const lineupNoteUnverified = 'Sin alineación oficial disponible (fútbol no publica alineaciones en el scoreboard ESPN; prop no verificado contra alineación ni lesiones)';

@@ -95,8 +95,7 @@ test('E1: formato plano legacy (homeTeamOdds.moneyLine) sigue dando ML real', ()
   assert.equal(r.homeMl, 1.95);
   assert.equal(r.awayMl, 2.15);
   assert.equal(r.spreadHomeOdds, null);
-  // Sin provider en el objeto, el default es DraftKings (ESPN solo publica DK).
-  assert.equal(r.provider, 'DraftKings');
+  assert.equal(r.provider, null, 'No atribuir a DraftKings un precio sin proveedor');
 });
 
 test('E1: sin odds no se inventa precio (todo null)', () => {

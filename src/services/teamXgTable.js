@@ -19,9 +19,7 @@
 //   guarda pero NO se usa en v1.
 // - Córners: el promedio real REEMPLAZA la proyección derivada del xG
 //   (sin fusión 70/30). Solo si nCorners >= 3; si no, proyección xG.
-// - Staleness: un archivo de >48 h se usa igual (el promedio de un equipo
-//   es válido hasta que juega de nuevo); solo se marca `batch stale` en
-//   el log. Lo que invalida es archivo ausente o con forma incorrecta.
+// - Se excluyen tablas sin fecha, futuras o con antigüedad mayor de 48 h.
 import teamXgData from '../../data/team_xg.json' with { type: 'json' };
 import { normalizeTeamName } from './history.js';
 
@@ -42,7 +40,7 @@ export function isValidTeamXgTable(data) {
  */
 export function loadTeamXgTable() {
   try {
-    return isValidTeamXgTable(teamXgData) ? teamXgData : null;
+    return isValidTeamXgTable(teamXgData) && !isTeamXgStale(teamXgData) ? teamXgData : null;
   } catch {
     return null;
   }
@@ -76,12 +74,12 @@ export function getTeamCorners(table, teamName) {
   return { avg: entry.cornersFor, n: entry.nCorners };
 }
 
-/** true si el archivo tiene más de 48 h (solo para log; se usa igual). */
+/** true si el archivo tiene más de 48 h o una fecha inválida. */
 export function isTeamXgStale(table, nowMs = Date.now()) {
   if (!table) return false;
   const gen = Date.parse(table.generatedAtUtc || table.generatedAt || '');
   if (!Number.isFinite(gen)) return true;
-  return nowMs - gen > TEAM_XG_STALE_MS;
+  return gen > nowMs || nowMs - gen > TEAM_XG_STALE_MS;
 }
 
 /**

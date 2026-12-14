@@ -1,3 +1,4 @@
+import { contextForPick } from './realContext.mjs';
 // La vista se recompone por id. Nunca reescribe registros previos.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -34,15 +35,35 @@ export async function syncAudit({ dir = dataDir, cache = {}, fetchImpl = fetch, 
   append('audit_picks.jsonl', added);
   const pending = [...rows, ...added].filter(r => r.status === 'PENDING');
   const now = clock();
+  // Verificar también la primera cuota disponible tras la publicación.
   const due = duePicks(pending, now, 90);
-  const quotes = [], events = new Map();
+  for (const pick of pending) {
+    const age = now - Date.parse(pick.timestamp);
+    if (age >= 0 && age <= 15 * 60000 && Date.parse(pick.gameDate) > now && !due.includes(pick)) due.push(pick);
+  }
+  const quotes = [], events = new Map(), targets = [];
   for (const pick of due) {
-    const capture = await captureForPick(pick, fetchImpl, events, clock);
+    const capture = await captureForPick(pick, fetchImpl, events, clock, event => targets.push({pick,event}));
     if (capture.ok) quotes.push(capture.record);
   }
+  const observations = readJsonLines(path.join(dir, 'audit_prices.jsonl'));
+  const first = quotes.filter(q => {
+    const row = pending.find(r => r.id === q.pickId);
+    const lag = Date.parse(q.capturedAt) - Date.parse(row.timestamp);
+    return q.provider && q.eventId && lag >= 0 && lag <= 15 * 60000
+      && !observations.some(o => o.pickId === q.pickId);
+  });
+  append('audit_prices.jsonl', first);
   const stored = readJsonLines(path.join(dir, 'closing_ledger.jsonl'));
-  const {newRecords} = dedupeClosingRecords(quotes, stored);
+  const {newRecords} = dedupeClosingRecords(quotes.filter(q => Date.parse(q.gameDate) - Date.parse(q.capturedAt) <= 90 * 60000), stored);
   append('closing_ledger.jsonl', newRecords);
+  // Capturar primero todas las cuotas. Un fallo de contexto no invalida el precio.
+  const contexts = [];
+  for (const {pick,event} of targets) {
+    const context = await contextForPick(pick,event,fetchImpl,clock).catch(()=>null);
+    if (context) contexts.push(context);
+  }
+  append('audit_context.jsonl', contexts);
   const past = pending.filter(p => Date.parse(p.gameDate) <= now);
   const {graded, skipped} = await gradePendingPicks({inputRows: past, strict: true, fetchImpl});
   const results = graded.map(({id, pick, game, result, score}) => ({
@@ -50,7 +71,7 @@ export async function syncAudit({ dir = dataDir, cache = {}, fetchImpl = fetch, 
     result, score, eventId: game.eventId, closedAt: new Date(clock()).toISOString(),
   }));
   append('audit_results.jsonl', results);
-  return {apply, added: added.length, due: due.length, captured: newRecords.length,
+  return {apply, observedPrices:first.length, contexts:contexts.length, added: added.length, due: due.length, captured: newRecords.length,
     missingQuote: due.length - quotes.length, graded: results.length, pendingReview: skipped.length};
 }
 

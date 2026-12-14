@@ -25,7 +25,7 @@ const row = { id:'a', status:'CLOSED', result:'LOST', source:'telegram_alert', o
   prob:55, placedOdds:1.9, line:2.5 };
 test('replay sin cuotas asumidas ni fuga temporal, Kelly numérico y CLV independiente', () => {
   const result = runBacktest([row,{...row,id:'b',oddsSource:'assumed'}, {...row,id:'c',timestamp:row.gameDate},
-    {...row,id:'d',prob:45,result:'WON',closingCapturedAt:'2026-12-01T12:59:00Z',closingLine:2.5,closingOdds:1.8}]);
+    {...row,id:'d',prob:45,result:'WON',closingCapturedAt:'2026-12-01T12:59:00Z',closingLine:2.5,closingOdds:1.8}], {strict:false});
   assert.equal(result.included,2);
   assert.equal(result.flat.net,-0.1);
   assert.equal(result.kelly.net,-0.5);
@@ -50,9 +50,9 @@ test('auditoría automática de publicación, cierre, liquidación e idempotenci
   const original = JSON.stringify({...row, id:'historical', game:'X vs Y'}) + '\n';
   fs.writeFileSync(ledger, original);
   const start = Date.parse(row.gameDate);
-  let now = start - 1800000;
+  let now = start - 3300000;
   const alert = {...row, game:'Indiana Pacers vs Washington Wizards', pick:'UNDER 225.5 Pts',
-    timestamp:Date.parse(row.timestamp), odds:1.95, stakeUnits:1, sport:'Baloncesto', league:'NBA',
+    timestamp:Date.parse(row.timestamp), odds:1.91, oddsSource:'espn', oddsProvider:'DraftKings', stakeUnits:1, sport:'Baloncesto', league:'NBA',
     auditVersion:2, source:'telegram', dispatchedToTelegram:true};
   const cache = { a:alert, dry:{...alert,id:'dry',auditVersion:null}, paper:{...alert,id:'paper',source:'paper'} };
   const fetchImpl = async () => Response.json({events:[{id:'123',date:row.gameDate,competitions:[{
@@ -76,8 +76,12 @@ test('auditoría automática de publicación, cierre, liquidación e idempotenci
   assert.equal(rows.length,2);
   const pick = rows.find(r=>r.id === 'a');
   assert.equal(pick.result,'WON');
-  assert.equal(pick.pnlUnits,0.95);
-  assert.ok(pick.clvPct > 0);
+  assert.equal(pick.pnlUnits,0.91);
+  assert.equal(pick.clvPct,0.1);
+  assert.equal(runBacktest([pick]).included,1);
+  assert.equal(runBacktest([{...pick, placedOdds:2}]).included,0);
+  assert.equal(runBacktest([{...pick, resultEventId:'otro'}]).included,0);
+  assert.equal(runBacktest([{...pick,priceObservation:null}]).included,0);
   assert.equal(fs.readFileSync(ledger,'utf8'),original);
 });
 
@@ -109,4 +113,22 @@ test('la liquidación automática no toma un partido vecino ni un partido sin fi
   const {graded,skipped} = await gradePendingPicks({inputRows:[pick],strict:true,fetchImpl:async()=>Response.json({events})});
   assert.equal(graded.length,0);
   assert.equal(skipped.length,1);
+});
+
+test('el horario no confirma titulares y el prop sin XI queda vetado', async () => {
+  const {getMatchLineupStatus} = await import('../src/services/sportsApi.js');
+  const soon = new Date(Date.now()+600000).toISOString();
+  for (const sport of ['futbol','mlb','nfl','ncaaf']) {
+    assert.equal(getMatchLineupStatus(soon,sport).confirmed,false);
+  }
+  const verdict = classifyOpportunity({propMeta:{market:'player_shots_on_target'}});
+  assert.equal(verdict.vetoReason,'lineup_unverified');
+});
+
+test('rechaza eventos ausentes y tablas futuras', async () => {
+  const {observeContext, recentGames} = await import('./realContext.mjs');
+  const {isTeamXgStale} = await import('../src/services/teamXgTable.js');
+  assert.equal(await observeContext(null,null),null);
+  assert.equal(recentGames(null,null,Date.now()),null);
+  assert.equal(isTeamXgStale({generatedAtUtc:new Date(Date.now()+86400000).toISOString()}),true);
 });

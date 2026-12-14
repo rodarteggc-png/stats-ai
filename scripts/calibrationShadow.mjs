@@ -1,7 +1,7 @@
 // Experimento temporal sobre decisiones originales. Solo lee el registro.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { instant, priceExclusion } from './backtest.js';
+import { instant, priceExclusion, evidenceExclusion } from './backtest.js';
 import { readLedgerRows } from './ledgerReport.mjs';
 import { parsePickMarket } from '../src/utils/pickMarket.js';
 import { expectedValuePct } from '../src/utils/marketMath.js';
@@ -32,8 +32,8 @@ function fit(history) {
   return { shift, se: 1 / Math.sqrt(precision) };
 }
 
-function prepare(row) {
-  const reason = priceExclusion(row);
+function prepare(row, strict) {
+  const reason = priceExclusion(row) || (strict && evidenceExclusion(row));
   if (reason) return { reason };
   const market = parsePickMarket(row.pick, row.type, row.market);
   if (!row.sport || !row.game || market.kind === 'unknown') return { reason: 'missingSegment' };
@@ -96,12 +96,12 @@ function compare(rows) {
     paperCount:paper.length, paperFlatRoiPct:roi(paper) };
 }
 
-export function shadowReport(rows) {
+export function shadowReport(rows, {strict = true} = {}) {
   const excluded = {}, ids = new Set(), valid = [];
   for (const row of rows) {
     if (!row.id || ids.has(row.id)) throw new Error('ID ausente o repetido');
     ids.add(row.id);
-    const item = prepare(row);
+    const item = prepare(row, strict);
     if (item.reason) excluded[item.reason] = (excluded[item.reason] || 0) + 1;
     else valid.push(item);
   }
@@ -115,7 +115,7 @@ export function shadowReport(rows) {
     if (item.y !== null && q !== null) paired.push({...item, q, implied:1/item.odds, decision:prediction.decision});
     group.push(item);
   }
-  return { mode:'shadow-v1', minTrainingGames:MIN_GAMES, minLowerEvPct:MIN_EV,
+  return { mode:strict ? 'shadow-v1' : 'diagnostic-only', minTrainingGames:MIN_GAMES, minLowerEvPct:MIN_EV,
     settled:valid.filter(r => r.y !== null).length, pending:valid.filter(r => r.y === null).length,
     total:rows.length, eligible:valid.length, distinctGames:new Set(valid.map(r=>r.game)).size,
     excluded, overall:compare(paired),

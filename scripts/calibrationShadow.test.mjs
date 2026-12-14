@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { shadowReport } from './calibrationShadow.mjs';
+import { shadowReport as evaluate } from './calibrationShadow.mjs';
+
+// Pruebas aisladas del estimador sin atribuir procedencia real a los casos sintéticos.
+const shadowReport = rows => evaluate(rows, {strict:false});
 
 function pick(i, fields = {}) {
   const at = h => new Date(Date.UTC(2026, 0, 1 + i, h)).toISOString();

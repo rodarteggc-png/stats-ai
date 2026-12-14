@@ -163,3 +163,42 @@ El ROI simula una unidad por pronóstico y excluye anulaciones. La comparación
 entre todos y el subconjunto paper debe interpretarse junto con paperCount.
 Un valor null indica falta de observaciones. El análisis solo cubre las
 alertas registradas y no permite inferir cómo rendirían los mercados vetados.
+
+### Fase 4 · Evidencia real y control de cobertura
+
+`npm run verify:real` consulta ESPN, MLB Stats API y Sleeper sin credenciales.
+Revisa también el registro local con las fases 1 a 3. No modifica el histórico.
+La prueba requiere red. Si Node necesita el proxy del entorno, usar
+`NODE_USE_ENV_PROXY=1 npm run verify:real` con Node 24 compatible.
+Las pruebas unitarias con datos simulados validan reglas de software y
+quedan fuera de los informes de rendimiento.
+
+**Requisito adicional para las fases 1 a 3.** La etiqueta de fuente por sí
+sola es insuficiente. Al ejecutar la auditoría, la primera observación ESPN
+con proveedor explícito dentro de los 15 minutos posteriores a publicar
+se guarda en data/audit_prices.jsonl. La evaluación estricta exige que
+coincidan DraftKings, evento, equipos, horario, selección, línea, precio
+a dos decimales y, al liquidar, ID de evento del marcador oficial.
+Solo acredita un precio observado después del envío. No garantiza que se
+ejecutara ni que estuviera disponible en el instante exacto de publicación.
+Los retrasos de Actions, mercados sin cobertura y cambios de precio reducen
+la muestra y pueden sesgarla. La captura para CLV conserva su ventana propia
+de 90 minutos. Los resultados contables siguen incluyendo el histórico.
+Los precios de otros proveedores quedan fuera de la validación estricta
+hasta tener capturas comparables de la misma casa y del mismo mercado.
+
+**Contexto.** data/audit_context.jsonl conserva la hora de consulta y los
+IDs de eventos y equipos antes del inicio. Se guardan hasta cinco finales de
+la competición por equipo y horas entre inicios, que son un indicador de
+carga de calendario. No mide descanso efectivo ni fatiga física. Sleeper
+reporta estados de jugadores activos en NBA y NFL. Una consulta fallida
+o un equipo desconocido no equivale a cero lesiones. Los datos recogidos
+después de emitir la alerta no se usan para recalibrarla retroactivamente.
+
+Para fútbol se consulta el resumen ESPN de hasta diez partidos próximos
+en los 90 minutos previos. El XI requiere 11 titulares por equipo con IDs
+distintos antes del inicio. Un prop de tiros a puerta en alertEngine exige
+al jugador en ese XI. El buscador rechaza encuentros desconocidos y las
+tablas xG de más de 48 horas no se cargan. Siguen existiendo estimaciones
+de modelo en otros módulos, por ejemplo Elo, días de descanso por liga
+y proyecciones de córners. No se deben interpretar como observaciones.

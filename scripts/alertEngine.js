@@ -1880,6 +1880,9 @@ export function espnNoVigProb(opp) {
  */
 export function classifyOpportunity(opp = {}) {
   const deny = (vetoReason, vetoDetail = null) => ({ approved: false, vetoReason, vetoDetail });
+  if (opp.lineupVerified !== true && opp.propMeta?.market === 'player_shots_on_target') {
+    return deny('lineup_unverified', 'Sin confirmación del titular por ID de ESPN');
+  }
   if (opp.match?.isPostponed) return deny('postponed', 'Partido pospuesto');
 
   // Validación de cuota numérica mínima (piso en 1.10 para permitir cuotas de mercado reales)
@@ -2465,11 +2468,6 @@ export function buildOpportunitiesAndTopSlate({
         gameDate: prop.gameDate,
         type: '⚽ PLAYER PROP (TIROS A PUERTA)',
         isProp: true,
-        // lineupVerified (corrección SOT 2026-11-25): true solo si hay
-        // alineación oficial Y el jugador está en ella. Para fútbol hoy
-        // siempre es false (ESPN no publica alineaciones en el
-        // scoreboard); queda en el opp para auditoría y para un futuro
-        // fail-closed cuando exista fuente de alineaciones/lesiones.
         lineupVerified: prop.lineupVerified === true,
         pick: prop.fullPick,
         prob: `${prop.prob}%`,
@@ -5221,7 +5219,7 @@ export async function runAlertEngine(options = {}) {
       : [];
 
     const injuryBlock = pick.match?.injuryIntelligence?.summary
-      ? [`🏥 *Reporte de Bajas Oficiales (Sleeper):*`, `  _${pick.match.injuryIntelligence.summary}_`, ``]
+      ? [`🏥 *Estados reportados por Sleeper:*`, `  _${pick.match.injuryIntelligence.summary}_`, ``]
       : [];
 
     const refereeBlock = pick.match?.refereeInfo

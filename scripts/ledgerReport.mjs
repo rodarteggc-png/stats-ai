@@ -218,12 +218,16 @@ export function readLedgerRows(dir = dataDir) {
     // La fila histórica tiene prioridad cuando se importó también el espejo.
     rows.set(entry.id, entry);
   }
+  for (const quote of read('audit_prices.jsonl')) {
+    const row = rows.get(quote.pickId);
+    if (row && !row.priceObservation) row.priceObservation = quote;
+  }
   for (const event of read('audit_results.jsonl')) {
     const row = rows.get(event.pickId);
     if (row?.status !== 'PENDING' || row.pick !== event.pick || row.game !== event.game
       || Date.parse(row.gameDate) !== Date.parse(event.gameDate)) continue;
     rows.set(row.id, { ...row, status: 'CLOSED', result: event.result, score: event.score,
-      closedAt: event.closedAt, closedBy: 'ESPN ' + event.eventId,
+      resultEventId: event.eventId, closedAt: event.closedAt, closedBy: 'ESPN ' + event.eventId,
       pnlUnits: computePnl(event.result, row.placedOdds, row.stakeUnits) });
   }
   const corrected = applyVerifiedResultCorrections([...rows.values()], read(path.basename(CLOSURES_PATH)));

@@ -748,7 +748,7 @@ export default function App() {
               tier: 1,
               type: '💎 VICTORIA VISITANTE',
               pick: `Victoria ${matchData.away.name} (1X2)`,
-              reason: `${matchData.away.name} llega con racha superior (${matchData.away.recentForm}) y Elo de ${matchData.away.elo}, superando la localía rival con Edge de +${effEdge.toFixed(1)}%.`,
+              reason: `${matchData.away.name} tiene un Elo de ${matchData.away.elo}, superando la localía rival con Edge de +${effEdge.toFixed(1)}%.`,
               prob: `${aWin.toFixed(0)}%`,
               odds: matchData.market?.awayOdds || getFairOddsDecimal(probs.awayWin),
               edgeVal: effEdge,
@@ -1568,9 +1568,9 @@ export default function App() {
       let mathProbs = {};
       let recommendedPick = "";
       let llmPrompt = `Partido: ${matchData.home.name} vs ${matchData.away.name}\nLiga / Torneo: ${matchData.league || activeSport.toUpperCase()}\nDeporte: ${activeSport.toUpperCase()}\n`;
-      llmPrompt += `-- DATOS REALES EN VIVO --\n`;
-      llmPrompt += `Local: ${matchData.home.name} (Racha: ${matchData.home.recentForm}, Elo: ${matchData.home.elo})\n`;
-      llmPrompt += `Visitante: ${matchData.away.name} (Racha: ${matchData.away.recentForm}, Elo: ${matchData.away.elo})\n`;
+      llmPrompt += `-- DATOS Y ESTIMACIONES DEL MODELO --\n`;
+      llmPrompt += `Local: ${matchData.home.name} (Racha: ${matchData.home.recentForm || 'sin datos'}, Elo: ${matchData.home.elo})\n`;
+      llmPrompt += `Visitante: ${matchData.away.name} (Racha: ${matchData.away.recentForm || 'sin datos'}, Elo: ${matchData.away.elo})\n`;
       if (matchData.market?.details) {
         llmPrompt += `Línea de Vegas / Mercado: ${matchData.market.details}\n`;
       }
@@ -3676,7 +3676,7 @@ export default function App() {
                           {analysisResult.match.home.pitcher?.name && (
                             <div style={{ fontSize: 11, color: "#f59e0b", marginTop: 2 }}>⚾ Abridor: {analysisResult.match.home.pitcher.name}</div>
                           )}
-                          <div style={{ fontSize: 11, color: "#64748b", marginTop: 4 }}>ELO: {analysisResult.match.home.elo} | Forma: {analysisResult.match.home.recentForm}</div>
+                          <div style={{ fontSize: 11, color: "#64748b", marginTop: 4 }}>ELO: {analysisResult.match.home.elo} | Forma: {analysisResult.match.home.recentForm || 'sin datos'}</div>
                         </div>
 
                         <div style={{ fontSize: 16, fontWeight: 800, color: "#475569", padding: "0 10px" }}>VS</div>
@@ -3689,7 +3689,7 @@ export default function App() {
                           {analysisResult.match.away.pitcher?.name && (
                             <div style={{ fontSize: 11, color: "#f59e0b", marginTop: 2 }}>⚾ Abridor: {analysisResult.match.away.pitcher.name}</div>
                           )}
-                          <div style={{ fontSize: 11, color: "#64748b", marginTop: 4 }}>ELO: {analysisResult.match.away.elo} | Forma: {analysisResult.match.away.recentForm}</div>
+                          <div style={{ fontSize: 11, color: "#64748b", marginTop: 4 }}>ELO: {analysisResult.match.away.elo} | Forma: {analysisResult.match.away.recentForm || 'sin datos'}</div>
                         </div>
                       </div>
 

@@ -83,7 +83,7 @@ export async function fetchNbaStandingsMap({ fetchImpl = fetch } = {}) {
  * Devuelve decimales o null por lado, más el proveedor. Nunca inventa precio.
  */
 export function parseEspnNbaOdds(oddsObj = {}) {
-  const provider = oddsObj.provider?.displayName || oddsObj.provider?.name || 'DraftKings';
+  const provider = oddsObj.provider?.displayName || oddsObj.provider?.name || null;
   const toDec = (am) => {
     const n = parseFloat(am);
     if (isNaN(n) || n === 0) return null;

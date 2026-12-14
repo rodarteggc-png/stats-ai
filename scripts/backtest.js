@@ -17,6 +17,23 @@ export function priceExclusion(row) {
   return null;
 }
 
+// El precio debe reaparecer en la primera observación independiente.
+// Esto corrobora disponibilidad posterior, no ejecución de una apuesta.
+export function evidenceExclusion(row) {
+  const q = row.priceObservation;
+  if (!q || !q.eventId || q.source !== 'espn_draftkings' || row.oddsSource !== 'espn'
+    || !/draft\s?kings/i.test(row.oddsProvider || '') || !/draft\s?kings/i.test(q.provider || '')) return 'missingPriceEvidence';
+  const lag = instant(q.capturedAt) - instant(row.timestamp);
+  if (!(lag >= 0 && lag <= 900000 && instant(q.capturedAt) < instant(row.gameDate))) return 'invalidPriceTime';
+  if (q.observedGame !== row.game || instant(q.observedKickoff) !== instant(row.gameDate)
+    || q.pickId !== row.id || q.pick !== row.pick || q.game !== row.game
+    || instant(q.gameDate) !== instant(row.gameDate) || q.lineMoved
+    || (row.line != null && q.closingLine !== row.line)
+    || !Number.isFinite(q.closingOdds) || q.closingOdds.toFixed(2) !== row.placedOdds.toFixed(2)) return 'differentQuote';
+  if (row.status === 'CLOSED' && q.eventId !== row.resultEventId) return 'unverifiedResult';
+  return null;
+}
+
 function performance(picks, stake) {
   let invested = 0, net = 0, bets = 0;
   for (const pick of picks) {
@@ -30,13 +47,13 @@ function performance(picks, stake) {
   return { bets, invested: round(invested), net: round(net), roiPct: invested ? round(100 * net / invested) : null };
 }
 
-export function runBacktest(rows = readLedgerRows()) {
+export function runBacktest(rows = readLedgerRows(), {strict = true} = {}) {
   const ids = new Set(), excluded = {}, picks = [];
   for (const row of rows) {
     if (!row.id || ids.has(row.id)) throw new Error('Identificador ausente o duplicado');
     ids.add(row.id);
     const reason = row.status === 'CLOSED' && ['WON', 'LOST', 'PUSH'].includes(row.result)
-      ? priceExclusion(row) : 'unsettled';
+      ? priceExclusion(row) || (strict && evidenceExclusion(row)) : 'unsettled';
     if (reason) {
       excluded[reason] = (excluded[reason] || 0) + 1;
       continue;
@@ -54,7 +71,7 @@ export function runBacktest(rows = readLedgerRows()) {
   const withClv = picks.filter(p => p.clv !== null);
   const mean = (items, fn) => items.length ? round(items.reduce((sum,p) => sum + fn(p), 0) / items.length) : null;
   return {
-    mode: 'published-pick-replay', totalRows: rows.length, included: picks.length, excluded,
+    mode: strict ? 'corroborated' : 'diagnostic-only', totalRows: rows.length, included: picks.length, excluded,
     wins: decided.filter(p => p.result === 'WON').length, losses: decided.filter(p => p.result === 'LOST').length,
     pushes: picks.length - decided.length, winRatePct: mean(decided, p => p.result === 'WON' ? 100 : 0),
     brier: mean(decided, p => (p.prob / 100 - Number(p.result === 'WON')) ** 2),

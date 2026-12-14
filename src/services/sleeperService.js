@@ -82,7 +82,7 @@ const TEAM_ABBR_MAP = {
 function normalizeTeamToAbbr(teamName = '') {
   const norm = (teamName || '').toLowerCase().trim();
   for (const [key, abbr] of Object.entries(TEAM_ABBR_MAP)) {
-    if (norm === key || norm.includes(key) || key.includes(norm)) {
+    if (norm && norm === key) {
       return abbr;
     }
   }
@@ -114,21 +114,23 @@ export async function getSleeperInjuries(sport = 'nba') {
 
     if (!res.ok) {
       console.warn(`[sleeperService] HTTP ${res.status} al consultar ${cleanSport}`);
-      return cached.data || new Map();
+      return null;
     }
 
     const raw = await res.json();
+    if (!raw || Array.isArray(raw) || typeof raw !== 'object') return null;
     const teamInjuriesMap = new Map();
 
     for (const id in raw) {
       const p = raw[id];
-      if (!p || !p.injury_status || !p.team) continue;
+      if (!p?.team || !p.player_id || p.active !== true || p.team === 'OAK') continue;
 
       const teamAbbr = p.team.toUpperCase();
       if (!teamInjuriesMap.has(teamAbbr)) {
         teamInjuriesMap.set(teamAbbr, []);
       }
 
+      if (!p.injury_status) continue;
       // Considerar titular o jugador clave (depth_chart_order <= 2 o search_rank alto)
       const isStarter = p.depth_chart_order === 1;
       const isKeyPlayer = (p.search_rank && p.search_rank <= 250) || isStarter;
@@ -154,7 +156,7 @@ export async function getSleeperInjuries(sport = 'nba') {
     return teamInjuriesMap;
   } catch (err) {
     console.warn(`[sleeperService] Error no-bloqueante al obtener lesiones (${cleanSport}):`, err.message);
-    return cached.data || new Map();
+    return null;
   }
 }
 
@@ -165,26 +167,30 @@ export async function getSleeperInjuries(sport = 'nba') {
  */
 export async function getTeamInjuryReport(teamName = '', sport = 'nba') {
   const abbr = normalizeTeamToAbbr(teamName);
-  if (!abbr) return { hasInjuries: false, injuredList: [], starAbsences: [], summaryText: '' };
+  const unknown = { hasInjuries: null, injuredList: [], starAbsences: [], summaryText: '', observedAt: null };
+  if (!abbr) return unknown;
 
   const injuriesMap = await getSleeperInjuries(sport);
-  const players = injuriesMap.get(abbr) || [];
+  if (!injuriesMap?.has(abbr)) return unknown;
+  const observedAt = new Date(SLEEPER_CACHE[sport.toLowerCase()].timestamp).toISOString();
+  const players = injuriesMap.get(abbr);
 
   if (players.length === 0) {
-    return { hasInjuries: false, injuredList: [], starAbsences: [], summaryText: '' };
+    return { ...unknown, hasInjuries: false, observedAt };
   }
 
   // Filtrar ausencias relevantes (Out, IR, Doubtful, GTD)
   const serious = players.filter(p => ['Out', 'IR', 'Doubtful', 'GTD'].includes(p.status));
-  const starAbsences = serious.filter(p => p.isKeyPlayer);
+  const starAbsences = serious.filter(p => p.isKeyPlayer && ['Out','IR'].includes(p.status));
 
   const summary = starAbsences.length > 0
     ? starAbsences.map(p => `${p.name} (${p.status}${p.bodyPart ? ` - ${p.bodyPart}` : ''})`).join(', ')
     : (serious.length > 0 ? `${serious[0].name} (${serious[0].status})` : '');
 
   return {
-    hasInjuries: serious.length > 0,
-    injuredList: serious,
+    observedAt,
+    hasInjuries: players.length > 0,
+    injuredList: players,
     starAbsences,
     summaryText: summary
   };

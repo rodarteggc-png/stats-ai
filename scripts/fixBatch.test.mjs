@@ -333,7 +333,7 @@ function nbaScoreboardMock(gameDate) {
           { homeAway: 'home', team: { id: 1, displayName: 'Boston Celtics' }, score: null },
           { homeAway: 'away', team: { id: 2, displayName: 'Washington Wizards' }, score: null },
         ],
-        odds: [{ spread: -18.5, overUnder: 222, homeTeamOdds: { moneyLine: -105 }, awayTeamOdds: { moneyLine: 115 } }],
+        odds: [{ provider: {name:'DraftKings'}, spread: -18.5, overUnder: 222, homeTeamOdds: { moneyLine: -105 }, awayTeamOdds: { moneyLine: 115 } }],
       }],
     }],
   };

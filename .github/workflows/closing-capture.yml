@@ -44,7 +44,7 @@ jobs:
 
       - name: Actualizar informe solo si cambió el registro
         run: |
-          for f in data/audit_picks.jsonl data/audit_results.jsonl data/closing_ledger.jsonl; do
+          for f in data/audit_prices.jsonl data/audit_context.jsonl data/audit_picks.jsonl data/audit_results.jsonl data/closing_ledger.jsonl; do
             if [ -f "$f" ]; then git add "$f"; fi
           done
           if ! git diff --cached --quiet; then

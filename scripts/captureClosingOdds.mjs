@@ -315,13 +315,13 @@ export async function fetchEspnOdds(pick, fetchFn = globalThis.fetch, cache = ne
     try {
       const summary = await espnJson(url, fetchFn);
       const odds = (summary.odds || []).find(o => o && typeof o === 'object');
-      if (!odds) return { ok: false, reason: 'Resumen ESPN sin cuotas para este partido' };
+      if (!odds) return { event: ev, ok: false, reason: 'Resumen ESPN sin cuotas para este partido' };
       return { ok: true, odds, event: ev };
     } catch (e) { return { ok: false, reason: `Resumen ESPN falló: ${e.message}` }; }
   }
   const oddsArr = ev.competitions?.[0]?.odds || [];
   const odds = oddsArr.find(o => o && typeof o === 'object');
-  if (!odds) return { ok: false, reason: 'Scoreboard ESPN sin cuotas para este partido' };
+  if (!odds) return { event: ev, ok: false, reason: 'Scoreboard ESPN sin cuotas para este partido' };
   return { ok: true, odds, event: ev };
 }
 
@@ -579,20 +579,23 @@ export function duePicks(rows, nowMs, windowMins) {
     && Date.parse(r.gameDate) > nowMs && Date.parse(r.gameDate) <= until);
 }
 
-export async function captureForPick(pick, fetchFn = globalThis.fetch, cache = new Map(), clock = Date.now) {
+export async function captureForPick(pick, fetchFn = globalThis.fetch, cache = new Map(), clock = Date.now, onEvent = null) {
   const fetched = await fetchEspnOdds(pick, fetchFn, cache);
+  if (fetched.event && onEvent) onEvent(fetched.event);
   if (!fetched.ok) return { id: pick.id, ok: false, reason: fetched.reason };
   const comp = fetched.event.competitions[0];
   const { home, away } = competitorsOf(comp);
   const provider = fetched.odds.provider?.name;
-  if (provider && !/draftkings/i.test(provider)) return {ok:false, reason:'Proveedor de cierre distinto'};
+  if (!/^draft\s?kings$/i.test(provider || '')) return {ok:false, reason:'Proveedor de cierre distinto'};
   // Los lados de la cuota pertenecen a la orientación de ESPN.
   const ext = extractClosing(pick, fetched.odds, home.displayName || home.name, away.displayName || away.name);
   if (!ext.ok) return { id: pick.id, ok: false, reason: ext.reason };
   const capturedAt = new Date(clock()).toISOString();
   if (!(Date.parse(capturedAt) < Math.min(Date.parse(pick.gameDate), Date.parse(fetched.event.date || comp.date)))) return { ok: false, reason: 'Inicio alcanzado' };
   const record = {
-    pickId: pick.id, capturedAt, source: 'espn_draftkings',
+    observedGame: [home.displayName || home.name, away.displayName || away.name].join(' vs '),
+    observedKickoff: fetched.event.date || comp.date,
+    pickId: pick.id, eventId: fetched.event.id, provider: provider || null, capturedAt, source: 'espn_draftkings',
     origin: pick.origin || 'ledger',
     game: pick.game, gameDate: pick.gameDate, pick: pick.pick,
     placedOdds: Number(pick.placedOdds || pick.odds),

@@ -298,7 +298,13 @@ test('WORK B (e2): Voto 1 ML NCAAF enruta (antes nunca pasaba) y el spread NCAAF
   assert.equal(spread.breakdown[0].reason, '', 'sin rama, el motivo queda vacío como antes');
 });
 
-test('WORK B (f): estado honesto en el flujo completo — el ML generado queda vetado por market_outlier, no por falta de precio', () => {
+test('WORK B (f): estado honesto en el flujo completo — el ML generado queda vetado por market_outlier, no por falta de precio', t => {
+  // Fijar el muestreo solo en esta prueba del umbral de votos.
+  let seed = 42;
+  t.mock.method(Math, 'random', () => {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  });
   // Con el par viejo (A=0.65/B=-0.20, reversión completa 2026-11-25), una
   // cruda 67.8% calibra 57.1% ≥ 54% (piso ML de classifyOpportunity): la
   // oportunidad EXISTE (cierra el hueco de generación) y pasa el Voto 1,
