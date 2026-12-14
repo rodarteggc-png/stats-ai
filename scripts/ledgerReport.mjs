@@ -151,7 +151,7 @@ export function computeLedgerReport(rows) {
   })();
   return {
     generatedAt: new Date().toISOString(),
-    source: `data/pick_ledger.jsonl (${rows.length} picks publicados por Telegram, calificados con marcador final ESPN)`,
+    source: `Registro histórico y auditoría automática (${rows.length} picks publicados por Telegram, calificados con marcador final ESPN)`,
     totalPicks: rows.length,
     closed: closed.length,
     pending: pending.length,
@@ -205,11 +205,29 @@ export function applyVerifiedResultCorrections(rows, closures) {
   return rows.map(row => byId.get(row.id));
 }
 
-export function readLedgerRows() {
-  const readJsonLines = file => fs.existsSync(file) ? fs.readFileSync(file, 'utf-8').split('\n').filter(Boolean).map(JSON.parse) : [];
-  const corrected = applyVerifiedResultCorrections(readJsonLines(LEDGER_PATH), readJsonLines(CLOSURES_PATH));
-  const closingRecords = readJsonLines(CLOSING_LEDGER_PATH);
-  return closingRecords.length ? reconcileStoredClosures(corrected, closingRecords).rows : corrected;
+export const dataDir = path.dirname(LEDGER_PATH);
+
+export function readJsonLines(file) {
+  return fs.existsSync(file) ? fs.readFileSync(file, 'utf-8').split('\n').filter(Boolean).map(JSON.parse) : [];
+}
+
+export function readLedgerRows(dir = dataDir) {
+  const read = name => readJsonLines(path.join(dir, name));
+  const rows = new Map();
+  for (const entry of [...read('audit_picks.jsonl'), ...read(path.basename(LEDGER_PATH))]) {
+    // La fila histórica tiene prioridad cuando se importó también el espejo.
+    rows.set(entry.id, entry);
+  }
+  for (const event of read('audit_results.jsonl')) {
+    const row = rows.get(event.pickId);
+    if (row?.status !== 'PENDING' || row.pick !== event.pick || row.game !== event.game
+      || Date.parse(row.gameDate) !== Date.parse(event.gameDate)) continue;
+    rows.set(row.id, { ...row, status: 'CLOSED', result: event.result, score: event.score,
+      closedAt: event.closedAt, closedBy: 'ESPN ' + event.eventId,
+      pnlUnits: computePnl(event.result, row.placedOdds, row.stakeUnits) });
+  }
+  const corrected = applyVerifiedResultCorrections([...rows.values()], read(path.basename(CLOSURES_PATH)));
+  return reconcileStoredClosures(corrected, read(path.basename(CLOSING_LEDGER_PATH))).rows;
 }
 
 function printReport(report) {

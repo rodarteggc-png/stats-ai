@@ -189,7 +189,7 @@ test('captureForPick de punta a punta con ESPN simulado (NBA total)', async () =
     game: 'Indiana Pacers vs Washington Wizards', gameDate: '2026-11-12T00:00Z',
     pick: 'UNDER 225.5 Pts', placedOdds: 1.91,
   };
-  const r = await captureForPick(pick, mockFetch, new Map());
+  const r = await captureForPick(pick, mockFetch, new Map(), () => Date.parse(pick.gameDate) - 60000);
   assert.equal(r.ok, true);
   assert.equal(r.record.closingOdds, 1.909);
   assert.equal(r.record.source, 'espn_draftkings');
@@ -223,7 +223,7 @@ test('captureForPick fútbol usa summary cuando el scoreboard trae odds null', a
     game: 'Brighton & Hove Albion vs Brentford', gameDate: '2026-11-08T15:00Z',
     pick: 'Victoria Brighton & Hove Albion (1X2)', placedOdds: 1.8,
   };
-  const r = await captureForPick(pick, mockFetch, new Map());
+  const r = await captureForPick(pick, mockFetch, new Map(), () => Date.parse(pick.gameDate) - 60000);
   assert.equal(r.ok, true);
   assert.equal(r.record.closingOdds, 1.8); // -125
   assert.equal(r.record.clvPct, 0);
@@ -426,7 +426,7 @@ test('reconcileStoredClosures: adjunta por identidad ML aunque el texto difiera'
   const { rows, attached } = reconcileStoredClosures([SEV_ROW], [SEV_REC]);
   assert.equal(attached.length, 1);
   assert.equal(rows[0].closingOdds, 1.42);
-  assert.equal(rows[0].clvPct, 0.9);
+  assert.equal(rows[0].clvPct, 0.7, 'recalcula 1.43 / 1.42 en vez de copiar el 0.9 erróneo');
   assert.equal(rows[0].closingSource, 'espn_draftkings');
   assert.equal(rows[0].closingCapturedAt, '2026-12-07T19:10:00Z');
   assert.equal(rows[0].status, 'PENDING', 'status intacto');

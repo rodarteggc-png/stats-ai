@@ -24,6 +24,7 @@
 //   uefa.wchampions, esp.1, ita.1, fra.1). Una consulta por (deporte, liga, fecha).
 
 import fs from 'fs';
+import { espnLeagueFor } from './captureClosingOdds.mjs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
@@ -150,14 +151,17 @@ function espnEndpointsFor(pick) {
   // queda en la fecha UTC del día siguiente. Se consultan el día del
   // partido y el anterior y se fusionan los eventos.
   const raw = String(pick.gameDate || '').slice(0, 10);
-  if (!raw) return [];
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) return [];
   const day = new Date(`${raw}T12:00:00Z`);
+  if (!Number.isFinite(day.getTime())) return [];
   const prev = new Date(day.getTime() - 86400000).toISOString().slice(0, 10).replaceAll('-', '');
   const dates = [...new Set([raw.replaceAll('-', ''), prev])];
   const build = (path) => dates.map(d => ({
     key: `${path}|${d}`,
     url: `https://site.api.espn.com/apis/site/v2/sports/${path}/scoreboard?dates=${d}${path === 'football/college-football' ? '&groups=80' : ''}`,
   }));
+  const mapped = espnLeagueFor(pick);
+  if (mapped) return build(mapped.sport + '/' + mapped.league);
   switch (pick.sport) {
     case 'Baloncesto': return build('basketball/nba');
     case 'NCAAF': return build('football/college-football');
@@ -178,11 +182,13 @@ function parseEspnEvents(data) {
     if (!comp || comp.status?.type?.state !== 'post') continue;
     const home = comp.competitors?.find(c => c.homeAway === 'home');
     const away = comp.competitors?.find(c => c.homeAway === 'away');
-    if (!home || !away) continue;
+    if (!home || !away || comp.status.type.completed === false) continue;
+    if ([home.score, away.score].some(v => !/^\d+$/.test(String(v)))) continue;
     const hs = Number(home.score);
     const as = Number(away.score);
     if (!Number.isFinite(hs) || !Number.isFinite(as)) continue;
     games.push({
+      eventId: ev.id, date: ev.date || comp.date, completed: comp.status.type.completed,
       home: home.team?.displayName || '',
       away: away.team?.displayName || '',
       homeScore: hs,
@@ -224,18 +230,24 @@ function splitGame(game) {
 
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 
-export async function gradePendingPicks({ fetchImpl = fetch, apply = false, onlyId = null, limit = Infinity, ledgerPath = LEDGER_PATH, closuresPath = null } = {}) {
+export async function gradePendingPicks({ inputRows, strict = false, fetchImpl = fetch, apply = false, onlyId = null, limit = Infinity, ledgerPath = LEDGER_PATH, closuresPath = null } = {}) {
   // closuresPath separado para el ledger paper (gradePaper): las clausuras
   // paper nunca deben mezclarse con pick_ledger_closures.jsonl del récord real.
   const closuresFile = closuresPath || path.join(path.dirname(ledgerPath), 'pick_ledger_closures.jsonl');
-  if (!fs.existsSync(ledgerPath)) return { graded: [], skipped: [], error: 'Ledger no encontrado.' };
-  const picks = fs.readFileSync(ledgerPath, 'utf-8').split('\n').filter(Boolean).map(l => JSON.parse(l));
+  if (inputRows && apply) throw new Error('No se puede sobrescribir el ledger con una vista parcial');
+  if (!inputRows && !fs.existsSync(ledgerPath)) return { graded: [], skipped: [], error: 'Ledger no encontrado.' };
+  const picks = inputRows ?? fs.readFileSync(ledgerPath, 'utf-8').split('\n').filter(Boolean).map(l => JSON.parse(l));
   const pending = picks.filter(p => p.status === 'PENDING' && (!onlyId || p.id === onlyId)).slice(0, limit);
   const cache = new Map();
   const graded = [];
   const skipped = [];
   for (const pick of pending) {
     const market = parsePickMarket(pick.pick, pick.type, pick.market);
+    if (strict && (/\b(f5|innings|1h|1q|primer tiempo|primera mitad)\b/i.test(pick.pick + ' ' + pick.type)
+      || (market.kind === 'total' && !Number.isInteger(2 * market.line)))) {
+      skipped.push({id: pick.id, reason:'Requiere liquidación específica.'});
+      continue;
+    }
     if (market.kind === 'prop' || market.kind === 'unknown') {
       skipped.push({ id: pick.id, reason: market.reason || 'Mercado no calificable.' });
       continue;
@@ -267,7 +279,18 @@ export async function gradePendingPicks({ fetchImpl = fetch, apply = false, only
       continue;
     }
     const { home, away } = splitGame(pick.game);
-    const game = findGame(games, home, away);
+    let candidates = games;
+    if (strict) {
+      // Sólo finales inequívocos del mismo horario. Una doble cartelera
+      // o un cambio de hora requieren conciliación manual.
+      const exact = games.filter(g => g.completed && g.eventId
+        && Math.abs(Date.parse(g.date) - Date.parse(pick.gameDate)) <= 30 * 60000
+        && ((normalizeTeamName(home) === normalizeTeamName(g.home) && normalizeTeamName(away) === normalizeTeamName(g.away))
+          || (normalizeTeamName(home) === normalizeTeamName(g.away) && normalizeTeamName(away) === normalizeTeamName(g.home))));
+      candidates = [...new Map(exact.map(g => [g.eventId, g])).values()];
+      if (candidates.length !== 1) candidates = [];
+    }
+    const game = findGame(candidates, home, away);
     if (!game) {
       skipped.push({ id: pick.id, reason: `Partido no encontrado en ESPN (${pick.league}, ${String(pick.gameDate).slice(0, 10)}).` });
       continue;
@@ -282,7 +305,7 @@ export async function gradePendingPicks({ fetchImpl = fetch, apply = false, only
     graded.push({
       id: pick.id, pick, market, game,
       result,
-      score: game.score,
+      score: `${homeScore}-${awayScore}`,
       pnlUnits: computePnl(result, pick.placedOdds, pick.stakeUnits),
     });
   }

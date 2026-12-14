@@ -196,6 +196,9 @@ export function findEvent(events, homeName, awayName, gameDateMs, toleranceMs = 
 // ---------------------------------------------------------------------------
 function pickMarket(pick) {
   const p = String(pick.pick || '').toLowerCase();
+  if (parsePickMarket(pick.pick, pick.type, pick.market).kind === 'prop') {
+    return { market: 'unsupported', reason: 'Prop sin cierre comparable' };
+  }
   // Primero lo no cubierto: los props ("Más de 1.5 Tiros") contienen "más de"
   // y un número, y sin este orden se confundirían con un total.
   if (/doble|o empate| 1x| x2|ambos|btts|tiros|prop|f5|innings|corners|tarjetas|ponches/.test(p)) {
@@ -304,7 +307,7 @@ export async function fetchEspnOdds(pick, fetchFn = globalThis.fetch, cache = ne
   const ev = findEvent(events, homeName, awayName, gameDateMs);
   if (!ev) return { ok: false, reason: `Partido no encontrado en ESPN (${mapping.league}, ${String(pick.gameDate).slice(0, 10)})` };
   const state = ev.competitions?.[0]?.status?.type?.state;
-  if (state && state !== 'pre') return { ok: false, reason: `Partido ya no está pre-juego (estado ${state}); ESPN ya no publica cuotas` };
+  if (state !== 'pre') return { ok: false, reason: `Partido ya no está pre-juego (estado ${state}); ESPN ya no publica cuotas` };
 
   if (mapping.kind === 'soccer') {
     // El scoreboard de fútbol trae odds=[null]; el resumen por evento sí.
@@ -499,20 +502,23 @@ export function readStoredClosures(closingFile) {
 // cierre cambia entre corridas, la identidad cambia y sí se guarda (la
 // reconciliación toma la captura más reciente como cierre).
 export function closingIdentityKey(rec) {
-  return `${rec?.pickId || ''}|${rec?.closingOdds ?? 'null'}|${rec?.gameDate || ''}`;
+  return JSON.stringify([rec.pickId, rec.gameDate, rec.closingLine, rec.closingOdds]);
 }
 
 // Filtra los cierres recién capturados contra los ya guardados. Puro: no
 // toca I/O. Devuelve los nuevos y cuántos duplicados se omitieron. Dos
 // capturas idénticas dentro de la misma tanda también colapsan a una.
 export function dedupeClosingRecords(freshRecords, storedRecords) {
-  const seen = new Set((storedRecords || []).map(closingIdentityKey));
+  // A → B → A es un cambio real. Sólo omitir repeticiones consecutivas.
+  const seen = new Map();
+  const key = r => JSON.stringify([r.pickId, r.gameDate]);
+  for (const r of storedRecords || []) seen.set(key(r), closingIdentityKey(r));
   const newRecords = [];
   let skipped = 0;
   for (const r of freshRecords || []) {
     const k = closingIdentityKey(r);
-    if (seen.has(k)) { skipped += 1; continue; }
-    seen.add(k);
+    if (seen.get(key(r)) === k) { skipped += 1; continue; }
+    seen.set(key(r), k);
     newRecords.push(r);
   }
   return { newRecords, skipped };
@@ -530,51 +536,35 @@ function identitiesMatch(rec, row) {
   return true;
 }
 
-// Adjunta los cierres guardados (closing_ledger.jsonl) a las filas del ledger
-// que ya existen y aún no tienen cierre. El pick entra al ledger días
-// después del partido (realImport), así que sin este paso el cierre capturado
-// antes del inicio quedaría huérfano. Reglas: nunca sobrescribe un cierre ya
-// guardado (closingCapturedAt o closingOdds presentes); si varias filas
-// coinciden con un registro no se adjunta a ninguna (ambigüedad); si varios
-// registros coinciden con una fila gana el más reciente (la última captura
-// antes del inicio es el cierre). Pura (sin I/O) para poder probarla.
+// Las capturas automáticas pueden actualizarse antes del inicio. Se
+// preservan cierres manuales sin fuente o sin sello temporal verificable.
 export function reconcileStoredClosures(localRows, storedRecords, { ledgerIdByPickKey = {} } = {}) {
-  const records = (storedRecords || []).filter(r => r && r.game && r.pick && r.gameDate);
-  const byPickId = new Map();
-  for (const r of records) {
-    if (!r.pickId) continue;
-    const prev = byPickId.get(r.pickId);
-    if (!prev || Date.parse(r.capturedAt || '') > Date.parse(prev.capturedAt || '')) byPickId.set(r.pickId, r);
-  }
-  const ledgerIdByKey = ledgerIdByPickKey || {};
+  const records = (storedRecords || []).filter(r => r?.game && r.pick
+    && Date.parse(r.capturedAt) < Date.parse(r.gameDate));
   const attached = [];
   const rows = (localRows || []).map(row => {
-    if (row.closingCapturedAt || row.closingOdds != null) return row;
-    let rec = byPickId.get(row.id) || null;
-    if (!rec) {
-      const keyEntry = Object.entries(ledgerIdByKey).find(([, lid]) => lid === row.id);
-      if (keyEntry) rec = byPickId.get(keyEntry[0]) || null;
-    }
-    if (!rec) {
-      const cands = records.filter(r => identitiesMatch(r, row));
-      if (cands.length === 1) {
-        rec = cands[0];
-      } else if (cands.length > 1) {
-        // Varias capturas del mismo pick en la ventana: gana la más reciente.
-        const keys = new Set(cands.map(r => `${r.game}|${r.pick}|${r.gameDate}|${r.placedOdds}`));
-        if (keys.size === 1) {
-          cands.sort((a, b) => Date.parse(b.capturedAt || '') - Date.parse(a.capturedAt || ''));
-          rec = cands[0];
-        }
-      }
-    }
+    if ((row.closingCapturedAt || row.closingOdds != null)
+      && (row.closingSource !== 'espn_draftkings' || !Number.isFinite(Date.parse(row.closingCapturedAt)))) return row;
+    const direct = r => r.pickId === row.id || ledgerIdByPickKey[r.pickId] === row.id;
+    const valid = records.filter(r => identitiesMatch(r, row)
+      && Date.parse(r.capturedAt) < Date.parse(row.gameDate)
+      && (!row.timestamp || Date.parse(r.capturedAt) >= Date.parse(row.timestamp))
+      && (!row.closingCapturedAt || Date.parse(r.capturedAt) > Date.parse(row.closingCapturedAt)));
+    const candidates = valid.filter(r => direct(r) || (!ledgerIdByPickKey[r.pickId]
+      && !localRows.some(other => other !== row && (other.id === r.pickId || identitiesMatch(r, other)))));
+    const rec = candidates.sort((a,b) => Date.parse(b.capturedAt) - Date.parse(a.capturedAt))[0];
     if (!rec) return row;
     attached.push({
       rowId: row.id, pickId: rec.pickId || null, origin: rec.origin || null,
       closingOdds: rec.closingOdds ?? null, clvPct: rec.clvPct ?? null,
       closingLine: rec.closingLine ?? null, lineMoved: Boolean(rec.lineMoved),
     });
-    return { ...row, ...closingFieldsOf(rec) };
+    const fields = closingFieldsOf(rec);
+    const market = pickMarket(row);
+    const moved = rec.lineMoved || (market.line != null && market.line !== rec.closingLine);
+    fields.clvPct = moved ? null : clvPct(Number(row.placedOdds ?? row.odds), fields.closingOdds);
+    fields.beatClosingLine = fields.clvPct == null ? null : fields.clvPct > 0;
+    return { ...row, ...fields };
   });
   return { rows, attached };
 }
@@ -589,13 +579,18 @@ export function duePicks(rows, nowMs, windowMins) {
     && Date.parse(r.gameDate) > nowMs && Date.parse(r.gameDate) <= until);
 }
 
-export async function captureForPick(pick, fetchFn = globalThis.fetch, cache = new Map()) {
-  const [homeName, awayName] = String(pick.game || '').split(' vs ').map(s => s.trim());
+export async function captureForPick(pick, fetchFn = globalThis.fetch, cache = new Map(), clock = Date.now) {
   const fetched = await fetchEspnOdds(pick, fetchFn, cache);
   if (!fetched.ok) return { id: pick.id, ok: false, reason: fetched.reason };
-  const ext = extractClosing(pick, fetched.odds, homeName, awayName);
+  const comp = fetched.event.competitions[0];
+  const { home, away } = competitorsOf(comp);
+  const provider = fetched.odds.provider?.name;
+  if (provider && !/draftkings/i.test(provider)) return {ok:false, reason:'Proveedor de cierre distinto'};
+  // Los lados de la cuota pertenecen a la orientación de ESPN.
+  const ext = extractClosing(pick, fetched.odds, home.displayName || home.name, away.displayName || away.name);
   if (!ext.ok) return { id: pick.id, ok: false, reason: ext.reason };
-  const capturedAt = new Date().toISOString();
+  const capturedAt = new Date(clock()).toISOString();
+  if (!(Date.parse(capturedAt) < Math.min(Date.parse(pick.gameDate), Date.parse(fetched.event.date || comp.date)))) return { ok: false, reason: 'Inicio alcanzado' };
   const record = {
     pickId: pick.id, capturedAt, source: 'espn_draftkings',
     origin: pick.origin || 'ledger',
@@ -720,14 +715,12 @@ async function main() {
     const closingLines = newRecords.map(r => JSON.stringify(r)).join('\n') + '\n';
     fs.appendFileSync(closingFile, closingLines, 'utf-8');
   }
-  // 2. Ledger local: solo campos de cierre; status/result/pnl intactos.
-  // La fusión conserva todas las filas locales y agrega los picks
-  // capturados que no existen en local (con su contenido de GitHub).
-  const merged = mergeCapturedClosures(reconciled, rows, newRecords);
+  // El registro real se concilia al leerlo. Solo se materializa el experimental.
+  const merged = args.paper ? mergeCapturedClosures(reconciled, rows, newRecords) : localRows;
   if (JSON.stringify(merged) !== JSON.stringify(localRows)) {
     writeRows(ledgerFile, merged);
   }
-  console.log(`Guardado: ${newRecords.length} cierre(s) nuevo(s) en ${closingFile}${skipped ? ` (${skipped} duplicado(s) omitido(s))` : ''}; ${attached.length} cierre(s) reconciliado(s) en ${ledgerFile}.`);
+  console.log(`Guardado: ${newRecords.length} cierre(s) nuevo(s) en ${closingFile}${skipped ? ` (${skipped} duplicado(s) omitido(s))` : ''}; ${attached.length} cierre(s) conciliables para ${ledgerFile}.`);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

@@ -387,7 +387,7 @@ export async function flushLedgerMirrors() {
   return Promise.allSettled([...pendingLedgerMirrors]);
 }
 
-function buildLedgerEntry(pick, effectiveStake = 1.0) {
+export function buildLedgerEntry(pick, effectiveStake = 1.0) {
   const market = parsePickMarket(pick.pick, pick.type, pick.market);
   return {
     id: pick.id,
@@ -405,7 +405,7 @@ function buildLedgerEntry(pick, effectiveStake = 1.0) {
     placedOdds: parseValidDecimalOdds(pick.odds),
     closingOdds: null,
     clvPct: null,
-    prob: parseFloat(pick.prob) || 60.0,
+    prob: parseFloat(pick.prob) || null,
     rawProb: pick.rawProb ? parseFloat(pick.rawProb) : null,
     evPct: Number.isFinite(pick.evPct) ? Number(pick.evPct.toFixed(2)) : null,
     confidenceTier: pick.confidence?.tier || null,
@@ -602,10 +602,11 @@ export function updatePickLedgerResult(entry) {
 /**
  * Lee el Ledger persistente desde la nube de Telegram (comprimido con Deflate + Base64)
  */
-export async function loadCloudLedger() {
-  const local = getLocalCache();
+export async function loadCloudLedger({ auditOnly = false } = {}) {
+  const local = auditOnly ? {} : getLocalCache();
   const botToken = process.env.TELEGRAM_BOT_TOKEN || TELEGRAM_BOT_TOKEN;
   if (!botToken) {
+    if (auditOnly) throw new Error("Sin conexión al registro de Telegram");
     const cleanLocal = pruneCache(local);
     if (cleanLocal._meta?.dynamicElo) hydrateDynamicEloFromCloud(cleanLocal._meta.dynamicElo);
     return cleanLocal;
@@ -614,6 +615,7 @@ export async function loadCloudLedger() {
   try {
     const res = await fetch(`https://api.telegram.org/bot${botToken}/getMyCommands?language_code=${CLOUD_LANG_CODE}`);
     const data = await res.json();
+    if (auditOnly && data.ok && data.result?.length === 0) return {};
     if (data.ok && Array.isArray(data.result) && data.result.length > 0) {
       const b64 = data.result
         .filter(c => c.command && c.command.startsWith('s_'))
@@ -625,6 +627,7 @@ export async function loadCloudLedger() {
         const buf = Buffer.from(b64, 'base64');
         const jsonStr = zlib.inflateRawSync(buf).toString('utf-8');
         const cloudData = JSON.parse(jsonStr);
+        if (auditOnly) return cloudData;
         // Combinar nube + local dando prioridad a registros ya auditados
         const merged = { ...local, ...cloudData };
         Object.keys(local).forEach(k => {
@@ -650,9 +653,10 @@ export async function loadCloudLedger() {
       }
     }
   } catch (err) {
-    console.warn('Aviso leyendo Cloud Ledger:', err.message);
+    if (!auditOnly) console.warn('Aviso leyendo Cloud Ledger:', err.message);
   }
 
+  if (auditOnly) throw new Error('No se pudo leer el registro remoto para auditoría');
   const cleanFallback = pruneCache(local);
   if (cleanFallback._meta?.dynamicElo) hydrateDynamicEloFromCloud(cleanFallback._meta.dynamicElo);
   // R8 (2026-11-24): sin hidratación de coeficientes Platt (ver arriba).
@@ -5088,6 +5092,8 @@ export async function runAlertEngine(options = {}) {
             votesPassed: pick.consensus?.votesPassed || 3,
             source: 'telegram',
             dispatchedToTelegram: true,
+            auditVersion: isDryRun ? null : 2,
+            evPct: pick.evPct ?? null,
             status: sentCache[pick.id]?.status || 'pending',
             audited: sentCache[pick.id]?.audited || false,
             reportedInTelegram: sentCache[pick.id]?.reportedInTelegram || false,
@@ -5309,6 +5315,8 @@ export async function runAlertEngine(options = {}) {
         votesPassed: pick.consensus?.votesPassed || 3,
         source: 'telegram',
         dispatchedToTelegram: true,
+        auditVersion: isDryRun ? null : 2,
+        evPct: pick.evPct ?? null,
         status: sentCache[pick.id]?.status || 'pending',
         audited: sentCache[pick.id]?.audited || false,
         reportedInTelegram: sentCache[pick.id]?.reportedInTelegram || false,

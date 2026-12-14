@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "alert:telegram": "node scripts/alertEngine.js",
     "audit:nightly": "node scripts/auditNightly.mjs",
+    "audit:sync": "node scripts/auditSync.mjs",
     "ledger:summary": "node scripts/closePick.mjs --summary",
     "ledger:grade": "node scripts/gradeLedger.mjs --apply --fix-clv",
     "ledger:report": "node scripts/ledgerReport.mjs",

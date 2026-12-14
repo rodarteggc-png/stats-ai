@@ -1,24 +1,10 @@
-# .github/workflows/closing-capture.yml
-# Captura de cuota de cierre (ESPN/DraftKings) para los picks PENDING, como
-# parte del proyecto: no depende de Muse ni de ninguna máquina externa.
-#
-# Cada 15 min, en la ventana de partidos, corre
-# scripts/captureClosingOdds.mjs (real + paper) y, SOLO si hubo capturas,
-# hace commit del ledger actualizado. Sin capturas no hay commit ni deploy.
-#
-# Horario (GitHub Actions usa UTC; Monterrey es UTC-6 todo el año, sin DST):
-#   15-23 UTC = 09:00-17:45 CST  |  00-05 UTC = 18:00-23:45 CST del día anterior
-#   => cubre 09:00-23:45 CST, cuando empiezan los partidos (NBA 18:00-21:00,
-#   Liga MX/MLS 18:00-21:00, NFL domingo 12:00-19:20, NCAAF sábado 11:00-21:00).
-# La captura es gratis: ESPN no tiene llave ni cuota. No toca The Odds API
-# ni API-Sports. Si una corrida falla, la siguiente (15 min después) vuelve
-# a capturar mientras el partido no haya empezado: se auto-repara.
+# Auditoría cada 15 minutos UTC. Solo se importan alertas de Telegram
+# si se habilita AUDIT_SYNC_TELEGRAM y el secreto está configurado.
 name: closing-capture
 
 on:
   schedule:
-    - cron: '*/15 15-23 * * *'
-    - cron: '*/15 0-5 * * *'
+    - cron: '*/15 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -41,15 +27,32 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Capturar cierres (real + paper)
+      - name: Auditar publicaciones, precios y resultados
+        id: audit
+        continue-on-error: true
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ vars.AUDIT_SYNC_TELEGRAM == 'true' && secrets.TELEGRAM_BOT_TOKEN || '' }}
         run: |
-          node scripts/captureClosingOdds.mjs --window-mins 90
-          node scripts/captureClosingOdds.mjs --paper --window-mins 90
+          if [ "${{ vars.AUDIT_SYNC_TELEGRAM == 'true' }}" = "true" ] && [ -z "$TELEGRAM_BOT_TOKEN" ]; then
+            echo "::error::Falta configurar Telegram"
+            exit 1
+          fi
+          node scripts/auditSync.mjs --apply
 
-      - name: Commit solo si hubo capturas
+      - name: Capturar cierres experimentales
+        run: node scripts/captureClosingOdds.mjs --paper --window-mins 90
+
+      - name: Actualizar informe solo si cambió el registro
         run: |
-          for f in data/pick_ledger.jsonl data/closing_ledger.jsonl data/paper_ledger.jsonl data/paper_closing_ledger.jsonl; do
-            [ -f "$f" ] && git add "$f"
+          for f in data/audit_picks.jsonl data/audit_results.jsonl data/closing_ledger.jsonl; do
+            if [ -f "$f" ]; then git add "$f"; fi
+          done
+          if ! git diff --cached --quiet; then
+            node scripts/ledgerReport.mjs
+            git add data/record.json public/record.json
+          fi
+          for f in data/paper_ledger.jsonl data/paper_closing_ledger.jsonl; do
+            if [ -f "$f" ]; then git add "$f"; fi
           done
           if git diff --cached --quiet; then
             echo "Sin capturas: no hay commit."
@@ -58,4 +61,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "chore(cierre): cuotas de cierre ESPN capturadas"
-          git push || (git pull --rebase && git push)
+          git push
+
+      - name: Señalar una sincronización incompleta
+        if: steps.audit.outcome == 'failure'
+        run: exit 1

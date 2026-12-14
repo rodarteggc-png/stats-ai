@@ -99,3 +99,30 @@ diarios y las correlaciones. Este análisis mide las decisiones almacenadas,
 sin simular versiones nuevas ni consultar clasificaciones actuales.
 El informe de octubre en reports/backtest-latest.json es histórico y no válido
 para estimar la eficacia. El simulador anterior se conserva en Git (6ec3444).
+
+### Auditoría automática V2
+
+- `npm run audit:sync` simula la sincronización sin escribir archivos.
+  `npm run audit:sync -- --apply` agrega publicaciones y resultados a
+  `data/audit_picks.jsonl` y `data/audit_results.jsonl`, y precios a
+  `data/closing_ledger.jsonl`. `npm run ledger:report` actualiza las dos
+  copias del informe. El libro histórico tiene prioridad por ID.
+- El flujo closing-capture está programado cada 15 minutos UTC en la rama
+  predeterminada. La hora efectiva depende de GitHub Actions. Requiere permiso
+  de escritura para sus archivos de datos. El flujo funciona con las filas
+  locales si no se habilita Telegram.
+- Para sincronizar las nuevas alertas del motor desplegado, configurar en
+  Actions el secreto TELEGRAM_BOT_TOKEN del mismo bot y la variable
+  AUDIT_SYNC_TELEGRAM=true. Activar solo si se acepta que las selecciones,
+  cuotas e importes sean visibles a quienes lean el repositorio antes del
+  partido. El lector solo importa despachos confirmados con auditVersion 2.
+  No reenvía mensajes. El almacenamiento temporal del bot tiene capacidad
+  limitada, así que una interrupción prolongada puede requerir importar
+  el espejo por separado.
+- El cierre es la última cuota observada antes del inicio en la ventana
+  de 90 minutos. No garantiza la última operación del mercado. Si cambia la
+  línea se conserva el movimiento sin atribuir CLV. Capturas consecutivas
+  idénticas se compactan. Los resultados ambiguos, props y mercados sin
+  cobertura quedan pendientes. Revisar missingQuote y pendingReview en Actions.
+- Para detener la automatización, deshabilitar closing-capture en Actions.
+  Conservar los archivos JSONL incluso al revertir el código.

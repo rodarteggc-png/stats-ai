@@ -35,3 +35,78 @@ test('replay sin cuotas asumidas ni fuga temporal, Kelly numérico y CLV indepen
   assert.throws(()=>calculateKellyStake(55,1.9,'futbol'),RangeError);
   assert.equal(runBacktest([]).flat.roiPct,null);
 });
+
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { syncAudit } from './auditSync.mjs';
+import { readLedgerRows } from './ledgerReport.mjs';
+import { reconcileStoredClosures, dedupeClosingRecords } from './captureClosingOdds.mjs';
+
+test('auditoría automática de publicación, cierre, liquidación e idempotencia sin modificar el histórico', async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'stats-audit-'));
+  t.after(() => fs.rmSync(dir, {recursive:true,force:true}));
+  const ledger = path.join(dir, 'pick_ledger.jsonl');
+  const original = JSON.stringify({...row, id:'historical', game:'X vs Y'}) + '\n';
+  fs.writeFileSync(ledger, original);
+  const start = Date.parse(row.gameDate);
+  let now = start - 1800000;
+  const alert = {...row, game:'Indiana Pacers vs Washington Wizards', pick:'UNDER 225.5 Pts',
+    timestamp:Date.parse(row.timestamp), odds:1.95, stakeUnits:1, sport:'Baloncesto', league:'NBA',
+    auditVersion:2, source:'telegram', dispatchedToTelegram:true};
+  const cache = { a:alert, dry:{...alert,id:'dry',auditVersion:null}, paper:{...alert,id:'paper',source:'paper'} };
+  const fetchImpl = async () => Response.json({events:[{id:'123',date:row.gameDate,competitions:[{
+    status:{type:{state:now < start ? 'pre' : 'post',completed:now > start}},
+    competitors:[{homeAway:'home',team:{displayName:'Indiana Pacers'},score:'100'},
+      {homeAway:'away',team:{displayName:'Washington Wizards'},score:'102'}],
+    odds:[{provider:{name:'DraftKings'}, total:{under:{close:{line:'u225.5',odds:'-110'}},
+      over:{close:{line:'o225.5',odds:'-110'}}}}],
+  }]}]});
+  const opts = {dir,cache,fetchImpl,clock:()=>now,apply:true};
+  await syncAudit({...opts,apply:false});
+  assert.equal(fs.readdirSync(dir).length,1);
+  const first = await syncAudit(opts);
+  assert.equal(first.added,1);
+  assert.equal(first.captured,1);
+  assert.equal((await syncAudit(opts)).captured,0);
+  now = start + 10800000;
+  assert.equal((await syncAudit(opts)).graded,1);
+  assert.equal((await syncAudit(opts)).graded,0);
+  const rows = readLedgerRows(dir);
+  assert.equal(rows.length,2);
+  const pick = rows.find(r=>r.id === 'a');
+  assert.equal(pick.result,'WON');
+  assert.equal(pick.pnlUnits,0.95);
+  assert.ok(pick.clvPct > 0);
+  assert.equal(fs.readFileSync(ledger,'utf8'),original);
+});
+
+test('el último precio válido reemplaza al provisional incluso si regresa al precio inicial', () => {
+  const pick = {...row,game:'A vs B',closingSource:'espn_draftkings',closingOdds:1.8,
+    closingCapturedAt:'2026-12-01T12:10:00Z'};
+  const quote = { ...pick,pickId:'a',source:'espn_draftkings',closingLine:2.5,
+    capturedAt:'2026-12-01T12:20:00Z',closingOdds:1.8 };
+  const moved = {...quote,capturedAt:'2026-12-01T12:30:00Z',closingOdds:2};
+  const last = {...quote,capturedAt:'2026-12-01T12:59:00Z'};
+  assert.equal(dedupeClosingRecords([last],[quote,moved]).newRecords.length,1);
+  const late = {...moved,capturedAt:row.gameDate};
+  const wrong = {...moved,pick:'UNDER 2.5 Goles',capturedAt:'2026-12-01T12:59:59Z'};
+  const [result] = reconcileStoredClosures([pick],[quote,moved,last,late,wrong]).rows;
+  assert.equal(result.closingCapturedAt,last.capturedAt);
+  assert.equal(result.clvPct,5.6);
+  assert.equal(reconcileStoredClosures([pick],[{...moved,closingLine:3.5}]).rows[0].clvPct,null);
+});
+
+test('la liquidación automática no toma un partido vecino ni un partido sin finalizar', async () => {
+  const { gradePendingPicks } = await import('./gradeLedger.mjs');
+  const pick = {...row, status:'PENDING', game:'Indiana Pacers vs Washington Wizards', sport:'Baloncesto', league:'NBA'};
+  const event = (id,date,completed) => ({id,date,competitions:[{
+    status:{type:{state:'post',completed}},
+    competitors:[{homeAway:'home',team:{displayName:'Indiana Pacers'},score:'100'},
+      {homeAway:'away',team:{displayName:'Washington Wizards'},score:'102'}],
+  }]});
+  const events = [event('other','2026-11-30T13:00:00Z',true),event('live',row.gameDate,false)];
+  const {graded,skipped} = await gradePendingPicks({inputRows:[pick],strict:true,fetchImpl:async()=>Response.json({events})});
+  assert.equal(graded.length,0);
+  assert.equal(skipped.length,1);
+});
