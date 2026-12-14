@@ -26,6 +26,9 @@
  * @returns {{ kellyPct: string, units: string, rawUnits: number, riskLevel: string, edge: string }}
  */
 export function calculateKellyStake(modelProb, decimalOdds, fraction = 0.10, maxUnitsCap = 2.0) {
+  if (!Number.isFinite(fraction) || fraction <= 0 || fraction > 1 || !Number.isFinite(maxUnitsCap) || maxUnitsCap <= 0) {
+    throw new RangeError('Kelly requiere una fracción numérica en (0, 1] y un tope positivo');
+  }
   let pVal = 0;
   if (typeof modelProb === 'string') {
     pVal = parseFloat(modelProb.replace('%', '').trim());

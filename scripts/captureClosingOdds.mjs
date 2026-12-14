@@ -1,3 +1,4 @@
+import { parsePickMarket } from '../src/utils/pickMarket.js';
 // scripts/captureClosingOdds.mjs
 // Captura de cuota de cierre con ESPN (DraftKings), GRATIS, sin llave ni cuota.
 // Uso: node scripts/captureClosingOdds.mjs [--dry-run] [--window-mins 90] [--paper] [--test-event nba:401909966]
@@ -202,9 +203,9 @@ function pickMarket(pick) {
   }
   const total = p.match(/(?:over|under|más de|menos de)\s*(\d+(?:\.\d+)?)/);
   if (total) return { market: 'total', isOver: /over|más de/.test(p), line: Number(total[1]) };
-  const spread = p.match(/(?:^|\s)([+-]\d+(?:\.\d+)?)(?:\s|$)/);
-  if (spread && /(spread|hándicap|handicap|runline|cubre|\+1\.5|-1\.5|\+2\.5)/.test(p)) {
-    return { market: 'spread', line: Number(spread[1]) };
+  const parsed = parsePickMarket(pick.pick, pick.type, pick.market);
+  if (parsed.kind === 'spread') {
+    return parsed.line == null ? { market: 'unsupported', reason: 'Sin línea' } : { market: 'spread', line: parsed.line };
   }
   if (/\bempate\b|\bdraw\b/.test(p)) return { market: 'moneyline', side: 'draw' };
   return { market: 'moneyline', side: null }; // equipo por nombre

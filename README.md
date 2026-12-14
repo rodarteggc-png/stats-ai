@@ -64,7 +64,7 @@ npm run build
 # Ejecutar escaneo de alertas en modo Dry-Run (sin enviar a Telegram)
 npm run alert:telegram -- --dry-run --verbose
 
-# Ejecutar suite de backtesting forense
+# Reproducir pronósticos originales con cuota documentada antes del inicio
 npm run backtest
 ```
 
@@ -87,3 +87,15 @@ ODDS_API_KEY=tu_odds_api_key_aqui
 
 ## 📄 Licencia
 Privado © Stats-AI Pro. Todos los derechos reservados.
+
+### Validación de pronósticos
+
+`npm run backtest` imprime un JSON reproducible con la probabilidad del mercado
+elegido, Brier, retorno plano, Kelly 1/10 con tope de 2 unidades y cobertura CLV.
+Exige alerta original, fecha con zona anterior al inicio, resultado y precio de
+fuente market, espn o propline. Informa las exclusiones. Una fuente declarada
+no prueba que la cuota fuera ejecutable. El escenario Kelly ignora los topes
+diarios y las correlaciones. Este análisis mide las decisiones almacenadas,
+sin simular versiones nuevas ni consultar clasificaciones actuales.
+El informe de octubre en reports/backtest-latest.json es histórico y no válido
+para estimar la eficacia. El simulador anterior se conserva en Git (6ec3444).

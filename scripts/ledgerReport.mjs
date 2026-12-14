@@ -104,7 +104,7 @@ export function computeLedgerReport(rows) {
   }
   const overall = summarize(closed);
   const marketOf = (r) => {
-    const m = parsePickMarket(r.pick, r.type);
+    const m = parsePickMarket(r.pick, r.type, r.market);
     return { btts: 'BTTS', total: 'Totales', spread: 'Spread/Hándicap', doubleChance: 'Doble oportunidad', moneyline: 'Moneyline', prop: 'Player prop', unknown: 'Sin clasificar' }[m.kind] || 'Sin clasificar';
   };
   const bucketOf = (r) => {

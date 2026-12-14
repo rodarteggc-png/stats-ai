@@ -74,44 +74,9 @@ export function isTeamMatch(a, b) {
 // ---------------------------------------------------------------------------
 // Interpretación del mercado del pick (texto libre en español)
 // ---------------------------------------------------------------------------
-const PROP_KEYWORDS = ['tiros a puerta', 'remate', 'remates', 'tiros', 'goles de', 'asistencia',
-  'tarjeta', 'córner', 'corner', 'esquina', 'rebotes', 'asistencias', 'puntos de',
-  'yardas', 'touchdown', 'pases de', 'recepciones', 'ponches', 'bases', 'strikeout'];
+import { parsePickMarket } from '../src/utils/pickMarket.js';
+export { parsePickMarket };
 
-export function parsePickMarket(pick, type = '') {
-  const raw = String(pick || '');
-  const text = raw.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-  if ((type || '').toLowerCase().includes('prop') || PROP_KEYWORDS.some(k => text.includes(k))) {
-    return { kind: 'prop', reason: 'Player/stat prop: requiere boxscore por jugador, no se califica con el marcador.' };
-  }
-  if (text.includes('ambos equipos anotan') || text.includes('btts')) {
-    const no = text.includes(': no') || text.includes(' no (') || /\bno\b.*btts/.test(text);
-    return { kind: 'btts', value: no ? 'no' : 'yes' };
-  }
-  const dc = raw.match(/^(.*?)\s+o\s+empate\s*\((1x|x2|12)\)/i);
-  if (dc) {
-    return { kind: 'doubleChance', team: dc[1].trim(), side: dc[2].toUpperCase() };
-  }
-  const total = text.match(/(over|under)\s+(\d+(?:\.\d+)?)/);
-  if (total) {
-    return { kind: 'total', side: total[1], line: Number(total[2]) };
-  }
-  const spread = raw.match(/^(.*?)\s*([+-]\d+(?:\.\d+)?)\b/);
-  if (spread && /(cubre linea|handicap|runline|carreras)/.test(text)) {
-    return { kind: 'spread', team: spread[1].trim(), line: Number(spread[2]) };
-  }
-  const ml = raw.match(/^victoria\s+(.+)$/i) || raw.match(/^(.+?)\s+(moneyline|ml)\b/i);
-  if (ml) {
-    const isThreeWay = /\b1x2\b/i.test(`${raw} ${type}`);
-    const team = ml[1].replace(/\s*\(1x2\)\s*$/i, '').trim();
-    return { kind: 'moneyline', team, ...(isThreeWay ? { isThreeWay } : {}) };
-  }
-  return { kind: 'unknown', reason: `Mercado no reconocido en: "${raw}"` };
-}
-
-// ---------------------------------------------------------------------------
-// Calificación pura (sin red): devuelve 'WON' | 'LOST' | 'PUSH' | null
-// ---------------------------------------------------------------------------
 export function gradePick(market, homeName, awayName, homeScore, awayScore) {
   if (!market || market.kind === 'prop' || market.kind === 'unknown') return null;
   const hs = Number(homeScore);
@@ -133,6 +98,7 @@ export function gradePick(market, homeName, awayName, homeScore, awayScore) {
       return market.side === 'over' ? (total > market.line ? 'WON' : 'LOST') : (total < market.line ? 'WON' : 'LOST');
     }
     case 'spread': {
+      if (!market.team || !Number.isInteger(market.line * 2) || market.line == null) return null;
       const mine = teamScore(market.team);
       if (mine === null) return null;
       const opp = isTeamMatch(market.team, homeName) ? as : hs;
@@ -269,7 +235,7 @@ export async function gradePendingPicks({ fetchImpl = fetch, apply = false, only
   const graded = [];
   const skipped = [];
   for (const pick of pending) {
-    const market = parsePickMarket(pick.pick, pick.type);
+    const market = parsePickMarket(pick.pick, pick.type, pick.market);
     if (market.kind === 'prop' || market.kind === 'unknown') {
       skipped.push({ id: pick.id, reason: market.reason || 'Mercado no calificable.' });
       continue;

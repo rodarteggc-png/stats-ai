@@ -1,3 +1,4 @@
+import { parsePickMarket } from '../src/utils/pickMarket.js';
 // scripts/alertEngine.js
 // MOTOR CUANTITATIVO EN SEGUNDO PLANO & AUDITORÍA FORENSE CON PERSISTENCIA CLOUD - STATS-AI PRO
 import fs from 'fs';
@@ -387,6 +388,7 @@ export async function flushLedgerMirrors() {
 }
 
 function buildLedgerEntry(pick, effectiveStake = 1.0) {
+  const market = parsePickMarket(pick.pick, pick.type, pick.market);
   return {
     id: pick.id,
     timestamp: new Date().toISOString(),
@@ -395,6 +397,9 @@ function buildLedgerEntry(pick, effectiveStake = 1.0) {
     game: pick.game || `${pick.match?.home?.name || 'Local'} vs ${pick.match?.away?.name || 'Visitante'}`,
     gameDate: pick.gameDate || new Date().toISOString(),
     pick: pick.pick,
+    market: market.kind,
+    line: market.line ?? null,
+    selection: market.team ?? market.side ?? market.value ?? null,
     tier: pick.isTopJoya ? 'TIER_1_VIP' : (pick.isWhalePick ? 'TIER_1_ESTELAR' : 'TIER_2_ACTION'),
     type: pick.type || 'Apuesta',
     placedOdds: parseValidDecimalOdds(pick.odds),
@@ -1975,8 +1980,7 @@ export function classifyOpportunity(opp = {}) {
   // El modo paper los registra con este motivo y los califica, para decidir
   // con evidencia cuándo re-activarlos.
   if (SPREADS_PAUSED) {
-    const isSpread = (opp.type || '').toUpperCase().includes('SPREAD')
-      || pickStr.includes('cubre') || pickStr.includes('hándicap') || pickStr.includes('handicap');
+    const isSpread = parsePickMarket(opp.pick, opp.type, opp.market).kind === 'spread';
     // R1 (2026-11-24, fase 1): TODOS los spreads en pausa, incluida la NBA
     // con ratings en vivo (la excepción 2026-11-16 queda revocada: el
     // forense muestra 1W-12L y el modelo actual de spreads NBA tiene n=0
