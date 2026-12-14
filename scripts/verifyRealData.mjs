@@ -1,3 +1,4 @@
+import { getGameWeather } from '../src/services/weatherService.js';
 // Comprobaciones reproducibles con fuentes externas. No escribe en el registro.
 import assert from 'node:assert/strict';
 import { readLedgerRows } from './ledgerReport.mjs';
@@ -6,13 +7,63 @@ import { gradePendingPicks } from './gradeLedger.mjs';
 import { runBacktest } from './backtest.js';
 import { shadowReport } from './calibrationShadow.mjs';
 import { starters } from '../src/services/confirmedLineups.js';
-import { observeContext } from './realContext.mjs';
+import { rotation } from '../src/services/sportEvidence.js';
+import { footballMetrics } from '../src/services/sportsApi.js';
+import { fetchLiveMlbTeamStats, fetchPitcherKStats, lastMlbGame } from '../src/services/mlbObserved.js';
+import { recentGames, observeContext } from './realContext.mjs';
 import { getSleeperInjuries } from '../src/services/sleeperService.js';
 
 const base = 'https://site.api.espn.com/apis/site/v2/sports';
 const rows = readLedgerRows();
 const historical = rows.filter(r => r.id.endsWith('-401869963'));
 const checks = {
+  async forecast() {
+    const start = new Date(Date.now() + 2 * 3600000).toISOString();
+    const weather = await getGameWeather('Jacksonville Jaguars','nfl',start);
+    assert.equal(weather?.forecastFor, start.slice(0,13) + ':00Z');
+    assert.ok(Number.isFinite(weather.windMph));
+    return { stadium:weather.stadiumName, forecastFor:weather.forecastFor, windMph:weather.windMph };
+  },
+  async footballEfficiency() {
+    const report = {};
+    for (const [league, id] of [['nfl','11'],['college-football','333']]) {
+      const data = await espnJson(base + '/football/' + league + '/teams/' + id + '/statistics');
+      const metrics = footballMetrics(data, id);
+      assert.ok(metrics.ypp > 0 && metrics.yppAllowed > 0 && Number.isFinite(metrics.to));
+      assert.equal(footballMetrics(data, 'wrong-team').ypp, null);
+      report[league] = { id, season:metrics.season, ypp:metrics.ypp, allowed:metrics.yppAllowed, turnoverDiff:metrics.to };
+    }
+    return report;
+  },
+  async seasonSplits() {
+    const report = {};
+    for (const [path,id] of [['soccer/eng.1','359'],['football/college-football','333']]) {
+      const url = base + '/' + path + '/teams/' + id + '/schedule' + (id === '333' ? '?season=2026&seasontype=2' : '');
+      const schedule = await espnJson(url);
+      const games = recentGames(schedule, id, Date.now());
+      assert.ok(games?.length && games.every(g => g.id && g.opponent && g.venue));
+      report[path] = { id, completed:games.length, home:games.filter(g => g.venue === 'home').length,
+        away:games.filter(g => g.venue === 'away').length, ranked:games.map(g => g.opponentRank).filter(Boolean) };
+    }
+    return report;
+  },
+  async mlbPitching() {
+    const team = await fetchLiveMlbTeamStats(147, 2025);
+    const pitcher = await fetchPitcherKStats(608331, 2025);
+    assert.ok(team.bullpenWhip > 0 && team.ops > 0 && pitcher.whip > 0 && pitcher.k9 > 0);
+    const workload = await lastMlbGame(147,Date.parse('2025-07-04T08:00:00Z'),espnJson);
+    assert.ok(workload?.gamePk === 777260 && workload.reliefPitches > 0 && workload.exitVelocityMph > 0);
+    return { historicalOnly:2025, teamId:147, workload, team, pitcherId:608331, pitcher };
+  },
+  async nbaRotation() {
+    const box = await espnJson(base + '/basketball/nba/summary?event=401910091');
+    const previous = { id:'401910091', date:box.header.competitions[0].date };
+    const players = rotation(box,'30',previous);
+    assert.ok(players?.length >= 5);
+    assert.equal(rotation(box,'30',{...previous,id:'other'}),null);
+    return { historicalOnly:previous.id, team:'30', players:players.length, minutes:players.reduce((n,p)=>n+p.minutes,0) };
+  },
+
   async historicalESPN() {
     assert.equal(historical.length,2);
     const summary = await espnJson(base+'/football/college-football/summary?event=401869963');

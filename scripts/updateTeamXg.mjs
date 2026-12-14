@@ -24,9 +24,8 @@
 // CONSECUENCIA: no hay backfill masivo posible en Free. El batch es
 // ACUMULATIVO: cada día lee las listas de ayer+hoy, guarda los fixtureIds
 // de los equipos del universo, trae statistics solo de los NUEVOS y
-// engrosa la ventana (últimos 5, mín 3). La cobertura publicable (≥50%)
-// llega tras ~2 semanas de corridas diarias; mientras, el motor usa la
-// tabla estática (fallback seguro ya cableado). El archivo se escribe
+// engrosa la ventana (últimos 5, mín 3). Sin cobertura para ambos equipos,
+// el radar y el motor excluyen el partido. El archivo se escribe
 // SIEMPRE (es el estado de acumulación y de dedup); el PUSH lo decide el
 // cron por cobertura ≥50% (spec §1.5).
 //
@@ -675,7 +674,7 @@ async function main() {
     console.log(JSON.stringify({
       op: 'dry-run', date: dateStr, universe: universe.length,
       withHistory, withoutHistory,
-      coldStart: 'acumulación incremental en Free: cobertura ≥50% esperada tras ~2 semanas de corridas diarias; mientras, el motor usa la tabla estática',
+      coldStart: 'Acumulación incremental. Sin tres observaciones de xG por equipo y lote vigente, el partido queda excluido.',
       estimatedRequests: estRequests,
       budgetCap: DAILY_BUDGET_CAP,
       teams: universe.map((u) => ({ name: u.name, league: u.leagueName, kickoff: new Date(u.kickoffMs).toISOString(), hasHistory: Boolean(prevTeams[u.normalized]?.fixtures?.length) })),

@@ -9,7 +9,7 @@ import { getDynamicElo, updateDynamicElo } from '../src/services/history.js';
 // 1) El botón "Cargar Semana" parecía muerto: la recarga usaba cachés y
 //    React ni pintaba el estado de carga. El force reload debe re-fetchear.
 // 2) Semanas 15-16 sin cuotas en ESPN mostraban "-3" / "43.5" inventados.
-//    El modelo sigue usando -3/43.5 como prior neutro interno; la vista
+//    La ausencia queda registrada como null y la vista
 //    debe mostrar "sin línea" (los flags hasRealSpread/hasRealTotal ya
 //    existían en el objeto del partido).
 // 3) El QB venía del passingLeader del scoreboard (líder de yardas de la
@@ -145,7 +145,7 @@ function installMockFetch() {
     if (u.includes('scoreboard')) return jsonRes(scoreboardFixture());
     if (u.includes('/standings')) return jsonRes(standingsFixture());
     const statsMatch = u.match(/\/teams\/(\d+)\/statistics/);
-    if (statsMatch) return jsonRes({ results: { stats: { categories: TEAM_STATS_CATEGORIES } } });
+    if (statsMatch) return jsonRes({ team: { id: statsMatch[1] }, results: { stats: { categories: TEAM_STATS_CATEGORIES } } });
     const dcMatch = u.match(/\/teams\/(\d+)\/depthcharts/);
     if (dcMatch) {
       const qbs = DEPTH_CHARTS[dcMatch[1]];
@@ -218,16 +218,15 @@ test('fetchNflStarterQb: el titular es el primero del depth chart', async () => 
 });
 
 // ---- Sin líneas reales: flags y prior neutro del modelo intacto ----
-test('fetchNflWeekSchedule sin cuotas: hasRealSpread/hasRealTotal false y prior -3/43.5 intacto', async () => {
+test('fetchNflWeekSchedule sin cuotas: hasRealSpread/hasRealTotal false y líneas desconocidas', async () => {
   installMockFetch();
   const { games } = await fetchNflWeekSchedule(15);
   for (const g of games) {
     assert.equal(g.hasRealSpread, false, `${g.away.abbr} @ ${g.home.abbr}: sin spread real`);
     assert.equal(g.hasRealTotal, false, `${g.away.abbr} @ ${g.home.abbr}: sin total real`);
-    // El prior neutro interno del modelo NO cambia (la corrección es solo
-    // de display: la vista muestra "sin línea" con estos flags).
-    assert.equal(g.vegas.spread, -3, 'prior neutro de spread intacto');
-    assert.equal(g.vegas.overUnder, 43.5, 'prior neutro de total intacto');
+    assert.equal(g.vegas.spread, null);
+    assert.equal(g.vegas.overUnder, null);
+    assert.equal(g.home.epaNet, null);
   }
 });
 

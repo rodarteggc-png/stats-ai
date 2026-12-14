@@ -212,3 +212,19 @@ al jugador en ese XI. El buscador rechaza encuentros desconocidos y las
 tablas xG de más de 48 horas no se cargan. Siguen existiendo estimaciones
 de modelo en otros módulos, por ejemplo Elo, días de descanso por liga
 y proyecciones de córners. No se deben interpretar como observaciones.
+
+## Fases 5 y 6 en la rama stats-ai-v2
+
+El radar y el despacho consultan `prepareSlate` antes de generar candidatos. Se excluyen partidos iniciados, duplicados, sin identidad inequívoca de los equipos o con precios de más de 15 minutos o del futuro. El motor devuelve los códigos de exclusión en `excluded`. El portal muestra el recuento. La vista semanal NFL queda para consulta y el guardado automático se realiza en el radar.
+
+| Deporte | Comprobaciones y contexto | Límites |
+| --- | --- | --- |
+| Fútbol | xG de ambos equipos en el lote de API-Sports, al menos tres muestras por equipo y antigüedad máxima de 48 horas. Calendario ESPN para descanso y resultados por sede. Titularidad por ID para tiros a puerta. | Sin lote válido se excluye el partido. El historial de una competición puede omitir encuentros de otras competiciones. |
+| MLB | Identidad de ambos abridores probables, WHIP individual, OPS y WHIP de relevistas por temporada. El último juego terminado aporta pitcheos de relevo y velocidad de salida cuando están disponibles. | Un abridor probable puede cambiar. El rendimiento de un bateador no se sustituye por el promedio del equipo. |
+| NBA | Ratings de ambos equipos en vivo, minutos y titulares del último juego, horas entre inicios y reporte de Sleeper. | Una baja Out o IR del quinteto anterior, identificada por nombre completo, excluye el partido. La rotación previa no confirma la próxima. |
+| NFL | ESPN para yardas por jugada a favor y en contra, pérdidas de balón, calendario y líneas. Sleeper para bajas. | Sin EPA observado se utiliza la ruta existente por yardas. El promedio del equipo no permite publicar yardas personales del QB. |
+| NCAAF | Eficiencia de temporada, margen reciente, rivales del top 25 según ESPN y descanso. En postemporada se consulta también la temporada regular. | Un ranking ausente se deja sin clasificar. La muestra de cinco partidos describe el calendario reciente. |
+
+Los totales de fútbol americano y béisbol requieren una sede techada identificada o viento disponible. El pronóstico horario de Open-Meteo se guarda como pronóstico. La carga de relevistas, el contacto, los rivales clasificados y los desgloses por sede se registran para evaluación. Sus pesos predictivos quedan pendientes de validación. Los parámetros de Poisson, Dixon-Coles y Monte Carlo permanecen intactos. Los mercados sin simulación específica se abstienen en el voto de Monte Carlo del motor de alertas.
+
+Ejecutar `npm test`, `npm run build` y `npm run verify:real`. Esta última comprobación consulta proveedores públicos y distingue muestras históricas de previas. Los datos locales de prueba no alimentan el historial ni demuestran rentabilidad. Para comprobar el universo de fútbol sin escribir datos ni consumir cuotas privadas se puede ejecutar `npm run xg:batch:dry`.

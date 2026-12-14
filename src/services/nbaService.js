@@ -171,8 +171,8 @@ export async function fetchNbaSchedule(range = 'hoy') {
         sport: 'Baloncesto',
         league: 'NBA',
         game: `${homeName} vs ${awayName}`,
-        home: { name: homeName, score: homeScore, ...homeStreak },
-        away: { name: awayName, score: awayScore, ...awayStreak },
+        home: { espnId: homeComp.team.id, name: homeName, score: homeScore, ...homeStreak },
+        away: { espnId: awayComp.team.id, name: awayName, score: awayScore, ...awayStreak },
         homeScore,
         awayScore,
         date: evt.date,
@@ -205,7 +205,7 @@ export async function fetchNbaSchedule(range = 'hoy') {
           hasRealOdds: Boolean(homeMlDec && awayMlDec),
           provider: espnOdds.provider,
           oddsOrigin: 'espn',
-          details: `NBA Spread ${marketSpread !== null ? (marketSpread > 0 ? `+${marketSpread}` : marketSpread) : '0'} | Total ${marketTotal || 224.5}`
+          details: `NBA Spread ${marketSpread !== null ? (marketSpread > 0 ? `+${marketSpread}` : marketSpread) : '—'} | Total ${marketTotal ?? '—'}`
         },
         odds: {
           spread: marketSpread,

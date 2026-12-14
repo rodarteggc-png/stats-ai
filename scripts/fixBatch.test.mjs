@@ -347,6 +347,27 @@ async function runNbaDryRun({ withAi, gameDate = new Date(Date.now() + 2 * 36000
     if (url.includes('generativelanguage.googleapis.com')) {
       return okJson({ candidates: [{ content: { parts: [{ text: '🧠 *DICTAMEN DEL ANALISTA IA — STATS-AI PRO*\nReporte de prueba.' }] } }] });
     }
+    if (url.includes('api.sleeper.app')) return okJson({
+      a: { team:'BOS', active:true, player_id:'a' }, b: { team:'WAS', active:true, player_id:'b' }
+    });
+    const previous = new Date(Date.parse(gameDate) - 48 * 3600000).toISOString();
+    const schedule = url.match(/teams\/(\d+)\/schedule/);
+    if (schedule) {
+      const id = Number(schedule[1]);
+      return okJson({team:{id}, events:[{ id:'last-' + id, date:previous, competitions:[{
+        status:{type:{state:'post', completed:true}}, competitors:[
+          {team:{id},score:100}, {team:{id:3},score:98}
+        ] }] }]});
+    }
+    const last = url.match(/summary\?event=last-(\d+)/);
+    if (last) {
+      const id = Number(last[1]);
+      const athletes = Array.from({length:5}, (_,i) => ({
+        athlete:{id:String(i + 1), displayName:'Player ' + i}, stats:['30'], starter:true
+      }));
+      return okJson({header:{id:'last-' + id, competitions:[{date:previous,status:{type:{completed:true}}}]},
+        boxscore:{players:[{team:{id},statistics:[{labels:['MIN'],athletes}]}]}});
+    }
     if (url.includes('site.api.espn.com') && url.includes('scoreboard')) return okJson(nbaScoreboardMock(gameDate));
     if (url.includes('site.api.espn.com')) return new Response('error', { status: 500 });
     if (url.includes('api.telegram.org')) return okJson({ ok: true, result: {} });

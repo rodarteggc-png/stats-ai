@@ -1,3 +1,4 @@
+import { fetchLiveMlbTeamStats, fetchPitcherKStats } from './mlbObserved.js';
 import { observedNumber, observedOdds } from '../utils/observations.js';
 import { confirmedLineups } from './confirmedLineups.js';
 // src/services/sportsApi.js
@@ -641,102 +642,7 @@ let liveCache = {
   ncaaf: []
 };
 
-const mlbLiveStatsCache = {};
-const mlbPitcherCache = {};
 
-const mlbTopHittersMap = {
-  'New York Yankees': { name: 'Aaron Judge', iso: 0.340, slg: 0.650, avg: 0.310 },
-  'Los Angeles Dodgers': { name: 'Shohei Ohtani', iso: 0.330, slg: 0.640, avg: 0.310 },
-  'New York Mets': { name: 'Pete Alonso', iso: 0.250, slg: 0.490, avg: 0.245 },
-  'Philadelphia Phillies': { name: 'Bryce Harper', iso: 0.255, slg: 0.525, avg: 0.285 },
-  'Houston Astros': { name: 'Yordan Alvarez', iso: 0.265, slg: 0.560, avg: 0.305 },
-  'Baltimore Orioles': { name: 'Gunnar Henderson', iso: 0.260, slg: 0.530, avg: 0.280 },
-  'Boston Red Sox': { name: 'Rafael Devers', iso: 0.250, slg: 0.535, avg: 0.275 },
-  'Atlanta Braves': { name: 'Marcell Ozuna', iso: 0.280, slg: 0.580, avg: 0.305 },
-  'San Diego Padres': { name: 'Manny Machado', iso: 0.220, slg: 0.470, avg: 0.275 },
-  'Cleveland Guardians': { name: 'Jose Ramirez', iso: 0.250, slg: 0.530, avg: 0.280 },
-  'Texas Rangers': { name: 'Corey Seager', iso: 0.240, slg: 0.510, avg: 0.275 },
-  'Arizona Diamondbacks': { name: 'Ketel Marte', iso: 0.240, slg: 0.530, avg: 0.290 },
-  'Kansas City Royals': { name: 'Bobby Witt Jr.', iso: 0.255, slg: 0.585, avg: 0.330 },
-  'Minnesota Twins': { name: 'Royce Lewis', iso: 0.240, slg: 0.510, avg: 0.270 },
-  'Milwaukee Brewers': { name: 'William Contreras', iso: 0.200, slg: 0.460, avg: 0.280 },
-  'Cincinnati Reds': { name: 'Elly De La Cruz', iso: 0.220, slg: 0.480, avg: 0.260 },
-  'Chicago Cubs': { name: 'Cody Bellinger', iso: 0.210, slg: 0.460, avg: 0.270 },
-  'Seattle Mariners': { name: 'Julio Rodriguez', iso: 0.200, slg: 0.450, avg: 0.265 },
-  'San Francisco Giants': { name: 'Matt Chapman', iso: 0.210, slg: 0.455, avg: 0.250 },
-  'Tampa Bay Rays': { name: 'Brandon Lowe', iso: 0.230, slg: 0.470, avg: 0.245 },
-  'Toronto Blue Jays': { name: 'Vladimir Guerrero Jr.', iso: 0.220, slg: 0.540, avg: 0.320 }
-};
-
-async function fetchPitcherKStats(pitcherId) {
-  if (!pitcherId) return { k9: 8.5, whip: 1.25, era: 3.90 };
-  if (mlbPitcherCache[pitcherId]) return mlbPitcherCache[pitcherId];
-  try {
-    const res = await fetch(`https://statsapi.mlb.com/api/v1/people/${pitcherId}/stats?stats=season&group=pitching`);
-    if (!res.ok) throw new Error("Pitcher stats fetch failed");
-    const data = await res.json();
-    let k9 = 8.5, whip = 1.25, era = 3.90;
-    const s = data.stats?.[0]?.splits?.[0]?.stat;
-    if (s) {
-      if (s.strikeoutsPer9Inn) k9 = parseFloat(s.strikeoutsPer9Inn);
-      else if (s.strikeOuts && s.inningsPitched) {
-        const ip = parseFloat(s.inningsPitched) || 1;
-        k9 = Number(((s.strikeOuts / ip) * 9).toFixed(1));
-      }
-      if (s.whip) whip = parseFloat(s.whip);
-      if (s.era) era = parseFloat(s.era);
-    }
-    const result = { k9, whip, era };
-    mlbPitcherCache[pitcherId] = result;
-    return result;
-  } catch (err) {
-    return { k9: 8.5, whip: 1.25, era: 3.90 };
-  }
-}
-
-async function fetchLiveMlbTeamStats(teamId) {
-  if (mlbLiveStatsCache[teamId]) return mlbLiveStatsCache[teamId];
-
-  try {
-    const res = await fetch(`https://statsapi.mlb.com/api/v1/teams/${teamId}/stats?stats=season&group=hitting,pitching`);
-    if (!res.ok) throw new Error("API error");
-    const data = await res.json();
-    
-    let ops = "0.700";
-    let whip = "1.30";
-    let era = "4.00";
-    let slg = "0.415";
-    let avg = "0.248";
-    let kRate = 22.5;
-
-    data.stats?.forEach(stat => {
-      const s = stat.splits?.[0]?.stat;
-      if (s) {
-        if (stat.group?.displayName === 'hitting') {
-          if (s.ops) ops = s.ops;
-          if (s.sluggingPercentage || s.slg) slg = s.sluggingPercentage || s.slg;
-          if (s.avg || s.battingAverage) avg = s.avg || s.battingAverage;
-          if (s.strikeOuts && (s.plateAppearances || s.atBats)) {
-            const pa = s.plateAppearances || s.atBats;
-            kRate = Number(((s.strikeOuts / pa) * 100).toFixed(1));
-          }
-        }
-        if (stat.group?.displayName === 'pitching') {
-          if (s.whip) whip = s.whip;
-          if (s.era) era = s.era;
-        }
-      }
-    });
-
-    const iso = (parseFloat(slg) - parseFloat(avg)).toFixed(3);
-    const result = { ops, whip, era, slg, avg, iso, kRate };
-    mlbLiveStatsCache[teamId] = result;
-    return result;
-  } catch (err) {
-    console.error(`Error fetching MLB stats for team ${teamId}:`, err);
-    return { ops: "0.700", whip: "1.30", era: "4.00", slg: "0.415", avg: "0.248", iso: "0.167", kRate: 22.5 };
-  }
-}
 
 // ================= STANDINGS Y RACHAS REALES DE MLB (MLB STATS API) =================
 const mlbStandingsCache = { data: null, timestamp: 0 };
@@ -791,7 +697,7 @@ async function fetchRealMlbSchedule(dateRange) {
   // exige cuotas ESPN del escaneo actual (≤15 min).
   const oddsFetchedAt = new Date().toISOString();
   const { mlbStart, mlbEnd, espnDatesList } = getDateRanges(dateRange);
-  const url = `https://statsapi.mlb.com/api/v1/schedule?sportId=1&startDate=${mlbStart}&endDate=${mlbEnd}&hydrate=probablePitcher,linescore,team,decisions,lineups`;
+  const url = `https://statsapi.mlb.com/api/v1/schedule?sportId=1&startDate=${mlbStart}&endDate=${mlbEnd}&hydrate=probablePitcher,linescore,team,decisions,lineups,venue(location,fieldInfo)`;
   
   const espnScoreboardPromises = (espnDatesList || []).map(dStr =>
     fetch(`https://site.api.espn.com/apis/site/v2/sports/baseball/mlb/scoreboard?dates=${dStr}`)
@@ -836,24 +742,11 @@ async function fetchRealMlbSchedule(dateRange) {
 
         // Fetch estadísticas REALES de bateo, pitcheo y abridores anunciados
         const [hStats, aStats, hPitcherStats, aPitcherStats] = await Promise.all([
-          fetchLiveMlbTeamStats(homeTeam.team.id),
-          fetchLiveMlbTeamStats(awayTeam.team.id),
-          fetchPitcherKStats(homePitcherId),
-          fetchPitcherKStats(awayPitcherId)
+          fetchLiveMlbTeamStats(homeTeam.team.id, g.season),
+          fetchLiveMlbTeamStats(awayTeam.team.id, g.season),
+          fetchPitcherKStats(homePitcherId, g.season),
+          fetchPitcherKStats(awayPitcherId, g.season)
         ]);
-
-        const homeHitter = mlbTopHittersMap[homeTeam.team.name] || { 
-          name: `${homeTeam.team.name} Mejor Bateador`, 
-          iso: parseFloat(hStats.iso) || 0.180, 
-          slg: parseFloat(hStats.slg) || 0.420, 
-          avg: parseFloat(hStats.avg) || 0.250 
-        };
-        const awayHitter = mlbTopHittersMap[awayTeam.team.name] || { 
-          name: `${awayTeam.team.name} Mejor Bateador`, 
-          iso: parseFloat(aStats.iso) || 0.180, 
-          slg: parseFloat(aStats.slg) || 0.420, 
-          avg: parseFloat(aStats.avg) || 0.250 
-        };
 
         const hStanding = mlbStandings[homeTeam.team.id] || mlbStandings[homeTeam.team.name?.toLowerCase()];
         const aStanding = mlbStandings[awayTeam.team.id] || mlbStandings[awayTeam.team.name?.toLowerCase()];
@@ -864,7 +757,7 @@ async function fetchRealMlbSchedule(dateRange) {
         const innings = g.linescore?.innings || [];
         let f5HomeScore = null;
         let f5AwayScore = null;
-        if (innings.length >= 5) {
+        if (innings.length >= 5 && innings.slice(0, 5).every(i => [i.home?.runs, i.away?.runs].every(Number.isInteger))) {
           f5HomeScore = innings.slice(0, 5).reduce((sum, inn) => sum + (inn.home?.runs || 0), 0);
           f5AwayScore = innings.slice(0, 5).reduce((sum, inn) => sum + (inn.away?.runs || 0), 0);
         }
@@ -874,13 +767,14 @@ async function fetchRealMlbSchedule(dateRange) {
           const comp = ev.competitions?.[0];
           const eHome = comp?.competitors?.find(c => c.homeAway === 'home')?.team?.displayName;
           const eAway = comp?.competitors?.find(c => c.homeAway === 'away')?.team?.displayName;
-          return eHome && eAway && isTeamMatch(eHome, homeTeam.team.name) && isTeamMatch(eAway, awayTeam.team.name);
+          return Math.abs(Date.parse(ev.date) - Date.parse(g.gameDate)) <= 15 * 60000 && eHome && eAway && isTeamMatch(eHome, homeTeam.team.name) && isTeamMatch(eAway, awayTeam.team.name);
         });
         const espnOddsObj = matchedEspnEv?.competitions?.[0]?.odds?.find(Boolean);
         const espnSharp = extractEspnSharpMarket(espnOddsObj, homeTeam.team.name, awayTeam.team.name);
 
         return {
           id: `mlb-${g.gamePk}`,
+          venue: g.venue ?? null,
           sport: 'mlb',
           league: 'Major League Baseball (MLB)',
           gameDate: g.gameDate,
@@ -901,14 +795,15 @@ async function fetchRealMlbSchedule(dateRange) {
             runDiff: hStanding?.runDiff,
             ops: hStats.ops,
             elo: homeElo,
-            daysRest: 1,
+            daysRest: null,
             kRate: hStats.kRate,
-            topHitter: homeHitter,
+            topHitter: null,
+            mlbId: homeTeam.team.id,
+            bullpenWhip: hStats.bullpenWhip,
             pitcher: { 
-              name: homePitcherName, 
-              whip: hPitcherStats.whip || hStats.whip, 
-              era: hPitcherStats.era || hStats.era,
-              k9: hPitcherStats.k9 || 8.5
+              id: homePitcherId ?? null,
+              name: homePitcherName,
+              ...hPitcherStats
             }
           },
           away: {
@@ -920,14 +815,15 @@ async function fetchRealMlbSchedule(dateRange) {
             runDiff: aStanding?.runDiff,
             ops: aStats.ops,
             elo: awayElo,
-            daysRest: 1,
+            daysRest: null,
             kRate: aStats.kRate,
-            topHitter: awayHitter,
+            topHitter: null,
+            mlbId: awayTeam.team.id,
+            bullpenWhip: aStats.bullpenWhip,
             pitcher: { 
-              name: awayPitcherName, 
-              whip: aPitcherStats.whip || aStats.whip, 
-              era: aPitcherStats.era || aStats.era,
-              k9: aPitcherStats.k9 || 8.5
+              id: awayPitcherId ?? null,
+              name: awayPitcherName,
+              ...aPitcherStats
             }
           },
           lineupStatus: getMatchLineupStatus(g.gameDate, 'mlb', { pitcher: { name: homePitcherName } }, { pitcher: { name: awayPitcherName } }),
@@ -937,19 +833,15 @@ async function fetchRealMlbSchedule(dateRange) {
             hasOfficialLineup: ((g.lineups?.homePlayers || []).length >= 9) && ((g.lineups?.awayPlayers || []).length >= 9)
           },
           market: (() => {
-            const expHome = 1 / (1 + Math.pow(10, (awayElo - (homeElo + 25)) / 400));
-            const fairH = (1 / Math.min(0.85, Math.max(0.20, expHome))).toFixed(2);
-            const fairA = (1 / Math.min(0.85, Math.max(0.20, 1 - expHome))).toFixed(2);
-
             if (espnSharp && espnSharp.hasRealML) {
               return {
                 ...espnSharp,
-                open: espnSharp.openHome || espnSharp.homeOdds || fairH,
-                current: espnSharp.homeOdds || fairH,
-                homeOdds: espnSharp.homeOdds || fairH,
-                awayOdds: espnSharp.awayOdds || fairA,
-                homeSpreadPoint: espnSharp.spreadHomeClose ?? 1.5,
-                awaySpreadPoint: espnSharp.spreadAwayClose ?? 1.5,
+                open: espnSharp.openHome,
+                current: espnSharp.homeOdds,
+                homeOdds: espnSharp.homeOdds,
+                awayOdds: espnSharp.awayOdds,
+                homeSpreadPoint: espnSharp.spreadHomeClose,
+                awaySpreadPoint: espnSharp.spreadAwayClose,
                 homeSpreadOdds: espnSharp.homeSpreadOdds || null,
                 awaySpreadOdds: espnSharp.awaySpreadOdds || null,
                 bookmaker: espnSharp.provider || null,
@@ -958,10 +850,7 @@ async function fetchRealMlbSchedule(dateRange) {
             }
 
             return {
-              open: fairH,
-              current: fairH,
-              homeOdds: fairH,
-              awayOdds: fairA,
+              open: null, current: null, homeOdds: null, awayOdds: null,
               hasRealOdds: false,
               isSteamMove: false
             };
@@ -977,7 +866,8 @@ async function fetchRealMlbSchedule(dateRange) {
   const oddsData = await fetchTheOdds('baseball_mlb');
   if (oddsData && Array.isArray(oddsData)) {
     resolvedGames.forEach(game => {
-      const match = oddsData.find(o => 
+      const match = oddsData.find(o =>
+        Math.abs(Date.parse(o.commence_time) - Date.parse(game.gameDate)) <= 15 * 60000 &&
         (isTeamMatch(o.home_team, game.home.name) || o.home_team === game.home.name || o.home_team.includes(game.home.name.split(' ').pop())) &&
         (isTeamMatch(o.away_team, game.away.name) || o.away_team === game.away.name || o.away_team.includes(game.away.name.split(' ').pop()))
       );
@@ -1415,11 +1305,11 @@ async function fetchRealSoccerSchedule(dateRange) {
       const homeMLClose = odds?.moneyline?.home?.close?.odds || odds?.moneyline?.home?.current?.odds;
       const awayMLOpen = odds?.moneyline?.away?.open?.odds;
       const awayMLClose = odds?.moneyline?.away?.close?.odds || odds?.moneyline?.away?.current?.odds;
-      const hasEspnRealOdds = Boolean(homeMLClose && awayMLClose);
+      const hasEspnRealOdds = Boolean(americanToDecimal(homeMLClose) && americanToDecimal(awayMLClose));
 
       if (hasEspnRealOdds) {
-        const decH = parseFloat(americanToDecimal(homeMLClose)) || 2.0;
-        const decA = parseFloat(americanToDecimal(awayMLClose)) || 2.0;
+        const decH = parseFloat(americanToDecimal(homeMLClose));
+        const decA = parseFloat(americanToDecimal(awayMLClose));
         const pH = 1 / decH;
         const pA = 1 / decA;
         const pSum = pH + pA || 1;
@@ -1430,7 +1320,6 @@ async function fetchRealSoccerSchedule(dateRange) {
         awayXG = Math.max(0.20, (parseFloat(awayXG) * 0.68) + (combinedXg * vegasShareA * 0.32)).toFixed(2);
       }
 
-      const soccerDaysRest = getSoccerDaysRest(leagueCode, ev.date);
       const homeLeader = comp.leaders?.[0]?.leaders?.[0]?.athlete?.displayName || home.leaders?.[0]?.leaders?.[0]?.athlete?.displayName || "Delantero Principal";
       const awayLeader = comp.leaders?.[1]?.leaders?.[0]?.athlete?.displayName || away.leaders?.[0]?.leaders?.[0]?.athlete?.displayName || "Extremo Titular";
       // Categoría y valor del líder (dato real ESPN, mismo origen que el
@@ -1463,7 +1352,8 @@ async function fetchRealSoccerSchedule(dateRange) {
       const regulationScore = (comp) => {
         const ls = Array.isArray(comp?.linescores) ? comp.linescores : [];
         if (ls.length < 2) return null;
-        return ls.slice(0, 2).reduce((acc, l) => acc + (parseInt(l.value ?? l.displayValue, 10) || 0), 0);
+        const values = ls.slice(0, 2).map(l => observedNumber(l.value ?? l.displayValue));
+        return values.every(Number.isInteger) ? values[0] + values[1] : null;
       };
       const fullHome = home.score !== undefined ? parseInt(home.score, 10) : null;
       const fullAway = away.score !== undefined ? parseInt(away.score, 10) : null;
@@ -1494,7 +1384,7 @@ async function fetchRealSoccerSchedule(dateRange) {
           record: hStats.record,
           xG: isNaN(homeXG) ? hStats.xG : homeXG,
           elo: getDynamicElo(home.team?.displayName, hStats.elo, 'futbol'),
-          daysRest: soccerDaysRest,
+          daysRest: undefined,
           cornersAvg: (3.5 + (parseFloat(homeXG) || 1) * 1.8).toFixed(1),
           cardsAvg: (2.8 - (parseFloat(homeXG) || 1) * 0.3).toFixed(1),
           keyPlayer: { espnId: (comp.leaders?.[0]?.leaders?.[0]?.athlete || home.leaders?.[0]?.leaders?.[0]?.athlete)?.id, name: homeLeader, shotsOnTargetAvg: (parseFloat(homeXG) || 1).toFixed(1), leaderCategory: homeLeaderCategory, leaderValue: homeLeaderValue, leaderPosition: homeLeaderPosition }
@@ -1507,25 +1397,17 @@ async function fetchRealSoccerSchedule(dateRange) {
           record: aStats.record,
           xG: isNaN(awayXG) ? aStats.xG : awayXG,
           elo: getDynamicElo(away.team?.displayName, aStats.elo, 'futbol'),
-          daysRest: soccerDaysRest,
+          daysRest: undefined,
           cornersAvg: (3.0 + (parseFloat(awayXG) || 1) * 1.5).toFixed(1),
           cardsAvg: (3.0 - (parseFloat(awayXG) || 1) * 0.2).toFixed(1),
           keyPlayer: { espnId: (comp.leaders?.[1]?.leaders?.[0]?.athlete || away.leaders?.[0]?.leaders?.[0]?.athlete)?.id, name: awayLeader, shotsOnTargetAvg: ((parseFloat(awayXG) || 1) * 0.8).toFixed(1), leaderCategory: awayLeaderCategory, leaderValue: awayLeaderValue, leaderPosition: awayLeaderPosition }
         },
         market: (() => {
-          // Si no hay momios reales de ESPN, calcular cuota justa real (Fair Odds) alineada con Poisson para NO inventar 1.95/2.05 ni cuotas subvaluadas
-          const hXgVal = parseFloat(homeXG) || 1.35;
-          const aXgVal = parseFloat(awayXG) || 1.05;
-          const estHomeProb = Math.min(0.72, Math.max(0.15, hXgVal / (hXgVal + aXgVal + 0.78)));
-          const estAwayProb = Math.min(0.68, Math.max(0.12, aXgVal / (hXgVal + aXgVal + 0.82)));
-          const fairHomeDec = (1 / estHomeProb).toFixed(2);
-          const fairAwayDec = (1 / estAwayProb).toFixed(2);
-
           const espnSharp = extractEspnSharpMarket(odds, home.team?.displayName || "Local", away.team?.displayName || "Visitante");
-          const homeOpenDec = homeMLOpen ? americanToDecimal(homeMLOpen) : fairHomeDec;
-          const homeCloseDec = homeMLClose ? americanToDecimal(homeMLClose) : fairHomeDec;
-          const awayOpenDec = awayMLOpen ? americanToDecimal(awayMLOpen) : fairAwayDec;
-          const awayCloseDec = awayMLClose ? americanToDecimal(awayMLClose) : fairAwayDec;
+          const homeOpenDec = homeMLOpen ? americanToDecimal(homeMLOpen) : null;
+          const homeCloseDec = homeMLClose ? americanToDecimal(homeMLClose) : null;
+          const awayOpenDec = awayMLOpen ? americanToDecimal(awayMLOpen) : null;
+          const awayCloseDec = awayMLClose ? americanToDecimal(awayMLClose) : null;
 
           // Un Steam Move real es cuando la cuota cae al menos 0.15 en decimales EN UN RANGO COMPETITIVO (<= 2.55)
           let isSteamMove = espnSharp?.isSteamMove || false;
@@ -1630,6 +1512,7 @@ async function fetchRealSoccerSchedule(dateRange) {
             if (!expectedSportKey) return;
 
             const matchOdds = allOdds.find(o => {
+              if (!(Math.abs(Date.parse(o.commence_time) - Date.parse(game.gameDate)) <= 15 * 60000)) return false;
               if (o.sport_key && o.sport_key !== expectedSportKey) return false;
               return isTeamMatch(game.home.name, o.home_team) && isTeamMatch(game.away.name, o.away_team);
             });
@@ -1857,7 +1740,7 @@ const NFL_STADIUMS = {
 const stadiumWeatherCache = {};
 
 export async function fetchStadiumWeather(homeTeamName, options = {}) {
-  if (!homeTeamName) return { windMph: 0, tempC: 21, isDome: false, notice: "Clima estándar" };
+  if (!homeTeamName) return null;
   const norm = homeTeamName.toLowerCase();
   
   let matchKey = null;
@@ -1870,7 +1753,7 @@ export async function fetchStadiumWeather(homeTeamName, options = {}) {
 
   const stadium = matchKey ? NFL_STADIUMS[matchKey] : null;
   if (!stadium) {
-    return { windMph: 0, tempC: 21, isDome: false, notice: "Estadio estándar" };
+    return null;
   }
 
   if (stadium.isDome) {
@@ -1895,9 +1778,10 @@ export async function fetchStadiumWeather(homeTeamName, options = {}) {
     const res = await fetch(url);
     if (res.ok) {
       const data = await res.json();
-      const wind = data.current?.wind_speed_10m !== undefined ? Math.round(data.current.wind_speed_10m) : 5;
-      const temp = data.current?.temperature_2m !== undefined ? Math.round(data.current.temperature_2m) : 18;
-      const precip = data.current?.precipitation || 0;
+      if (!Number.isFinite(data.current?.wind_speed_10m) || !Number.isFinite(data.current?.temperature_2m)) return null;
+      const wind = Math.round(data.current.wind_speed_10m);
+      const temp = Math.round(data.current.temperature_2m);
+      const precip = data.current?.precipitation ?? null;
 
       let notice = `☀️ ${stadium.name} (${wind} mph, ${temp}°C)`;
       if (wind >= 14) {
@@ -1922,7 +1806,7 @@ export async function fetchStadiumWeather(homeTeamName, options = {}) {
     console.warn("No se pudo obtener clima en tiempo real de Open-Meteo:", e);
   }
 
-  return { windMph: 5, tempC: 20, isDome: false, stadiumName: stadium.name, notice: `🌤️ ${stadium.name}` };
+  return null;
 }
 
 /**
@@ -1955,22 +1839,21 @@ async function fetchRealNflSchedule(dateRange) {
       ...g,
       sport: 'nfl',
       // E4 (2026-11-16): la marca de frescura viene del builder de semana;
-      // si faltara, se estampa ahora (la descarga fue segundos atrás).
-      oddsFetchedAt: g.oddsFetchedAt || new Date().toISOString(),
+      // Si falta, la antigüedad del precio queda sin verificar.
+      oddsFetchedAt: g.oddsFetchedAt ?? null,
       league: `NFL (Semana ${weekData.weekNumber})`,
       lineupStatus: getMatchLineupStatus(g.gameDate, 'nfl', g.home, g.away),
       home: {
         ...g.home,
         recentForm: g.home.streak ? `Racha: ${g.home.streak} (${g.home.record})` : null,
-        netYardsPerPlay: g.home.ypp.toFixed(1),
+        netYardsPerPlay: g.home.ypp?.toFixed(1) ?? null,
         turnoverDifferential: g.home.turnoverDiff,
-        epaNet: g.home.epaNet !== undefined ? g.home.epaNet : 0.0,
-        daysRest: 7,
-        // Stats reales de ESPN (2026-11-19) cuando están disponibles; si no,
-        // se conserva el estimado derivado YPP×45 y statsSource lo marca.
+        epaNet: g.home.epaNet ?? null,
+        daysRest: null,
+        // Promedio de equipo observado por ESPN.
         keyPlayer: {
           name: g.home.qb,
-          passYardsAvg: g.home.teamStats?.passYardsPerGame ?? Math.round(g.home.ypp * 45),
+          passYardsAvg: g.home.teamStats?.passYardsPerGame ?? null,
           passTd: g.home.teamStats?.passTd ?? null,
           passInt: g.home.teamStats?.passInt ?? null,
           completionPct: g.home.teamStats?.completionPct ?? null,
@@ -1982,13 +1865,13 @@ async function fetchRealNflSchedule(dateRange) {
       away: {
         ...g.away,
         recentForm: g.away.streak ? `Racha: ${g.away.streak} (${g.away.record})` : null,
-        netYardsPerPlay: g.away.ypp.toFixed(1),
+        netYardsPerPlay: g.away.ypp?.toFixed(1) ?? null,
         turnoverDifferential: g.away.turnoverDiff,
-        epaNet: g.away.epaNet !== undefined ? g.away.epaNet : 0.0,
-        daysRest: 7,
+        epaNet: g.away.epaNet ?? null,
+        daysRest: null,
         keyPlayer: {
           name: g.away.qb,
-          passYardsAvg: g.away.teamStats?.passYardsPerGame ?? Math.round(g.away.ypp * 42),
+          passYardsAvg: g.away.teamStats?.passYardsPerGame ?? null,
           passTd: g.away.teamStats?.passTd ?? null,
           passInt: g.away.teamStats?.passInt ?? null,
           completionPct: g.away.teamStats?.completionPct ?? null,
@@ -2006,8 +1889,8 @@ async function fetchRealNflSchedule(dateRange) {
         ...(g.market || {}),
         vegasSpread: g.vegas.spread,
         vegasOverUnder: g.vegas.overUnder,
-        open: g.market?.openHome || g.market?.open || "1.90",
-        current: g.market?.homeOdds || g.market?.current || "1.90",
+        open: g.market?.openHome || g.market?.open || null,
+        current: g.market?.homeOdds || g.market?.current || null,
         isSteamMove: g.market?.isSteamMove || false,
         steamTeam: g.market?.steamTeam || null,
         steamDetails: g.market?.steamDetails || null,
@@ -2032,7 +1915,7 @@ export function parseEspnFootballTeamStats(categories) {
   const num = (name) => {
     const s = byName[name];
     if (!s) return null;
-    const v = parseFloat(String(s.displayValue ?? s.value ?? '').replace(/,/g, ''));
+    const v = observedNumber(String(s.value ?? s.displayValue ?? '').replace(/,/g, ''));
     return Number.isFinite(v) ? v : null;
   };
   const totalYards = num('totalYards');
@@ -2055,51 +1938,35 @@ export function parseEspnFootballTeamStats(categories) {
   };
 }
 
+export function footballMetrics(data, teamId) {
+  const matches = teamId && String(data?.team?.id) === String(teamId);
+  const attack = parseEspnFootballTeamStats(matches ? data.results?.stats?.categories : []);
+  const defense = parseEspnFootballTeamStats(matches ? data.results?.opponent : []);
+  const rate = stats => stats.totalYards !== null && stats.totalPlays > 0
+    ? Number((stats.totalYards / stats.totalPlays).toFixed(2)) : null;
+  return { ...attack, ypp: rate(attack), yppAllowed: rate(defense), to: attack.turnoverDiff,
+    season: matches ? data.season?.year ?? null : null,
+    observedAt: matches ? new Date().toISOString() : null,
+    statsSource: matches && rate(attack) !== null ? 'espn' : null };
+}
+
 // Cache en memoria para no saturar la API de ESPN si recargamos la misma semana
 const nflLiveStatsCache = {};
 
 async function fetchLiveNflTeamStats(teamId, fallbackElo, fallbackQb, options = {}) {
   const forceStats = options.force === true;
-  if (!forceStats && nflLiveStatsCache[teamId]) return nflLiveStatsCache[teamId];
-
+  const cached = nflLiveStatsCache[teamId];
+  if (!forceStats && cached && Date.now() - Date.parse(cached.observedAt) < 3600000) {
+    return { ...cached, qb: fallbackQb, elo: fallbackElo };
+  }
   try {
     const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/${teamId}/statistics`);
-    if (!res.ok) throw new Error("API error");
-    const data = await res.json();
-    const cats = data.results?.stats?.categories || [];
-    const parsed = parseEspnFootballTeamStats(cats);
-
-    const totalYards = parsed.totalYards ?? 0;
-    const totalPlays = parsed.totalPlays ?? 0;
-    const turnoverDiff = parsed.turnoverDiff ?? 0;
-
-    let rawYpp = totalPlays > 0 ? (totalYards / totalPlays) : 5.3;
-    if (rawYpp < 4.2 || rawYpp > 6.5) {
-      rawYpp = 5.3 + ((fallbackElo - 1500) / 350);
-    }
-    const ypp = Math.min(6.4, Math.max(4.3, rawYpp));
-
-    const result = {
-      ypp: Number(ypp.toFixed(2)),
-      to: turnoverDiff,
-      elo: fallbackElo, // Seguimos usando Elo base hasta calcular Elo dinámico
-      qb: fallbackQb,
-      // Stats reales de ESPN (2026-11-19): yardas/TD/INT por juego y totales.
-      passYardsPerGame: parsed.passYardsPerGame,
-      passTd: parsed.passTd,
-      passInt: parsed.passInt,
-      completionPct: parsed.completionPct,
-      rushYardsPerGame: parsed.rushYardsPerGame,
-      recYardsPerGame: parsed.recYardsPerGame,
-      gamesPlayed: parsed.gamesPlayed,
-      statsSource: parsed.passYardsPerGame !== null ? 'espn' : 'derived',
-    };
-    
-    nflLiveStatsCache[teamId] = result;
-    return result;
-  } catch (err) {
-    console.error(`Error fetching stats for team ${teamId}:`, err);
-    return { ypp: 5.3, to: 0, elo: fallbackElo, qb: fallbackQb, passYardsPerGame: null, passTd: null, passInt: null, completionPct: null, rushYardsPerGame: null, recYardsPerGame: null, gamesPlayed: null, statsSource: 'derived' };
+    if (!res.ok) throw new Error('ESPN ' + res.status);
+    const metrics = footballMetrics(await res.json(), teamId);
+    if (metrics.statsSource) nflLiveStatsCache[teamId] = metrics;
+    return { ...metrics, elo: fallbackElo, qb: fallbackQb };
+  } catch {
+    return { ...footballMetrics(null, teamId), elo: fallbackElo, qb: fallbackQb };
   }
 }
 
@@ -2212,48 +2079,51 @@ export async function fetchNflWeekSchedule(weekNumber = null, options = {}) {
     const effectiveAwayElo = liveAStanding?.elo || fallbackAStats.elo;
     const effectiveHomeQb = homeStarterQb || null;
     const effectiveAwayQb = awayStarterQb || null;
-    const effectiveHomeEpa = liveHStanding?.epaNet !== undefined ? liveHStanding.epaNet : (fallbackHStats.epaNet !== undefined ? fallbackHStats.epaNet : 0.0);
-    const effectiveAwayEpa = liveAStanding?.epaNet !== undefined ? liveAStanding.epaNet : (fallbackAStats.epaNet !== undefined ? fallbackAStats.epaNet : 0.0);
+    const effectiveHomeEpa = null; // El diferencial de puntos no mide EPA.
+    const effectiveAwayEpa = null; // El diferencial de puntos no mide EPA.
 
     // ¡Descargar estadísticas REALES y VIVAS de la API de ESPN!
     const [hStats, aStats, weather] = await Promise.all([
       fetchLiveNflTeamStats(homeId, effectiveHomeElo, effectiveHomeQb, { force }),
       fetchLiveNflTeamStats(awayId, effectiveAwayElo, effectiveAwayQb, { force }),
-      fetchStadiumWeather(homeName, { force })
+      comp.neutralSite ? null : fetchStadiumWeather(homeName, { force })
     ]);
 
     const odds = comp.odds?.find(Boolean);
     const espnSharp = extractEspnSharpMarket(odds, homeName, awayName);
-    let rawSpread = odds?.spread !== undefined ? parseFloat(odds.spread) : -3;
-    const favoredAbbr = odds?.details?.split(' ')?.[0] || homeAbbr;
+    const rawSpread = observedNumber(odds?.spread);
+    const favoredAbbr = odds?.details?.split(' ')?.[0];
     // Asegurar convención estándar: spread < 0 significa Local Favorito; spread > 0 significa Local Underdog (Visitante Favorito)
     let spread = rawSpread;
-    if (favoredAbbr && awayAbbr && favoredAbbr.toUpperCase() === awayAbbr.toUpperCase()) {
+    if (rawSpread !== null && favoredAbbr && awayAbbr && favoredAbbr.toUpperCase() === awayAbbr.toUpperCase()) {
       spread = Math.abs(rawSpread);
-    } else if (favoredAbbr && homeAbbr && favoredAbbr.toUpperCase() === homeAbbr.toUpperCase()) {
+    } else if (rawSpread !== null && favoredAbbr && homeAbbr && favoredAbbr.toUpperCase() === homeAbbr.toUpperCase()) {
       spread = -Math.abs(rawSpread);
     }
-    const overUnder = odds?.overUnder || 43.5;
+    const overUnder = observedNumber(odds?.overUnder);
     
     const homeRecord = liveHStanding?.record || home.records?.[0]?.summary || "0-0";
     const awayRecord = liveAStanding?.record || away.records?.[0]?.summary || "0-0";
 
     const gameStatus = comp.status?.type?.name || "STATUS_SCHEDULED";
     const isCompleted = comp.status?.type?.completed === true;
-    const homeScore = isCompleted ? parseInt(home.score || 0, 10) : null;
-    const awayScore = isCompleted ? parseInt(away.score || 0, 10) : null;
+    const homeScore = isCompleted ? observedNumber(home.score) : null;
+    const awayScore = isCompleted ? observedNumber(away.score) : null;
 
     return {
       id: `nfl-${ev.id}`,
       gameDate: ev.date,
+      seasonYear: data.season?.year ?? null,
+      venue: comp.venue ?? null,
+      neutralSite: comp.neutralSite === true,
       gameStatus,
       isPostponed: /POSTPONED|CANCELED|CANCELLED|SUSPENDED/i.test(gameStatus),
-      hasRealSpread: odds?.spread !== undefined,
-      hasRealTotal: odds?.overUnder !== undefined && odds?.overUnder !== null,
+      hasRealSpread: rawSpread !== null,
+      hasRealTotal: overUnder !== null,
       isCompleted,
       homeScore,
       awayScore,
-      weather: weather || { windMph: 0, tempC: 21, isDome: false, notice: "Clima estándar" },
+      weather,
       home: {
         name: homeName,
         abbr: homeAbbr,
@@ -2261,6 +2131,7 @@ export async function fetchNflWeekSchedule(weekNumber = null, options = {}) {
         record: homeRecord,
         streak: liveHStanding?.streak,
         qb: effectiveHomeQb,
+        espnId: homeId,
         ypp: hStats.ypp,
         turnoverDiff: hStats.to,
         // Elo de standings en vivo (1500 + win%×120 + difPts×6), SIN pasar
@@ -2282,6 +2153,7 @@ export async function fetchNflWeekSchedule(weekNumber = null, options = {}) {
         record: awayRecord,
         streak: liveAStanding?.streak,
         qb: effectiveAwayQb,
+        espnId: awayId,
         ypp: aStats.ypp,
         turnoverDiff: aStats.to,
         elo: effectiveAwayElo,
@@ -2298,9 +2170,9 @@ export async function fetchNflWeekSchedule(weekNumber = null, options = {}) {
         ...(espnSharp || {}),
         vegasSpread: spread,
         vegasOverUnder: overUnder,
-        open: espnSharp?.openHome || "1.90",
-        current: espnSharp?.homeOdds || "1.90",
-        hasRealOdds: Boolean(espnSharp?.hasRealML || odds?.spread !== undefined),
+        open: espnSharp?.openHome ?? null,
+        current: espnSharp?.homeOdds ?? null,
+        hasRealOdds: Boolean(espnSharp?.hasRealML),
         details: odds?.details || `${spread > 0 ? '+' : ''}${spread}`,
         provider: espnSharp?.provider || null
       }
@@ -2314,7 +2186,8 @@ export async function fetchNflWeekSchedule(weekNumber = null, options = {}) {
   const oddsData = await fetchTheOdds('americanfootball_nfl');
   if (oddsData && Array.isArray(oddsData)) {
     games.forEach(game => {
-      const match = oddsData.find(o => 
+      const match = oddsData.find(o =>
+        Math.abs(Date.parse(o.commence_time) - Date.parse(game.gameDate)) <= 15 * 60000 &&
         (o.home_team === game.home.name || o.home_team.includes(game.home.name.split(' ').pop())) &&
         (o.away_team === game.away.name || o.away_team.includes(game.away.name.split(' ').pop()))
       );
@@ -2415,45 +2288,18 @@ export async function fetchLiveNcaafStandings() {
 const ncaafLiveStatsCache = {};
 
 async function fetchLiveNcaafTeamStats(teamId, fallbackElo, fallbackQb) {
-  if (ncaafLiveStatsCache[teamId]) return ncaafLiveStatsCache[teamId];
-
+  const cached = ncaafLiveStatsCache[teamId];
+  if (cached && Date.now() - Date.parse(cached.observedAt) < 3600000) {
+    return { ...cached, qb: fallbackQb, elo: fallbackElo };
+  }
   try {
     const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/football/college-football/teams/${teamId}/statistics`);
-    if (!res.ok) throw new Error("API error");
-    const data = await res.json();
-    const cats = data.results?.stats?.categories || [];
-    const parsed = parseEspnFootballTeamStats(cats);
-
-    const totalYards = parsed.totalYards ?? 0;
-    const totalPlays = parsed.totalPlays ?? 0;
-    const turnoverDiff = parsed.turnoverDiff ?? 0;
-
-    let rawYpp = totalPlays > 0 ? (totalYards / totalPlays) : 5.6;
-    if (rawYpp < 4.0 || rawYpp > 7.5) {
-      rawYpp = 5.6 + ((fallbackElo - 1500) / 320);
-    }
-    const ypp = Math.min(7.4, Math.max(4.0, rawYpp));
-
-    const result = {
-      ypp: Number(ypp.toFixed(2)),
-      to: turnoverDiff,
-      elo: fallbackElo,
-      qb: fallbackQb,
-      // Stats reales de ESPN (2026-11-19): yardas/TD/INT por juego y totales.
-      passYardsPerGame: parsed.passYardsPerGame,
-      passTd: parsed.passTd,
-      passInt: parsed.passInt,
-      completionPct: parsed.completionPct,
-      rushYardsPerGame: parsed.rushYardsPerGame,
-      recYardsPerGame: parsed.recYardsPerGame,
-      gamesPlayed: parsed.gamesPlayed,
-      statsSource: parsed.passYardsPerGame !== null ? 'espn' : 'derived',
-    };
-    
-    ncaafLiveStatsCache[teamId] = result;
-    return result;
-  } catch (err) {
-    return { ypp: 5.6, to: 0, elo: fallbackElo, qb: fallbackQb, passYardsPerGame: null, passTd: null, passInt: null, completionPct: null, rushYardsPerGame: null, recYardsPerGame: null, gamesPlayed: null, statsSource: 'derived' };
+    if (!res.ok) throw new Error('ESPN ' + res.status);
+    const metrics = footballMetrics(await res.json(), teamId);
+    if (metrics.statsSource) ncaafLiveStatsCache[teamId] = metrics;
+    return { ...metrics, elo: fallbackElo, qb: fallbackQb };
+  } catch {
+    return { ...footballMetrics(null, teamId), elo: fallbackElo, qb: fallbackQb };
   }
 }
 
@@ -2518,34 +2364,34 @@ export async function fetchNcaafWeekSchedule(options = {}) {
     const effectiveAwayElo = liveAStanding?.elo || baseEloAway;
     const effectiveHomeQb = liveHomeQb || 'QB Titular';
     const effectiveAwayQb = liveAwayQb || 'QB Titular';
-    const effectiveHomeEpa = liveHStanding?.epaNet !== undefined ? liveHStanding.epaNet : (homeRank ? 0.12 : 0.0);
-    const effectiveAwayEpa = liveAStanding?.epaNet !== undefined ? liveAStanding.epaNet : (awayRank ? 0.12 : 0.0);
+    const effectiveHomeEpa = null; // El diferencial de puntos no mide EPA.
+    const effectiveAwayEpa = null; // El diferencial de puntos no mide EPA.
 
     const [hStats, aStats, weather] = await Promise.all([
       fetchLiveNcaafTeamStats(homeId, effectiveHomeElo, effectiveHomeQb),
       fetchLiveNcaafTeamStats(awayId, effectiveAwayElo, effectiveAwayQb),
-      fetchStadiumWeather(homeBaseName)
+      null // No usar el estadio de una franquicia NFL para un partido universitario.
     ]);
 
     const odds = comp.odds?.find(Boolean);
     const espnSharp = extractEspnSharpMarket(odds, homeBaseName, awayBaseName);
-    let rawSpread = odds?.spread !== undefined ? parseFloat(odds.spread) : -3.5;
-    const favoredAbbr = odds?.details?.split(' ')?.[0] || homeAbbr;
+    const rawSpread = observedNumber(odds?.spread);
+    const favoredAbbr = odds?.details?.split(' ')?.[0];
     let spread = rawSpread;
-    if (favoredAbbr && awayAbbr && favoredAbbr.toUpperCase() === awayAbbr.toUpperCase()) {
+    if (rawSpread !== null && favoredAbbr && awayAbbr && favoredAbbr.toUpperCase() === awayAbbr.toUpperCase()) {
       spread = Math.abs(rawSpread);
-    } else if (favoredAbbr && homeAbbr && favoredAbbr.toUpperCase() === homeAbbr.toUpperCase()) {
+    } else if (rawSpread !== null && favoredAbbr && homeAbbr && favoredAbbr.toUpperCase() === homeAbbr.toUpperCase()) {
       spread = -Math.abs(rawSpread);
     }
-    const overUnder = odds?.overUnder || 52.5;
+    const overUnder = observedNumber(odds?.overUnder);
 
     const homeRecord = liveHStanding?.record || home.records?.[0]?.summary || "0-0";
     const awayRecord = liveAStanding?.record || away.records?.[0]?.summary || "0-0";
 
     const gameStatus = comp.status?.type?.name || "STATUS_SCHEDULED";
     const isCompleted = comp.status?.type?.completed === true;
-    const homeScore = isCompleted ? parseInt(home.score || 0, 10) : null;
-    const awayScore = isCompleted ? parseInt(away.score || 0, 10) : null;
+    const homeScore = isCompleted ? observedNumber(home.score) : null;
+    const awayScore = isCompleted ? observedNumber(away.score) : null;
 
     return {
       id: `ncaaf-${ev.id}`,
@@ -2554,14 +2400,17 @@ export async function fetchNcaafWeekSchedule(options = {}) {
       homeRank,
       awayRank,
       gameDate: ev.date,
+      seasonYear: data.season?.year ?? null,
+      venue: comp.venue ?? null,
+      neutralSite: comp.neutralSite === true,
       gameStatus,
       isPostponed: /POSTPONED|CANCELED|CANCELLED|SUSPENDED/i.test(gameStatus),
-      hasRealSpread: odds?.spread !== undefined,
-      hasRealTotal: odds?.overUnder !== undefined && odds?.overUnder !== null,
+      hasRealSpread: rawSpread !== null,
+      hasRealTotal: overUnder !== null,
       isCompleted,
       homeScore,
       awayScore,
-      weather: weather || { windMph: 0, tempC: 22, isDome: false, notice: "Clima estándar colegial" },
+      weather,
       home: {
         name: homeName,
         baseName: homeBaseName,
@@ -2571,6 +2420,7 @@ export async function fetchNcaafWeekSchedule(options = {}) {
         rank: homeRank,
         streak: liveHStanding?.streak,
         qb: effectiveHomeQb,
+        espnId: homeId,
         ypp: hStats.ypp,
         turnoverDiff: hStats.to,
         elo: getDynamicElo(homeBaseName, effectiveHomeElo, 'ncaaf'),
@@ -2586,6 +2436,7 @@ export async function fetchNcaafWeekSchedule(options = {}) {
         rank: awayRank,
         streak: liveAStanding?.streak,
         qb: effectiveAwayQb,
+        espnId: awayId,
         ypp: aStats.ypp,
         turnoverDiff: aStats.to,
         elo: getDynamicElo(awayBaseName, effectiveAwayElo, 'ncaaf'),
@@ -2602,9 +2453,9 @@ export async function fetchNcaafWeekSchedule(options = {}) {
         ...(espnSharp || {}),
         vegasSpread: spread,
         vegasOverUnder: overUnder,
-        open: espnSharp?.openHome || "1.90",
-        current: espnSharp?.homeOdds || "1.90",
-        hasRealOdds: Boolean(espnSharp?.hasRealML || odds?.spread !== undefined),
+        open: espnSharp?.openHome ?? null,
+        current: espnSharp?.homeOdds ?? null,
+        hasRealOdds: Boolean(espnSharp?.hasRealML),
         details: odds?.details || `${spread > 0 ? '+' : ''}${spread}`,
         provider: espnSharp?.provider || null
       }
@@ -2620,6 +2471,7 @@ export async function fetchNcaafWeekSchedule(options = {}) {
     if (oddsData && Array.isArray(oddsData)) {
       games.forEach(game => {
         const match = oddsData.find(o =>
+          Math.abs(Date.parse(o.commence_time) - Date.parse(game.gameDate)) <= 15 * 60000 &&
           (o.home_team === game.home.baseName || o.home_team.includes(game.home.baseName.split(' ').pop())) &&
           (o.away_team === game.away.baseName || o.away_team.includes(game.away.baseName.split(' ').pop()))
         );
@@ -2698,22 +2550,21 @@ async function fetchRealNcaafSchedule(dateRange = "hoy", options = {}) {
       sport: 'ncaaf',
       isCollege: true,
       // E4 (2026-11-16): la marca de frescura viene del builder de semana;
-      // si faltara, se estampa ahora (la descarga fue segundos atrás).
-      oddsFetchedAt: g.oddsFetchedAt || new Date().toISOString(),
+      // Si falta, la antigüedad del precio queda sin verificar.
+      oddsFetchedAt: g.oddsFetchedAt ?? null,
       league: `NCAAF Colegial FBS (Semana ${weekData.weekNumber})`,
       lineupStatus: getMatchLineupStatus(g.gameDate, 'ncaaf', g.home, g.away),
       home: {
         ...g.home,
         recentForm: g.home.streak ? `Racha: ${g.home.streak} (${g.home.record})` : null,
-        netYardsPerPlay: g.home.ypp ? g.home.ypp.toFixed(1) : "5.8",
+        netYardsPerPlay: g.home.ypp?.toFixed(1) ?? null,
         turnoverDifferential: g.home.turnoverDiff !== undefined ? g.home.turnoverDiff : 0,
-        epaNet: g.home.epaNet !== undefined ? g.home.epaNet : 0.0,
-        daysRest: 7,
-        // Stats reales de ESPN (2026-11-19) cuando están disponibles; si no,
-        // se conserva el estimado derivado YPP×45 y statsSource lo marca.
+        epaNet: g.home.epaNet ?? null,
+        daysRest: null,
+        // Promedio de equipo observado por ESPN.
         keyPlayer: {
           name: g.home.qb,
-          passYardsAvg: g.home.teamStats?.passYardsPerGame ?? Math.round((g.home.ypp || 5.8) * 45),
+          passYardsAvg: g.home.teamStats?.passYardsPerGame ?? null,
           passTd: g.home.teamStats?.passTd ?? null,
           passInt: g.home.teamStats?.passInt ?? null,
           completionPct: g.home.teamStats?.completionPct ?? null,
@@ -2725,13 +2576,13 @@ async function fetchRealNcaafSchedule(dateRange = "hoy", options = {}) {
       away: {
         ...g.away,
         recentForm: g.away.streak ? `Racha: ${g.away.streak} (${g.away.record})` : null,
-        netYardsPerPlay: g.away.ypp ? g.away.ypp.toFixed(1) : "5.4",
+        netYardsPerPlay: g.away.ypp?.toFixed(1) ?? null,
         turnoverDifferential: g.away.turnoverDiff !== undefined ? g.away.turnoverDiff : 0,
-        epaNet: g.away.epaNet !== undefined ? g.away.epaNet : 0.0,
-        daysRest: 7,
+        epaNet: g.away.epaNet ?? null,
+        daysRest: null,
         keyPlayer: {
           name: g.away.qb,
-          passYardsAvg: g.away.teamStats?.passYardsPerGame ?? Math.round((g.away.ypp || 5.4) * 42),
+          passYardsAvg: g.away.teamStats?.passYardsPerGame ?? null,
           passTd: g.away.teamStats?.passTd ?? null,
           passInt: g.away.teamStats?.passInt ?? null,
           completionPct: g.away.teamStats?.completionPct ?? null,
@@ -2749,8 +2600,8 @@ async function fetchRealNcaafSchedule(dateRange = "hoy", options = {}) {
         ...(g.market || {}),
         vegasSpread: g.vegas.spread,
         vegasOverUnder: g.vegas.overUnder,
-        open: g.market?.openHome || g.market?.open || "1.90",
-        current: g.market?.homeOdds || g.market?.current || "1.90",
+        open: g.market?.openHome || g.market?.open || null,
+        current: g.market?.homeOdds || g.market?.current || null,
         isSteamMove: g.market?.isSteamMove || false,
         steamTeam: g.market?.steamTeam || null,
         steamDetails: g.market?.steamDetails || null,

@@ -385,9 +385,9 @@ export function evaluateEnsembleConsensus({
   let vote2Passed = false;
   let vote2Reason = '';
 
-  if (mcStats) {
-    const stability = parseInt(mcStats.stability || 70, 10);
-    const risk = mcStats.risk || 'Bajo';
+  if (mcStats && Number.isFinite(parseFloat(mcStats.stability)) && mcStats.risk) {
+    const stability = parseFloat(mcStats.stability);
+    const risk = mcStats.risk;
 
     if (stability >= 68 && risk === 'Bajo') {
       vote2Passed = true;

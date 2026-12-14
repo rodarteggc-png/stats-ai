@@ -5,25 +5,8 @@ import { getTeamInjuryReport } from '../src/services/sleeperService.js';
 
 const base = 'https://site.api.espn.com/apis/site/v2/sports';
 
-export function recentGames(schedule, teamId, cutoff) {
-  if (!teamId || schedule?.team?.id !== teamId || !Array.isArray(schedule.events)) return null;
-  const games = new Map();
-  for (const e of schedule.events) {
-    const c = e.competitions?.[0];
-    const start = Date.parse(e.date);
-    if (!e.id || !(start < cutoff) || c?.status?.type?.completed !== true
-      || c.status.type.state !== 'post' || c.competitors?.length !== 2) continue;
-    const mine = c.competitors.find(t => t.team?.id === teamId);
-    const rival = c.competitors.find(t => t.team?.id && t.team.id !== teamId);
-    if (!mine || !rival) continue;
-    const scores = [mine,rival].map(t => t.score?.value ?? t.score);
-    if (!scores.every(s => /^\d+$/.test(String(s)))) continue;
-    const [a,b] = scores.map(Number);
-    games.set(e.id,{id:e.id, date:e.date, opponent:rival.team.id, scored:a, conceded:b,
-      result:a === b ? 'D' : a > b ? 'W' : 'L'});
-  }
-  return [...games.values()].sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)).slice(0,5);
-}
+import { recentGames } from '../src/services/recentGames.js';
+export { recentGames };
 
 export async function observeContext(event, mapping, fetchImpl = fetch, clock = Date.now) {
   const c = event?.competitions?.[0];

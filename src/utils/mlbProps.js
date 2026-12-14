@@ -1,3 +1,5 @@
+import { normalizePropLineName } from '../services/propLine.js';
+import { observedNumber } from './observations.js';
 // src/utils/mlbProps.js
 /**
  * Motor Matemático para Player Props de MLB (Béisbol Profesional)
@@ -46,10 +48,12 @@ function poisson(lambda, k) {
  * @param {string} homeTeamName - Nombre del equipo local para determinar el Park Factor
  * @returns {Object} Proyección y recomendación de línea de ponches
  */
-export function calculatePitcherKProjection(pitcher, opponentTeam, homeTeamName = "") {
-  const k9 = parseFloat(pitcher?.k9) || 8.2;
-  const whip = parseFloat(pitcher?.whip) || 1.30;
-  const era = parseFloat(pitcher?.era) || 4.10;
+export function calculatePitcherKProjection(pitcher, opponentTeam, homeTeamName = "", quotes = []) {
+  const k9 = observedNumber(pitcher?.k9);
+  const oppKRate = observedNumber(opponentTeam?.kRate);
+  const whip = observedNumber(pitcher?.whip);
+  const era = observedNumber(pitcher?.era);
+  if ([k9, whip, era, oppKRate].some(n => n === null || n < 0)) return null;
   const pf = getParkFactor(homeTeamName);
   
   // Calibración por Park Factor:
@@ -62,17 +66,20 @@ export function calculatePitcherKProjection(pitcher, opponentTeam, homeTeamName 
   const expectedIP = Math.max(3.8, Math.min(6.5, Number((6.7 - (whip * 1.15) - stadiumIpPenalty).toFixed(1))));
 
   // Tasa de ponches del rival (promedio de la liga es ~22.5%)
-  const oppKRate = parseFloat(opponentTeam?.kRate) || 22.5;
+
   const oppKRatio = oppKRate / 22.5;
 
   // Proyección esperada de ponches (Lambda de Poisson calibrada)
   const projectedKs = Number(((k9 / 9) * expectedIP * oppKRatio * parkKModifier).toFixed(1));
 
-  // Determinar la línea de mercado más probable en Las Vegas (ej: 4.5, 5.5, 6.5, 7.5)
-  const baseLine = Math.floor(projectedKs);
-  const standardLine = baseLine + 0.5;
-
-  // Probabilidades Poisson para la línea estándar
+  // No modelar un precio sin línea. Líneas enteras requieren tratar el push aparte.
+  const name = normalizePropLineName(pitcher?.name);
+  const lines = quotes.filter(q => name && q?.market === 'player_strikeouts' &&
+    normalizePropLineName(q.player) === name && q.line > 0 && q.line % 1 === 0.5);
+  if (lines.length !== 1) return null;
+  const quote = lines[0];
+  const standardLine = Number(quote.line);
+  const baseLine = Math.floor(standardLine);
   let underProb = 0;
   for (let k = 0; k <= baseLine; k++) {
     underProb += poisson(projectedKs, k);
@@ -88,10 +95,11 @@ export function calculatePitcherKProjection(pitcher, opponentTeam, homeTeamName 
   const winProb = isOver ? overPct : underPct;
   const pickType = isOver ? "MÁS DE (OVER)" : "MENOS DE (UNDER)";
   
-  // Margen de valor respecto a una probabilidad neutral del 50%
-  const edge = Number((winProb - 52.4).toFixed(1));
+  const marketOdds = observedNumber(isOver ? quote.overDecimal : quote.underDecimal);
+  if (!(marketOdds > 1)) return null;
+  const edge = Number((winProb - 100 / marketOdds).toFixed(1));
 
-  const fairOdds = winProb > 0 ? (100 / winProb).toFixed(2) : "1.90";
+  const fairOdds = winProb > 0 ? (100 / winProb).toFixed(2) : null;
 
   return {
     pitcherName: pitcher?.name || "Abridor",
@@ -111,7 +119,7 @@ export function calculatePitcherKProjection(pitcher, opponentTeam, homeTeamName 
     prob: winProb,
     edge,
     fairOdds,
-    marketOdds: "1.87",
+    marketOdds,
     isSharp: edge >= 4.5,
     reason: isOver 
       ? `Proyecta ${projectedKs} ponches en ~${expectedIP} entradas (Parque: ${homeTeamName || 'Local'}, PF: ${pf.toFixed(2)}). ${opponentTeam?.name || 'El rival'} sufre con un ${oppKRate.toFixed(1)}% de ponches colectivos.`
@@ -214,17 +222,17 @@ export function generateDailyMlbProps(games = [], options = {}) {
         {
           name: game.home.pitcher.name,
           team: game.home.name,
-          k9: game.home.pitcher.k9 || 8.6,
-          whip: game.home.pitcher.whip || 1.25,
-          era: game.home.pitcher.era || 3.90
+          k9: game.home.pitcher.k9,
+          whip: game.home.pitcher.whip,
+          era: game.home.pitcher.era
         },
         {
           name: game.away.name,
-          kRate: game.away.kRate || 23.2
+          kRate: game.away.kRate
         },
-        homeTeamName
+        homeTeamName, game.propLineProps ?? []
       );
-      strikeoutCandidates.push({ ...homeK, matchId: game.id, gameDate: game.gameDate });
+      if (homeK) strikeoutCandidates.push({ ...homeK, matchId: game.id, gameDate: game.gameDate });
     }
 
     // Evaluaciones de Abridores para Ponches (Lanzador Visitante en estadio rival)
@@ -233,17 +241,17 @@ export function generateDailyMlbProps(games = [], options = {}) {
         {
           name: game.away.pitcher.name,
           team: game.away.name,
-          k9: game.away.pitcher.k9 || 8.6,
-          whip: game.away.pitcher.whip || 1.25,
-          era: game.away.pitcher.era || 3.90
+          k9: game.away.pitcher.k9,
+          whip: game.away.pitcher.whip,
+          era: game.away.pitcher.era
         },
         {
           name: game.home.name,
-          kRate: game.home.kRate || 23.2
+          kRate: game.home.kRate
         },
-        homeTeamName
+        homeTeamName, game.propLineProps ?? []
       );
-      strikeoutCandidates.push({ ...awayK, matchId: game.id, gameDate: game.gameDate });
+      if (awayK) strikeoutCandidates.push({ ...awayK, matchId: game.id, gameDate: game.gameDate });
     }
 
     // Evaluaciones de Bateadores de Poder para Bases Totales (Bateador Local)

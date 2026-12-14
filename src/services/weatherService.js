@@ -48,58 +48,35 @@ const NFL_STADIUMS = {
  * Consulta el clima exacto en tiempo real para el estadio del equipo local.
  * Retorna variables estandarizadas de viento, temperatura y su impacto en puntos para Totales.
  */
-export async function getGameWeather(homeTeamName = '', sport = 'nfl') {
+export async function getGameWeather(homeTeamName = '', sport = 'nfl', kickoff = null, venue = null) {
   if (!homeTeamName) return null;
   const cleanHome = homeTeamName.toLowerCase().trim();
 
-  // Buscar coincidencia en diccionario de estadios
-  let stadiumInfo = null;
-  for (const [key, val] of Object.entries(NFL_STADIUMS)) {
-    if (cleanHome.includes(key) || key.includes(cleanHome)) {
-      stadiumInfo = val;
-      break;
-    }
+  const coords = venue?.location?.defaultCoordinates;
+  const stadiumInfo = sport === 'nfl' ? NFL_STADIUMS[cleanHome] : null;
+  const stadiumName = venue?.fullName ?? venue?.name ?? stadiumInfo?.name;
+  if (venue?.indoor === true || venue?.fieldInfo?.roofType === 'Dome' || (!venue && stadiumInfo?.isDome)) {
+    return { isDome:true, stadiumName, windMph:null, tempF:null, impactOnTotal:0,
+      badgeText:'🏟️ Estadio techado', weatherNote:'Sin exposición directa al viento exterior.' };
   }
-
-  // Si no se encuentra pero es estadio techado conocido por palabras clave
-  if (!stadiumInfo) {
-    if (cleanHome.includes('dome') || cleanHome.includes('ford field') || cleanHome.includes('superdome') || cleanHome.includes('sofi')) {
-      stadiumInfo = { isDome: true, name: 'Estadio Techado' };
-    }
-  }
-
-  // Caso 1: Estadio Techado (Domo)
-  if (stadiumInfo && stadiumInfo.isDome) {
-    return {
-      isDome: true,
-      stadiumName: stadiumInfo.name,
-      tempF: 72,
-      windMph: 0,
-      windGustsMph: 0,
-      precipitationInches: 0,
-      impactOnTotal: 0,
-      isHeavyWind: false,
-      badgeText: '🏟️ Domo Techado (Clima Controlado: 72°F | Viento 0 mph)',
-      weatherNote: 'Condiciones ideales de pase: sin viento ni clima adverso.'
-    };
-  }
-
-  // Coordenadas por defecto si es al aire libre desconocido (Centro de EE.UU.)
-  const lat = stadiumInfo?.lat || 39.8283;
-  const lon = stadiumInfo?.lon || -98.5795;
-  const stadiumName = stadiumInfo?.name || 'Estadio al Aire Libre';
+  const lat = coords?.latitude ?? stadiumInfo?.lat;
+  const lon = coords?.longitude ?? stadiumInfo?.lon;
+  if (![lat,lon].every(Number.isFinite)) return null;
+  const time = kickoff ? Date.parse(kickoff) : Date.now();
+  if (!Number.isFinite(time)) return null;
+  const slot = new Date(time).toISOString().slice(0,13) + ':00';
 
   // Revisar caché
-  const cacheKey = `${lat.toFixed(3)},${lon.toFixed(3)}`;
+  const cacheKey = `${lat.toFixed(3)},${lon.toFixed(3)},${slot}`;
   const cached = WEATHER_CACHE.get(cacheKey);
   if (cached && (Date.now() - cached.timestamp < CACHE_TTL_MS)) {
     return cached.data;
   }
 
   try {
-    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,precipitation,wind_speed_10m,wind_gusts_10m&wind_speed_unit=mph&temperature_unit=fahrenheit`;
+    const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,precipitation,wind_speed_10m,wind_gusts_10m&wind_speed_unit=mph&temperature_unit=fahrenheit&precipitation_unit=inch&timezone=UTC`;
     const res = await fetch(url, {
-      headers: { 'User-Agent': 'StatsAIPro/1.0 (QuantSportsModel)' }
+      signal: AbortSignal.timeout(3500), headers: { 'User-Agent': 'StatsAIPro/1.0 (QuantSportsModel)' }
     });
 
     if (!res.ok) {
@@ -107,11 +84,14 @@ export async function getGameWeather(homeTeamName = '', sport = 'nfl') {
     }
 
     const data = await res.json();
-    const current = data.current || {};
-    const tempF = Math.round(current.temperature_2m || 65);
-    const windMph = Math.round(current.wind_speed_10m || 5);
-    const windGustsMph = Math.round(current.wind_gusts_10m || windMph);
-    const precip = current.precipitation || 0;
+    const index = data.hourly?.time?.indexOf(slot);
+    if (!(index >= 0)) return null;
+    const current = Object.fromEntries(Object.entries(data.hourly).map(([k,v]) => [k,v[index]]));
+    if (!Number.isFinite(current.temperature_2m) || !Number.isFinite(current.wind_speed_10m)) return null;
+    const tempF = Math.round(current.temperature_2m);
+    const windMph = Math.round(current.wind_speed_10m);
+    const windGustsMph = Number.isFinite(current.wind_gusts_10m) ? Math.round(current.wind_gusts_10m) : null;
+    const precip = current.precipitation ?? null;
 
     // FÓRMULA CUANTITATIVA INSTITUCIONAL DE IMPACTO EN PUNTOS TOTALES:
     // En fútbol americano, vientos sostenidos >= 15 mph reducen drásticamente la precisión aérea
@@ -136,7 +116,7 @@ export async function getGameWeather(homeTeamName = '', sport = 'nfl') {
     let weatherNote = 'Clima favorable para ambos ataques.';
 
     if (isHeavyWind) {
-      badgeText = `💨 VIENTO CRÍTICO (${windMph} mph, Ráfagas ${windGustsMph} mph) | ${tempF}°F`;
+      badgeText = `💨 VIENTO CRÍTICO (${windMph} mph, Ráfagas ${windGustsMph ?? '—'} mph) | ${tempF}°F`;
       weatherNote = `⚠️ Microclima adverso: Viento sostenido de ${windMph} mph induce sesgo fuertemente bajista en Totales (${impactOnTotal} pts).`;
     } else if (windMph >= 13) {
       badgeText = `🌬️ Viento Moderado (${windMph} mph) | ${tempF}°F`;
@@ -144,6 +124,7 @@ export async function getGameWeather(homeTeamName = '', sport = 'nfl') {
     }
 
     const result = {
+      source: 'Open-Meteo', forecastFor: slot + 'Z', observedAt:new Date().toISOString(),
       isDome: false,
       stadiumName,
       tempF,

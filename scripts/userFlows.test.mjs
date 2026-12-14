@@ -1902,7 +1902,7 @@ test('modo paper: recordPaperPick escribe solo en el ledger paper y nunca en el 
 const apiSportsPinnacleMock = () => {
   const fixtures = {
     response: [{
-      fixture: { id: 999001 },
+      fixture: { id: 999001, date: new Date(Date.now() + 2 * 3600000).toISOString() },
       teams: { home: { name: 'Estonia' }, away: { name: 'Bulgaria' } },
       league: { name: 'Eliminatorias UEFA', country: 'World' }
     }]

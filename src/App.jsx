@@ -1,3 +1,7 @@
+import { getGameWeather } from './services/weatherService.js';
+import { prepareSlate } from './services/sportEvidence.js';
+import { enrichMatchWithInjuries } from './services/sleeperService.js';
+import { priceRadarPick } from './utils/radarPrice.js';
 import { observedOdds, probabilityPct } from './utils/observations.js';
 import React, { useState, useRef, useEffect } from "react";
 import { toPng } from "html-to-image";
@@ -30,7 +34,7 @@ import {
   clearAllHistory
 } from "./services/history";
 import { runBatchMonteCarlo } from "./services/simulationBridge";
-import { loadTeamXgTable, getTeamCorners } from "./services/teamXgTable";
+import { loadTeamXgTable, getTeamCorners, fuseTeamXgIntoMatches } from "./services/teamXgTable";
 import { callGemini } from "./services/geminiClient";
 const MODEL = "gemini-3.8-flash"; 
 
@@ -65,6 +69,7 @@ export default function App() {
   const [radarResults, setRadarResults] = useState([]);
   const [radarDateRange, setRadarDateRange] = useState("hoy"); // hoy, manana, fin_de_semana
   const [radarFilter, setRadarFilter] = useState("all"); // "all" | "approved" | "unanimous" | "consensus"
+  const [excludedCount, setExcludedCount] = useState(0);
   const [rawScheduleCount, setRawScheduleCount] = useState(0);
   const [parleyMode, setParleyMode] = useState("blindado"); // "blindado" o "alto_rendimiento"
   const [mlbPropsView, setMlbPropsView] = useState("partidos"); // "partidos" | "props"
@@ -291,6 +296,7 @@ export default function App() {
     setAnalysisResult(null); 
     setRadarResults([]);
     setRawScheduleCount(0);
+    setExcludedCount(0);
     setAutoVerifyMsg("");
     if (activeTab === 'simulador' && !analysisResult) setQuery("");
     if (activeTab === 'radar') {
@@ -367,50 +373,7 @@ export default function App() {
       setNflWeekNumber(data.weekNumber);
       setNflWeekLoadedAt(new Date());
 
-      // Auto-evaluar y guardar en Historial y Memoria los mejores picks semanales con Unanimidad 3/3
-      if (data && Array.isArray(data.games) && data.games.length > 0) {
-        const weekOpps = [];
-        for (const g of data.games) {
-          const a = getNflGameAnalysis(g);
-          if (a.confidence === "ALTA") {
-            const vegasSpread = g.vegas?.spread !== undefined ? g.vegas.spread : -3.5;
-            const vegasTotal = g.vegas?.overUnder !== undefined ? g.vegas.overUnder : 44.5;
-            const windMph = g.weather?.windMph || 0;
-            const mcNfl = simulateNflMatch(a.expectedHomeLead, vegasSpread, vegasTotal, windMph, 10000);
-            const isDogPick = a.pickType === 'underdog';
-            const coverProb = Math.max(a.homeWin, a.awayWin, 58.0);
-            const opp = {
-              match: g,
-              probs: { homeWin: a.homeWin, awayWin: a.awayWin, expectedHomeLead: a.expectedHomeLead },
-              mcStats: { stability: mcNfl.stabilityScore, risk: mcNfl.riskLevel },
-              tier: 1,
-              type: isDogPick ? '🛡️ HÁNDICAP POSITIVO NFL (UNDERDOG PROTEGIDO)' : '🏈 VENTAJA CONTRA EL SPREAD (NFL)',
-              pick: `${a.pick.team} ${a.pick.detail} (${a.pick.type})`,
-              prob: `${coverProb.toFixed(1)}%`,
-              odds: "1.91",
-              edgeVal: Math.max(4.5, Math.abs(a.expectedHomeLead + vegasSpread) * 1.5)
-            };
-            opp.consensus = evaluateEnsembleConsensus({
-              sport: 'nfl',
-              match: g,
-              probs: opp.probs,
-              mcStats: opp.mcStats,
-              pickType: opp.type,
-              pick: opp.pick,
-              edgeVal: opp.edgeVal,
-              prob: opp.prob,
-              odds: opp.odds
-            });
-            weekOpps.push(opp);
-          }
-        }
-        const autoSaved = autoSaveUnanimousPicks(weekOpps, 'nfl');
-        if (autoSaved.savedCount > 0) {
-          loadHistoryAndLessons();
-          setSaveActionMsg(`🧠 NFL Semana ${data.weekNumber}: ${autoSaved.savedCount} pick(s) de Confianza Alta (Unanimidad 3/3) se guardaron automáticamente en Historial y Auditoría.`);
-          setTimeout(() => setSaveActionMsg(""), 7000);
-        }
-      }
+      // La vista semanal es informativa. Solo el radar con evidencia puede registrar picks automáticos.
     } catch (err) {
       console.error("Error al cargar semana NFL:", err);
       setNflWeekError(err?.message || "No se pudo cargar la semana NFL");
@@ -498,23 +461,26 @@ export default function App() {
     try {
       const targetSport = (activeSport === 'nfl' && footballLeague === 'ncaaf') ? 'ncaaf' : activeSport;
       const schedule = await fetchDailySchedule(targetSport, radarDateRange, { top25Only: ncaafFilter === 'top25' });
-      setRawScheduleCount(schedule.length);
-
-      if (activeSport === 'mlb') {
-        const propsObj = generateDailyMlbProps(schedule);
-        setDailyMlbProps(propsObj);
+      const kind = targetSport === 'futbol' ? 'soccer' : targetSport;
+      const upcoming = schedule.filter(m => !m.isPostponed && !m.isCompleted && Date.parse(m.gameDate) > Date.now())
+        .map(m => ({...m, home:{...m.home}, away:{...m.away}}));
+      if (kind === 'soccer') {
+        const table = loadTeamXgTable();
+        if (table) fuseTeamXgIntoMatches(upcoming,table);
       }
-
-      // Filtrar partidos que ya terminaron
-      const activeSchedule = schedule.filter(match => {
-        if (match.isCompleted) return false;
-        
-        // Backup: Si la API tarda en actualizar el estado, asumimos que después de 4 horas ya terminó.
-        const diffHours = (new Date() - new Date(match.gameDate)) / (1000 * 60 * 60);
-        if (diffHours > 4.5) return false;
-
-        return true;
-      });
+      if (kind === 'nba' || kind === 'nfl') {
+        await Promise.all(upcoming.map(m => enrichMatchWithInjuries(m,kind)));
+      }
+      if (['nfl','ncaaf','mlb'].includes(kind)) {
+        await Promise.all(upcoming.map(async m => {
+          m.weather = m.neutralSite ? null : await getGameWeather(m.home?.name,kind,m.gameDate,m.venue);
+        }));
+      }
+      const { eligible, excluded } = await prepareSlate({[kind]:upcoming});
+      const activeSchedule = eligible[kind];
+      setRawScheduleCount(activeSchedule.length);
+      setExcludedCount(excluded.length);
+      if (kind === 'mlb') setDailyMlbProps(generateDailyMlbProps(activeSchedule));
 
       // Preparar lote de simulación asíncrona en segundo plano (Web Worker con fallback automático)
       const mcBatchItems = activeSchedule.map(m => {
@@ -869,7 +835,7 @@ export default function App() {
             matchData.home.daysRest, matchData.away.daysRest,
             learned.homePenalty, learned.awayPenalty,
             matchData.home.name,
-            1.28, 1.28,
+            matchData.away.bullpenWhip, matchData.home.bullpenWhip,
             hWins, hGames, aWins, aGames
           );
           const mcMlb = mcResultsMap[mKey] || simulateMlbMatch(
@@ -1208,7 +1174,7 @@ export default function App() {
             homeEpa, awayEpa,
             vegasTotal,
             windMph,
-            isCol
+            isCol, matchData.home.daysRest, matchData.away.daysRest
           );
           const expectedHomeLead = parseFloat(probs.expectedHomeLead);
           const mcNfl = mcResultsMap[mKey] || simulateNflMatch(expectedHomeLead, vegasSpread, vegasTotal || (isCol ? 52.8 : 44.5), windMph, 10000, isCol);
@@ -1434,13 +1400,15 @@ export default function App() {
         }
       }
 
+      opportunities = opportunities.map(opp => priceRadarPick(opp)).filter(Boolean);
       // Enriquecer todas las oportunidades con Calibración de Platt, Tribunal de Consenso Tripartito (3v1) y RLM
       opportunities.forEach(opp => {
         if (opp.match) {
           try {
             // 1. Calibración Bayesiana de Platt para alinear la probabilidad calculada con la tasa empírica real
-            const rawProbNum = parseFloat(opp.prob) || 60;
+            const rawProbNum = probabilityPct(opp.prob);
             const calibratedVal = applyPlattCalibration(rawProbNum, activeSport);
+            opp.edgeVal = calibratedVal - 100 / Number(opp.odds);
             opp.rawProb = opp.prob;
             opp.prob = `${calibratedVal}%`;
 
@@ -1492,7 +1460,7 @@ export default function App() {
       const gamePicksTracker = new Map();
       opportunities = opportunities.filter((v) => {
         if (v.tier === 3 || v.pick.includes('⛔')) return false;
-        if (v.consensus && v.consensus.votesPassed < 2) return false;
+        if (!(v.edgeVal > 0) || ![2,3].includes(v.consensus?.votesPassed)) return false;
         if (v.consensus?.rlmInfo?.isTrapForPick || v.consensus?.rlmInfo?.isVetoedByMarket) return false; // Veto preventivo de trampa institucional o flujo adverso
 
         const homeName = v.match?.home?.name || 'unknown';
@@ -1564,6 +1532,9 @@ export default function App() {
       const targetSport = (activeSport === 'nfl' && footballLeague === 'ncaaf') ? 'ncaaf' : activeSport;
       setStep(`📥 Consultando Big Data en vivo de ${targetSport === 'ncaaf' ? 'NCAAF Colegial' : activeSport.toUpperCase()}...`);
       const matchData = await fetchMatchData(targetQuery, targetSport);
+      if (targetSport === 'mlb' && ![matchData.home,matchData.away].every(t => t.ops > 0 && t.pitcher?.whip > 0 && t.bullpenWhip > 0)) {
+        throw new Error('Faltan datos de bateo, abridores o relevistas para simular este partido.');
+      }
 
       const learned = await getLearnedAdjustmentsForMatch(matchData);
 
@@ -1671,7 +1642,7 @@ export default function App() {
           matchData.home.elo, matchData.away.elo,
           matchData.home.daysRest, matchData.away.daysRest,
           learned.homePenalty, learned.awayPenalty, matchData.home.name,
-          1.28, 1.28,
+          matchData.away.bullpenWhip, matchData.home.bullpenWhip,
           hWins, hGames, aWins, aGames
         );
         mathProbs = { type: 'mlb', probs };
@@ -1820,7 +1791,7 @@ export default function App() {
         Prob. Victoria Local: ${probs.homeWin}% | Prob. Victoria Visita: ${probs.awayWin}%
         Spread Proyectado por Motor: ${probs.predictedSpread} (Línea Vegas: ${vegasSpread})
         Prob. Cobertura Spread: Local (${homeCover}%) vs Visita (${awayCover}%)
-        Total Proyectado: ${probs.predictedTotal} pts (Línea Vegas: ${vegasTotal}) | Viento: ${windMph} mph (${matchData.weather?.notice || 'Clima estándar'})
+        Total Proyectado: ${probs.predictedTotal} pts (Línea Vegas: ${vegasTotal}) | Viento: ${matchData.weather?.windMph == null ? 'sin dato' : windMph + ' mph'}
         Evaluación de Totales: ${probs.totalsEvaluation?.pick} (Prob: ${probs.totalsEvaluation?.isUnder ? probs.totalsEvaluation?.underProb : probs.totalsEvaluation?.overProb}%, Edge: ${probs.totalsEvaluation?.edge}%)
         `;
       } else if (activeSport === 'nba') {
@@ -2343,9 +2314,9 @@ export default function App() {
                   {radarLoading ? "Descargando Big Data..." : "Escanear Jornada Oficial"}
                 </button>
               </div>
-              {rawScheduleCount > 0 && (
+              {(rawScheduleCount > 0 || excludedCount > 0) && (
                 <div style={{ fontSize: 12, color: "#818cf8", marginTop: 10 }}>
-                  ✓ {rawScheduleCount} partidos reales analizados en el feed oficial
+                  {rawScheduleCount} partidos analizados · {excludedCount} excluidos por datos insuficientes o contradictorios
                 </div>
               )}
             </div>
@@ -2557,7 +2528,7 @@ export default function App() {
                       </div>
                       {dailyMlbProps.topStrikeouts.length === 0 ? (
                         <div style={{ background: "#0f172a", padding: 18, borderRadius: 10, color: "#64748b", fontSize: 13, textAlign: "center" }}>
-                          No hay abridores anunciados con ventaja suficiente en el feed de hoy.
+                          Sin pronósticos con abridor, estadísticas y cuota de ponches verificados.
                         </div>
                       ) : (
                         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 14 }}>
@@ -2575,7 +2546,7 @@ export default function App() {
 
                               <div style={{ background: "#0b1120", padding: "10px 14px", borderRadius: 8, display: "flex", justifyContent: "space-between", alignItems: "center", border: "1px solid #1e293b" }}>
                                 <div>
-                                  <div style={{ fontSize: 10, color: "#94a3b8" }}>LÍNEA ESTIMADA</div>
+                                  <div style={{ fontSize: 10, color: "#94a3b8" }}>LÍNEA OBSERVADA</div>
                                   <div style={{ fontSize: 16, fontWeight: 900, color: "#f8fafc" }}>{prop.line} K's</div>
                                 </div>
                                 <div>

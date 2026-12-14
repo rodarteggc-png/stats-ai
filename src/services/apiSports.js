@@ -225,6 +225,7 @@ export async function fetchApiSportsPinnacleOdds(dateStr = null) {
     (fixturesRes.response || []).forEach(f => {
       if (f.fixture?.id && f.teams?.home?.name && f.teams?.away?.name) {
         fixtureMap.set(f.fixture.id, {
+          commenceTime: f.fixture.date ?? null,
           homeTeam: f.teams.home.name,
           awayTeam: f.teams.away.name,
           league: f.league?.name || 'Fútbol',
@@ -256,6 +257,9 @@ export async function fetchApiSportsPinnacleOdds(dateStr = null) {
       const ahAwayPlus15 = ahBet?.values?.find(v => v.value === 'Away +1.5')?.odd;
 
       parsedEvents.push({
+        commenceTime: fixInfo.commenceTime,
+        observedAt: new Date(now).toISOString(),
+        updatedAt: item.update ?? null,
         homeTeam: fixInfo.homeTeam,
         awayTeam: fixInfo.awayTeam,
         league: fixInfo.league,
@@ -268,12 +272,12 @@ export async function fetchApiSportsPinnacleOdds(dateStr = null) {
           draw: drawMl ? parseFloat(drawMl) : null
         },
         spread: {
-          homePoint: -1.5,
+          homePoint: ahHomeMinus15 || ahAwayPlus15 ? -1.5 : null,
           homeOdds: ahHomeMinus15 ? parseFloat(ahHomeMinus15) : null,
           awayOdds: ahAwayPlus15 ? parseFloat(ahAwayPlus15) : null
         },
         totals: {
-          line: 2.5,
+          line: over25 || under25 ? 2.5 : null,
           overOdds: over25 ? parseFloat(over25) : null,
           underOdds: under25 ? parseFloat(under25) : null
         }

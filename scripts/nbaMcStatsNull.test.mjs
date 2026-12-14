@@ -14,7 +14,7 @@ import { evaluateEnsembleConsensus } from '../src/utils/ensemble.js';
 // con 2/2 de los Votos 1+3 el pick igual puede pasar, el slate no se vacía.
 
 const ALERT_ENGINE_PATH = new URL('./alertEngine.js', import.meta.url);
-const NO_DATA = 'Sin dato — Monte Carlo no ejecutado para NBA';
+const NO_DATA = 'Sin dato — sin simulación específica para este mercado';
 
 function nbaTotalsPick(mcStats) {
   return {
@@ -42,7 +42,8 @@ function vote2(result) {
 
 test('A1: los 6 sitios NBA llevan mcStats: null y no queda ningún fijo 80/82/85', () => {
   const src = fs.readFileSync(ALERT_ENGINE_PATH, 'utf8');
-  const nullCount = (src.match(/mcStats: null/g) || []).length;
+  const nba = src.slice(src.indexOf('nbaMatches.forEach(m =>'), src.indexOf('rawOpportunities.forEach(opp =>'));
+  const nullCount = (nba.match(/mcStats: null/g) || []).length;
   assert.equal(nullCount, 6, `se esperaban 6x mcStats: null (spreads x2, totales x2, ML x2: local + visitante GAP1), hay ${nullCount}`);
   for (const fixed of ['stability: 80', 'stability: 82', 'stability: 85']) {
     assert.ok(!src.includes(`mcStats: { ${fixed}`), `sigue el fijo NBA mcStats: { ${fixed} — A1 no aplicado`);

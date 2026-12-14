@@ -588,6 +588,7 @@ export function autoSaveUnanimousPicks(opportunities = [], sport = 'futbol') {
       votesPassed: opp.consensus?.votesPassed ?? (opp.consensus?.isUnanimous ? 3 : null),
       oddsSource: opp.oddsSource ?? null,
       oddsProvider: opp.oddsProvider ?? null,
+      oddsFetchedAt: opp.match?.oddsFetchedAt ?? null,
       pick: opp.pick,
       prob: opp.prob,
       odds: opp.odds,

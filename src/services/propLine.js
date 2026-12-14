@@ -326,13 +326,14 @@ export function findPropLinePrice(propLineProps, { player, market, line, side } 
   try {
     if (!Array.isArray(propLineProps) || !player || !market) return null;
     const wantPlayer = normalizePropLineName(player);
+    if (line == null || String(line).trim() === '' || !Number.isFinite(Number(line))) return null;
     const wantLine = Number(line);
     const wantSide = String(side || 'over').toLowerCase();
     for (const p of propLineProps) {
       if (!p || typeof p !== 'object') continue;
       if (String(p.market || '') !== String(market)) continue;
       if (normalizePropLineName(p.player) !== wantPlayer) continue;
-      if (Number.isFinite(wantLine) && Number.isFinite(Number(p.line)) && Math.abs(Number(p.line) - wantLine) > 0.01) continue;
+      if (p.line == null || String(p.line).trim() === '' || Number(p.line) !== wantLine) continue;
       if (wantSide === 'over' && Number.isFinite(Number(p.overDecimal)) && Number(p.overDecimal) >= 1.10) {
         return { decimal: Number(p.overDecimal), american: p.overPrice ?? null };
       }

@@ -130,6 +130,10 @@ function normalizeOddsApiResponse(events = []) {
       id: ev.id,
       sportKey: ev.sport_key,
       commenceTime: ev.commence_time,
+      observedAt: new Date().toISOString(),
+      updatedAt: primaryBook?.last_update ?? null,
+      conflict: Boolean((spreadHomeOutcome && spreadAwayOutcome && spreadHomeOutcome.point !== -spreadAwayOutcome.point)
+        || (overOutcome && underOutcome && overOutcome.point !== underOutcome.point)),
       homeTeam,
       awayTeam,
       bookmaker: primaryBook?.title || 'Consenso Sharp',

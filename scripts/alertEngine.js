@@ -1,3 +1,4 @@
+import { prepareSlate, fresh } from '../src/services/sportEvidence.js';
 import { observedNumber, observedOdds, observedStake, probabilityPct, consensusLabel, settledProfit } from '../src/utils/observations.js';
 import { parsePickMarket } from '../src/utils/pickMarket.js';
 // scripts/alertEngine.js
@@ -398,6 +399,8 @@ export function buildLedgerEntry(pick, effectiveStake = null) {
     game: pick.game || `${pick.match?.home?.name || 'Local'} vs ${pick.match?.away?.name || 'Visitante'}`,
     gameDate: pick.gameDate || pick.match?.gameDate || null,
     pick: pick.pick,
+    evidence: pick.match?.evidence ?? null,
+    oddsFetchedAt: pick.oddsSource === 'propline' ? pick.match?.propLineFetchedAt ?? null : pick.match?.oddsFetchedAt ?? pick.oddsFetchedAt ?? null,
     market: market.kind,
     line: market.line ?? null,
     selection: market.team ?? market.side ?? market.value ?? null,
@@ -1157,7 +1160,7 @@ export async function generateAiExecutiveReport(picks = [], shiftBadge = 'EDICI�
       stakeDetail: stakeLabel,
       tacticalRationale: p.tipsterAudit?.reason || p.argument || 'Superioridad en métricas avanzadas y modelado cuantitativo.',
       rlmDetail: p.consensus?.rlmInfo?.reason || null,
-      stability: p.mcStats ? `${p.mcStats.stability}% (Riesgo ${p.mcStats.risk})` : 'Sin dato — Monte Carlo no ejecutado para NBA'
+      stability: p.mcStats ? `${p.mcStats.stability}% (Riesgo ${p.mcStats.risk})` : 'Sin dato — sin simulación específica para este mercado'
     };
   });
 
@@ -1748,10 +1751,12 @@ export function resolveOddsProvenance(opp) {
       opp.oddsSource = 'proxy';
     } else if (id.startsWith('mlb-rl-')) {
       const price = real(isHomeSide ? m.market?.homeSpreadOdds : m.market?.awaySpreadOdds);
-      markRealPrice(price && price === real(opp.odds));
+      const line = observedNumber(isHomeSide ? m.market?.homeSpreadPoint : m.market?.awaySpreadPoint);
+      markRealPrice(line === 1.5 && price && price === real(opp.odds));
     } else if (isTotal) {
-      const lineIsReal = m.market?.vegasOverUnder !== undefined || m.vegas?.overUnder !== undefined;
-      markRealPrice(lineIsReal && real(isOver ? m.market?.overOdds : m.market?.underOdds));
+      const line = observedNumber(m.vegas?.overUnder ?? m.market?.vegasOverUnder ?? m.market?.totalClose);
+      const price = real(isOver ? m.vegas?.overOdds ?? m.market?.overOdds : m.vegas?.underOdds ?? m.market?.underOdds);
+      markRealPrice(line > 0 && price && price === real(opp.odds));
     } else {
       markRealPrice(m.market?.hasRealOdds);
     }
@@ -1887,9 +1892,18 @@ export function classifyOpportunity(opp = {}) {
   if (opp.oddsSource === 'espn' || opp.oddsSource === 'propline') {
     const fetchedAtRaw = opp.oddsSource === 'propline' ? opp.match?.propLineFetchedAt : opp.match?.oddsFetchedAt;
     const fetchedAt = fetchedAtRaw ? Date.parse(fetchedAtRaw) : NaN;
-    if (!Number.isFinite(fetchedAt) || Date.now() - fetchedAt > ESPN_ODDS_MAX_AGE_MS) {
+    if (!Number.isFinite(fetchedAt) || fetchedAt > Date.now() || Date.now() - fetchedAt > ESPN_ODDS_MAX_AGE_MS) {
       return deny('odds_stale', `Cuota ${opp.oddsSource} sin fecha o con más de 15 min (${fetchedAtRaw || 'sin dato'})`);
     }
+  }
+  if (opp.match?.evidenceKind) {
+    if (!(Date.parse(opp.gameDate) > Date.now())) return deny('event_started');
+    if (!fresh(opp.match.oddsFetchedAt, Date.now(), ESPN_ODDS_MAX_AGE_MS)) return deny('odds_stale');
+    if (['mlb','nfl','ncaaf'].includes(opp.match.evidenceKind) && /totales|total points/i.test(opp.type)
+        && !opp.match.weather?.isDome && !Number.isFinite(opp.match.weather?.windMph))
+      return deny('weather_missing', 'Total sin pronóstico meteorológico de la sede');
+    if (opp.match.evidenceKind === 'nfl' && opp.propMeta?.market === 'player_pass_yds')
+      return deny('player_stats_missing', 'Las yardas del equipo no acreditan las del QB');
   }
   // P1 (2026-11-16): gate NBA estático. Fail-closed: si el campo no viene,
   // se trata como estático y el pick no se despacha.
@@ -2216,7 +2230,7 @@ export function buildOpportunitiesAndTopSlate({
             argument: baseTeamOdds > 2.05
               ? `Candado Anti-Underdog activo: En lugar de arriesgar Moneyline (${baseTeamOdds.toFixed(2)}), se protege a ${chosenTeam} con Doble Oportunidad (${dcProb}% de éxito).`
               : `Riesgo de empate detectado (${drWin}%). Se activa Doble Oportunidad (${isHome ? '1X' : 'X2'}) para blindar el cobro.`,
-            mcStats: { stability: Math.max(mc.stabilityScore, 68), risk: 'Bajo', iterations: 10000 },
+            mcStats: { stability: mc.stabilityScore, risk: mc.riskLevel, iterations: 10000 },
             match: m,
             probs: probs
           });
@@ -2452,21 +2466,22 @@ export function buildOpportunitiesAndTopSlate({
         edgeVal: prop.edge,
         edgeStr: `Edge: +${prop.edge}% | Proyección: ${prop.projectedSot} Tiros`,
         argument: prop.reason,
-        mcStats: { stability: Math.max(70, prop.prob), risk: 'Bajo', iterations: 10000 },
+        mcStats: null,
         match: parentMatch,
         // PropLine (2026-11-20): metadato para buscar el precio real DraftKings
         // (jugador + mercado + línea + lado); sin precio, la procedencia queda
         // 'model' y el prop se veta como antes.
         propMeta: { player: prop.playerName, market: 'player_shots_on_target', line: prop.line, side: 'over' },
-        probs: { f5: { homeMl: 50, awayMl: 50 } } // mock para pasar verificaciones
+        probs: {}
       });
     }
   });
 
   // ================= B. EVALUACIÓN DE MLB (F5 FAVORITOS Y RUNLINE PROTEGIDO +1.5) =================
   mlbMatches.forEach(m => {
-    const homePitcherWhip = parseFloat(m.home.pitcher?.whip || '1.30');
-    const awayPitcherWhip = parseFloat(m.away.pitcher?.whip || '1.30');
+    const homePitcherWhip = observedNumber(m.home.pitcher?.whip);
+    const awayPitcherWhip = observedNumber(m.away.pitcher?.whip);
+    if (![m.home, m.away].every(t => t.ops > 0 && t.pitcher?.whip > 0 && t.bullpenWhip > 0)) return;
 
     const learned = getLearnedAdjustmentsForMatch(m.home.name, m.away.name);
     const hPen = getPenalty(m.home.name, learned.homePenalty);
@@ -2478,13 +2493,13 @@ export function buildOpportunitiesAndTopSlate({
     const awayGamesCount = (aWins || 0) + (aLosses || 0);
 
     const sabers = calculateMlbProbabilities(
-      m.home.ops || '0.730', awayPitcherWhip,
-      m.away.ops || '0.710', homePitcherWhip,
+      m.home.ops, awayPitcherWhip,
+      m.away.ops, homePitcherWhip,
       m.home.elo || 1500, m.away.elo || 1500,
-      m.home.daysRest || 1, m.away.daysRest || 1,
+      m.home.daysRest, m.away.daysRest,
       hPen, aPen,
       m.home.name,
-      1.28, 1.28,
+      m.away.bullpenWhip, m.home.bullpenWhip,
       hWins, homeGamesCount,
       aWins, awayGamesCount
     );
@@ -2548,10 +2563,10 @@ export function buildOpportunitiesAndTopSlate({
         ? Math.max(parseFloat(sabers.runline?.homePlus15 || 62), mcMlb.homePlus15Prob)
         : Math.max(parseFloat(sabers.runline?.awayPlus15 || 62), mcMlb.awayPlus15Prob);
       const rlOdds = isHomeDog
-        ? (m.market?.homeSpreadOdds || sabers.runline?.homePlus15Odds || '1.68')
-        : (m.market?.awaySpreadOdds || sabers.runline?.awayPlus15Odds || '1.68');
+        ? observedOdds(m.market?.homeSpreadOdds)
+        : observedOdds(m.market?.awaySpreadOdds);
 
-      if (rlProb >= 64.0) {
+      if (rlOdds && rlProb >= 64.0) {
         const rlImplied = (1 / parseFloat(rlOdds)) * 100;
         const rlEdge = Math.max(5.5, rlProb - rlImplied);
         rawOpportunities.push({
@@ -2567,7 +2582,7 @@ export function buildOpportunitiesAndTopSlate({
           edgeVal: rlEdge,
           edgeStr: `Cobertura +1.5: ${rlProb.toFixed(0)}% | Edge +${rlEdge.toFixed(1)}%`,
           argument: `Candado Anti-Underdog: ${dogTeam} cuenta con abridor sólido (WHIP ${dogWhip.toFixed(2)}) y proyección cerrada (dif. ${expRunDiff.toFixed(1)} carreras). Se blinda con +1.5 Carreras para cobrar incluso perdiendo por 1.`,
-          mcStats: { stability: Math.max(68, Math.round(rlProb)), risk: 'Bajo', iterations: 10000 },
+          mcStats: null,
           match: m,
           probs: sabers
         });
@@ -2579,7 +2594,9 @@ export function buildOpportunitiesAndTopSlate({
     // Buscar el valor contrario (Unders) cuando la línea se infla irracionalmente por dinero público (ej. líneas de 12.5+ con viento soplando hacia adentro).
     // Apostar la cuota, no el estadio.
     const isExtremeAlt = isExtremeAltitudePark(m.home.name);
-    const vegasTotalLine = parseFloat(m.market?.vegasOverUnder || m.vegas?.overUnder || (isExtremeAlt ? 11.5 : 8.5));
+    const vegasTotalLine = observedNumber(m.vegas?.overUnder ?? m.market?.vegasOverUnder ?? m.market?.totalClose);
+    const underOdds = observedOdds(m.vegas?.underOdds ?? m.market?.underOdds);
+    if (!(vegasTotalLine > 0) || underOdds === null) return;
     const totalsAnalysis = calculateMlbTotalProbabilities(sabers.expectedTotal, vegasTotalLine);
 
     const windMph = parseFloat(m.weather?.windMph || m.weather?.windSpeed || 0);
@@ -2593,7 +2610,6 @@ export function buildOpportunitiesAndTopSlate({
 
       // Detección de Under Contrario de Alto Valor
       if ((isInflatedLine && (hasWindSupport || vegasTotalLine >= 12.5)) || underProb >= 55.0) {
-        const underOdds = m.market?.underOdds || totalsAnalysis.fairUnderOdds || '1.91';
         const impliedUnder = (1 / parseFloat(underOdds)) * 100;
         const underEdge = Math.max(3.8, Number((underProb - impliedUnder).toFixed(1)));
 
@@ -2610,7 +2626,7 @@ export function buildOpportunitiesAndTopSlate({
           edgeVal: underEdge,
           edgeStr: `+${underEdge}% EV vs Línea Inflada ${vegasTotalLine}`,
           argument: `Trampa de altitud extrema en ${m.home.name}: el público infló la línea a ${vegasTotalLine} carreras. ${hasWindSupport ? `Viento de ${windMph} mph hacia adentro frena extrabases.` : 'La proyección sabermétrica no convalida el sobreprecio público.'} Gran valor en cuota Under.`,
-          mcStats: { stability: mcMlb.f5Stability, risk: 'Bajo', iterations: 10000 },
+          mcStats: null,
           match: m,
           probs: sabers
         });
@@ -2618,7 +2634,6 @@ export function buildOpportunitiesAndTopSlate({
     } else {
       // Estadios regulares: Under con edge claro
       if (totalsAnalysis.underProb >= 59.0) {
-        const underOdds = m.market?.underOdds || totalsAnalysis.fairUnderOdds || '1.91';
         const impliedUnder = (1 / parseFloat(underOdds)) * 100;
         const underEdge = Math.max(3.5, Number((totalsAnalysis.underProb - impliedUnder).toFixed(1)));
         rawOpportunities.push({
@@ -2634,7 +2649,7 @@ export function buildOpportunitiesAndTopSlate({
           edgeVal: underEdge,
           edgeStr: `+${underEdge}% EV vs Línea ${vegasTotalLine}`,
           argument: `Duelo monticular favorable (${m.home.pitcher?.name || 'Abridor'} vs ${m.away.pitcher?.name || 'Abridor'}). Proyección de ${sabers.expectedTotal} carreras combinadas vs línea ${vegasTotalLine}.`,
-          mcStats: { stability: mcMlb.f5Stability, risk: 'Bajo', iterations: 10000 },
+          mcStats: null,
           match: m,
           probs: sabers
         });
@@ -2661,10 +2676,10 @@ export function buildOpportunitiesAndTopSlate({
         edgeVal: prop.edge,
         edgeStr: `Edge: +${prop.edge}% | Proyección: ${prop.projectedKs} K's`,
         argument: prop.reason,
-        mcStats: { stability: Math.max(70, prop.prob), risk: 'Bajo', iterations: 10000 },
+        mcStats: null,
         match: mlbMatches.find(m => m.id === prop.matchId),
         propMeta: { player: prop.pitcherName, market: 'player_strikeouts', line: prop.line, side: prop.pickType.includes('MÁS DE') ? 'over' : 'under' },
-        probs: { f5: { homeMl: 50, awayMl: 50 } } // Mock to pass basic checks if needed
+        probs: {}
       });
     }
   });
@@ -2685,10 +2700,10 @@ export function buildOpportunitiesAndTopSlate({
         edgeVal: prop.edge,
         edgeStr: `Edge: +${prop.edge}% | Proyección: ${prop.projectedTB} TB`,
         argument: prop.reason,
-        mcStats: { stability: Math.max(70, prop.prob), risk: 'Medio', iterations: 10000 },
+        mcStats: null,
         match: mlbMatches.find(m => m.id === prop.matchId),
         propMeta: { player: prop.batterName, market: 'player_total_bases', line: 1.5, side: 'over' },
-        probs: { f5: { homeMl: 50, awayMl: 50 } }
+        probs: {}
       });
     }
   });
@@ -2704,7 +2719,7 @@ export function buildOpportunitiesAndTopSlate({
     const awayTo = m.away?.turnoverDiff !== undefined ? m.away.turnoverDiff : 0;
     const homeEpa = m.home?.epaNet !== undefined ? m.home.epaNet : null;
     const awayEpa = m.away?.epaNet !== undefined ? m.away.epaNet : null;
-    const windMph = m.weather?.windMph || 0;
+    const windMph = observedNumber(m.weather?.windMph);
 
     const learned = getLearnedAdjustmentsForMatch(m.home.name, m.away.name);
     const hPen = getPenalty(m.home.name, learned.homePenalty);
@@ -2717,7 +2732,7 @@ export function buildOpportunitiesAndTopSlate({
       spread,
       homeEpa, awayEpa,
       totalLine,
-      windMph
+      windMph, false, m.home.daysRest, m.away.daysRest
     );
 
     const expectedHomeLead = parseFloat(nflProbs.expectedHomeLead);
@@ -2962,10 +2977,10 @@ export function buildOpportunitiesAndTopSlate({
           edgeVal: Number((probPct - implied).toFixed(1)),
           edgeStr: `Edge: +${(probPct - implied).toFixed(1)}% | Media equipo: ${mean.toFixed(1)} yd/j`,
           argument: `${qbName} promedia ${mean.toFixed(1)} yardas por pase por juego (equipo, ESPN) frente a línea de mercado ${line} (DraftKings vía PropLine).`,
-          mcStats: { stability: Math.max(70, Math.round(probPct)), risk: 'Bajo', iterations: 10000 },
+          mcStats: null,
           match: m,
           propMeta: { player: qbName, market: 'player_pass_yds', line, side: isOver ? 'over' : 'under' },
-          probs: { f5: { homeMl: 50, awayMl: 50 } } // mock como los demás props
+          probs: {}
         });
       } catch (e) { /* fail-safe: un QB sin datos no tumba el resto */ }
     }
@@ -2981,7 +2996,7 @@ export function buildOpportunitiesAndTopSlate({
     const awayTo = m.away?.turnoverDiff !== undefined ? m.away.turnoverDiff : 0;
     const homeEpa = m.home?.epaNet !== undefined ? m.home.epaNet : null;
     const awayEpa = m.away?.epaNet !== undefined ? m.away.epaNet : null;
-    const windMph = m.weather?.windMph || 0;
+    const windMph = observedNumber(m.weather?.windMph);
 
     const learned = getLearnedAdjustmentsForMatch(m.home.baseName || m.home.name, m.away.baseName || m.away.name);
     const hPen = getPenalty(m.home.baseName || m.home.name, learned.homePenalty);
@@ -2995,7 +3010,7 @@ export function buildOpportunitiesAndTopSlate({
       homeEpa, awayEpa,
       totalLine,
       windMph,
-      true // isCollege = true
+      true, m.home.daysRest, m.away.daysRest
     );
 
     const expectedHomeLead = parseFloat(ncaafProbs.expectedHomeLead);
@@ -3190,7 +3205,7 @@ export function buildOpportunitiesAndTopSlate({
     const probs = m.probabilities || calculateNbaProbabilities(m);
     if (!probs) return;
 
-    const gameDate = m.date || m.gameDate || new Date().toISOString();
+    const gameDate = m.date || m.gameDate || null;
 
     // 1. Spreads de NBA
     if (probs.homeCoverProb >= 56.0 && m.spread !== null) {
@@ -4402,22 +4417,30 @@ async function enrichMatchesWithSharpOdds(matches = [], sportKey = 'nfl') {
       const aRaw = m.away?.baseName || m.away?.name || '';
       const gameTs = m.gameDate ? new Date(m.gameDate).getTime() : NaN;
 
-      const matchedSharp = sharpEvents.find(s => {
+      const candidates = sharpEvents.filter(s => {
         const sh = s.homeTeam || '';
         const sa = s.awayTeam || '';
         if (!namesMatch(sh, hRaw) || !namesMatch(sa, aRaw)) return false;
         // Mismo cruce en fechas distintas (series MLB, ida/vuelta): exigir proximidad de horario
         if (s.commenceTime && Number.isFinite(gameTs)) {
-          return Math.abs(new Date(s.commenceTime).getTime() - gameTs) <= 12 * 60 * 60 * 1000;
+          return Math.abs(new Date(s.commenceTime).getTime() - gameTs) <= 15 * 60000;
         }
-        return true;
+        return false;
       });
-
-      if (!matchedSharp) return m;
+      if (!candidates.length) return m;
+      if (candidates.length > 1) return { ...m, conflictingPrice: true };
+      const matchedSharp = candidates[0];
+      if (matchedSharp.conflict || !fresh(matchedSharp.observedAt, Date.now(), ESPN_ODDS_MAX_AGE_MS) ||
+          (matchedSharp.updatedAt != null && !fresh(matchedSharp.updatedAt, Date.now(), ESPN_ODDS_MAX_AGE_MS))) {
+        return { ...m, conflictingPrice: true };
+      }
 
       enrichedCount++;
       const market = { ...(m.market || {}) };
-      market.hasRealOdds = true;
+      // Un proveedor nuevo no hereda precios o líneas del anterior.
+      market.hasRealOdds = Boolean(matchedSharp.moneyline?.home && matchedSharp.moneyline?.away);
+      for (const field of ['homeOdds','awayOdds','drawOdds','overOdds','underOdds','homeSpreadOdds','awaySpreadOdds',
+        'homeSpreadPoint','awaySpreadPoint','vegasOverUnder','totalClose']) market[field] = null;
       market.sharpBookmaker = matchedSharp.bookmaker;
       market.isPinnacle = matchedSharp.isPinnacle;
 
@@ -4431,9 +4454,13 @@ async function enrichMatchesWithSharpOdds(matches = [], sportKey = 'nfl') {
         market.drawOdds = matchedSharp.moneyline.draw.toString();
       }
 
-      const vegas = { ...(m.vegas || {}) };
+      const vegas = { ...(m.vegas || {}), spreadHomeOdds:null, spreadAwayOdds:null, overOdds:null, underOdds:null };
       if (matchedSharp.spread?.homePoint !== null && matchedSharp.spread?.homePoint !== undefined) {
         vegas.spread = matchedSharp.spread.homePoint;
+        market.homeSpreadPoint = vegas.spread;
+        market.awaySpreadPoint = -vegas.spread;
+        market.homeSpreadOdds = matchedSharp.spread.homeOdds ?? null;
+        market.awaySpreadOdds = matchedSharp.spread.awayOdds ?? null;
         if (matchedSharp.spread.homeOdds) vegas.spreadHomeOdds = matchedSharp.spread.homeOdds.toString();
         if (matchedSharp.spread.awayOdds) vegas.spreadAwayOdds = matchedSharp.spread.awayOdds.toString();
       }
@@ -4449,6 +4476,7 @@ async function enrichMatchesWithSharpOdds(matches = [], sportKey = 'nfl') {
         vegas,
         hasRealSpread: Boolean(m.hasRealSpread || (matchedSharp.spread?.homePoint !== null && matchedSharp.spread?.homePoint !== undefined)),
         hasRealTotal: Boolean(m.hasRealTotal || (matchedSharp.totals?.line !== null && matchedSharp.totals?.line !== undefined)),
+        oddsFetchedAt: matchedSharp.observedAt,
         sharpValidated: true,
         sharpBook: matchedSharp.bookmaker
       };
@@ -4649,13 +4677,14 @@ export async function runAlertEngine(options = {}) {
     console.log(`⚽ Copa saltada sin estadísticas: ${s.game} (${s.league}) — ${s.reason}`);
   });
 
-  // 1. Enriquecimiento Meteorológico en tiempo real (Open-Meteo) para NFL y NCAAF
+  // Pronóstico de la hora del partido para sedes identificadas.
   await Promise.allSettled(
-    [...nflMatches, ...ncaafMatches].map(async m => {
+    [...nflMatches, ...ncaafMatches, ...mlbMatches].map(async m => {
       try {
-        const weather = await getGameWeather(m.home?.name, 'nfl');
+        const kind = m.id.split('-')[0];
+        const weather = m.neutralSite ? null : await getGameWeather(m.home?.name, kind, m.gameDate, m.venue);
+        m.weather = weather;
         if (weather) {
-          m.weather = weather;
           if (weather.impactOnTotal !== 0 && m.vegas) {
             m.weatherImpact = weather.impactOnTotal;
           }
@@ -4664,22 +4693,21 @@ export async function runAlertEngine(options = {}) {
     })
   );
 
-  // 2. Enriquecimiento con Expected Goals real (batch diario API-Sports)
+  // La publicación exige xG observado para ambos equipos en prepareSlate.
   // para Fútbol. Reemplaza al slot de FotMob (muerto, 401 x-mas desde
   // ~30 nov; ver xg-batch-flujo-2026-12-06.md §1.6). Fusión 70/30 por
-  // equipo, independiente: sin dato real para un equipo, ese equipo sigue
-  // con la tabla estática, sin inventar. Fail-closed: archivo ausente o
-  // corrupto → se salta la fusión entera, el scan no falla.
+  // equipo para compatibilidad. prepareSlate usa solo los xG observados
+  // y descarta ambos lados cuando el lote es insuficiente.
   try {
     const xgTable = loadTeamXgTable();
     if (xgTable) {
       const { appliedTeams, stale } = fuseTeamXgIntoMatches(soccerMatches, xgTable);
       console.log(`📊 xG real (batch API-Sports): tabla ${xgTable.generatedAt || '?'} — ${appliedTeams} equipos con dato real en ${soccerMatches.length} partidos${stale ? ' — batch stale (>48 h), investigar' : ''}`);
     } else {
-      console.log('📊 xG real (batch API-Sports): sin tabla válida — fusión saltada, tabla estática');
+      console.log('📊 xG real (batch API-Sports): sin tabla válida — sin publicación de fútbol');
     }
   } catch (e) {
-    console.warn('📊 xG real (batch API-Sports): error al fusionar, se sigue con tabla estática:', e.message);
+    console.warn('📊 xG real (batch API-Sports): error al fusionar, sin publicación de fútbol:', e.message);
   }
 
   // 3. Enriquecimiento de Bajas y Lesiones Oficiales (Sleeper API) para NFL y NBA
@@ -4747,8 +4775,11 @@ export async function runAlertEngine(options = {}) {
     console.warn('Aviso enriqueciendo PropLine:', err.message);
   }
 
-  // Detección de Dinero Profesional / Steam Moves en Pinnacle en tiempo real
-  const allMatchesWithOdds = [...enrichedSoccer, ...enrichedMlb, ...enrichedNfl, ...enrichedNcaaf, ...enrichedNba];
+  const { eligible, excluded } = await prepareSlate({
+    soccer: enrichedSoccer, mlb: enrichedMlb, nfl: enrichedNfl, ncaaf: enrichedNcaaf, nba: enrichedNba
+  });
+  if (excluded.length) console.log('Exclusiones por evidencia deportiva', JSON.stringify(excluded));
+  const allMatchesWithOdds = Object.values(eligible).flat();
   try {
     await detectAndAlertSteamMoves(allMatchesWithOdds, isVipOnly);
   } catch (err) {
@@ -4766,11 +4797,11 @@ export async function runAlertEngine(options = {}) {
   });
 
   const { rawOpportunities, approvedOpps, topSlate, vetoedOpps } = buildOpportunitiesAndTopSlate({
-    soccerMatches: enrichedSoccer,
-    mlbMatches: enrichedMlb,
-    nflMatches: enrichedNfl,
-    ncaafMatches: enrichedNcaaf,
-    nbaMatches: enrichedNba,
+    soccerMatches: eligible.soccer,
+    mlbMatches: eligible.mlb,
+    nflMatches: eligible.nfl,
+    ncaafMatches: eligible.ncaaf,
+    nbaMatches: eligible.nba,
     maxPicksToSend,
     runtimePenalties: auditResult.runtimePenalties,
     sentCache,
@@ -4894,6 +4925,7 @@ export async function runAlertEngine(options = {}) {
     return {
       sentCount: 0,
       autoSavedUnanimousCount,
+      excluded,
       totalAnalyzed: rawOpportunities.length,
       totalOpportunities: approvedOpps.length,
       auditSummary: auditResult.summary,
@@ -4932,6 +4964,7 @@ export async function runAlertEngine(options = {}) {
       skipped: 'bankroll-stop',
       bankroll: bankrollState,
       autoSavedUnanimousCount,
+      excluded,
       totalAnalyzed: rawOpportunities.length,
       totalOpportunities: approvedOpps.length,
       auditSummary: auditResult.summary,
@@ -5012,6 +5045,7 @@ export async function runAlertEngine(options = {}) {
       paperApprovedNoCupo: approvedNotInSlate.length,
       paperVetoed: vetoedEntries.length,
       paperRecorded,
+      excluded,
       totalAnalyzed: rawOpportunities.length,
       totalOpportunities: approvedOpps.length,
       bankroll: bankrollState,
@@ -5142,7 +5176,7 @@ export async function runAlertEngine(options = {}) {
 
     const stabilityLine = pick.mcStats 
       ? `🎲 *Estabilidad de Simulación:* \`${pick.mcStats.stability}% (Riesgo ${pick.mcStats.risk})\`` 
-      : `🎲 *Estabilidad de Simulación:* \`Sin dato — Monte Carlo no ejecutado para NBA\``;
+      : `🎲 *Estabilidad de Simulación:* \`Sin dato — sin simulación específica para este mercado\``;
 
     const isPickProp = isPlayerIndividualProp(pick);
     const isPickElite = pick.isEliteProp || 
@@ -5346,6 +5380,7 @@ export async function runAlertEngine(options = {}) {
     auditSummary: auditResult.summary,
     auditSent: auditResult.auditSent,
     scheduleWarnings,
+    excluded,
     vip: isVipOnly,
     targetChatId: targetChatId || process.env.TELEGRAM_CHAT_ID
   };
@@ -5362,7 +5397,10 @@ export async function registerPortalUnanimousPicks(picks = []) {
   let registeredCount = 0;
 
   for (const p of picks) {
-    if (!p?.pick || (p.votesPassed ?? p.consensus?.votesPassed) !== 3) continue;
+    if (!p?.pick || (p.votesPassed ?? p.consensus?.votesPassed) !== 3 || !observedOdds(p.odds)
+        || !probabilityPct(p.prob) || !hasRealPrice(p) || !p.oddsProvider
+        || !fresh(p.oddsFetchedAt, Date.now(), ESPN_ODDS_MAX_AGE_MS)
+        || !(Date.parse(p.gameDate) > Date.now())) continue;
     const homeName = p.homeName || p.match?.home?.name || 'Local';
     const awayName = p.awayName || p.match?.away?.name || 'Visitante';
     const id = p.id || `portal-3v3-${homeName.toLowerCase().replace(/[^a-z0-9]/g, '')}-${awayName.toLowerCase().replace(/[^a-z0-9]/g, '')}-${p.pick.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 18)}`;
@@ -5386,6 +5424,7 @@ export async function registerPortalUnanimousPicks(picks = []) {
         odds: observedOdds(p.odds),
         oddsSource: p.oddsSource ?? null,
         oddsProvider: p.oddsProvider ?? null,
+        oddsFetchedAt: p.oddsFetchedAt,
         stakeUnits: observedStake(p.stakeUnits),
         homeName,
         awayName,
