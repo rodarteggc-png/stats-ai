@@ -126,3 +126,40 @@ para estimar la eficacia. El simulador anterior se conserva en Git (6ec3444).
   cobertura quedan pendientes. Revisar missingQuote y pendingReview en Actions.
 - Para detener la automatización, deshabilitar closing-capture en Actions.
   Conservar los archivos JSONL incluso al revertir el código.
+
+### Fase 3 · Calibración experimental
+
+Ejecutar `npm run calibration:shadow` para ver el detalle o
+`npm run calibration:shadow -- --summary` para obtener solo métricas.
+El flujo closing-capture imprime el resumen después de la auditoría.
+La ejecución programada requiere que el flujo esté en la rama predeterminada.
+El análisis se reconstruye desde el registro y no escribe en Telegram,
+en el libro ni en los parámetros del motor.
+
+**Muestra.** Se aplican los filtros de procedencia, hora y precio del
+backtest. Solo se aceptan resultados binarios con hora de liquidación
+posterior al inicio. Los pendientes pueden recibir una estimación, pero
+no cuentan para entrenar ni para evaluar. Cada pronóstico usa únicamente
+cierres anteriores a su publicación. Los marcadores corregidos se habilitan
+36 horas después de las 00:00 UTC de la fecha de verificación. Se separan
+deporte, mercado y formato de auditoría (legacy o V2). Este último no
+identifica cada versión del modelo. Para el ajuste se toma el primer
+pronóstico disponible por partido, identificado por deporte, hora y equipos.
+
+**Hipótesis experimental.** A partir de 30 partidos previos en el segmento
+se ajusta un desplazamiento de los log-odds publicados mediante regresión
+logística con pendiente fija y prior normal de desviación 0.5. El límite
+inferior unilateral aproximado del 95 % usa la curvatura del ajuste y
+solo refleja incertidumbre del desplazamiento. El escenario paper requiere
+que incluso ese límite produzca al menos 2 % de valor esperado con la
+cuota registrada. El mínimo de partidos y la regularización son decisiones
+experimentales. No acreditan rentabilidad ni autorizan cambios automáticos.
+
+**Lectura.** paired cuenta pronósticos cerrados con estimación experimental.
+Sobre esas mismas filas se comparan Brier y pérdida logarítmica (menor es
+mejor), y brecha en puntos porcentuales (positiva indica sobreconfianza)
+para la probabilidad publicada, la ajustada y 1/cuota con margen.
+El ROI simula una unidad por pronóstico y excluye anulaciones. La comparación
+entre todos y el subconjunto paper debe interpretarse junto con paperCount.
+Un valor null indica falta de observaciones. El análisis solo cubre las
+alertas registradas y no permite inferir cómo rendirían los mercados vetados.

@@ -5,11 +5,10 @@ import { readLedgerRows } from './ledgerReport.mjs';
 import { calculateKellyStake } from '../src/utils/kelly.js';
 import { clvPct } from './captureClosingOdds.mjs';
 
-const instant = value => typeof value === 'string' && /T.*(?:Z|[+-]\d\d:\d\d)$/.test(value) ? Date.parse(value) : NaN;
+export const instant = value => typeof value === 'string' && /T.*(?:Z|[+-]\d\d:\d\d)$/.test(value) ? Date.parse(value) : NaN;
 const round = n => Number(n.toFixed(4));
 
-function exclusion(row) {
-  if (row.status !== 'CLOSED' || !['WON', 'LOST', 'PUSH'].includes(row.result)) return 'unsettled';
+export function priceExclusion(row) {
   if (row.source !== 'telegram_alert') return 'notOriginal';
   if (!(instant(row.timestamp) < instant(row.gameDate))) return 'notPrematch';
   if (!['market', 'espn', 'propline'].includes(row.oddsSource)) return 'unverifiedOdds';
@@ -36,7 +35,8 @@ export function runBacktest(rows = readLedgerRows()) {
   for (const row of rows) {
     if (!row.id || ids.has(row.id)) throw new Error('Identificador ausente o duplicado');
     ids.add(row.id);
-    const reason = exclusion(row);
+    const reason = row.status === 'CLOSED' && ['WON', 'LOST', 'PUSH'].includes(row.result)
+      ? priceExclusion(row) : 'unsettled';
     if (reason) {
       excluded[reason] = (excluded[reason] || 0) + 1;
       continue;

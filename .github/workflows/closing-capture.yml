@@ -63,6 +63,9 @@ jobs:
           git commit -m "chore(cierre): cuotas de cierre ESPN capturadas"
           git push
 
+      - name: Comparar calibración experimental sin modificar alertas
+        run: node scripts/calibrationShadow.mjs --summary
+
       - name: Señalar una sincronización incompleta
         if: steps.audit.outcome == 'failure'
         run: exit 1
