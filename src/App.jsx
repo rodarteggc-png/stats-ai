@@ -1,3 +1,4 @@
+import { observedOdds, probabilityPct } from './utils/observations.js';
 import React, { useState, useRef, useEffect } from "react";
 import { toPng } from "html-to-image";
 import { calculateMatchProbabilities, getFairOddsDecimal, calculatePropProbabilities } from "./utils/poisson";
@@ -85,7 +86,7 @@ export default function App() {
     return () => { cancelled = true; };
   }, []);
   const [lessons, setLessons] = useState([]);
-  const [globalStats, setGlobalStats] = useState({ total: 0, won: 0, lost: 0, accuracy: 0, roi: 0 });
+  const [globalStats, setGlobalStats] = useState({ total: 0, won: 0, lost: 0, accuracy: null, roi: null });
   const [diagnosingId, setDiagnosingId] = useState(null);
 
   // Settings State
@@ -139,21 +140,21 @@ export default function App() {
         const matchObj = {
           home: { name: d.home || 'Local' },
           away: { name: d.away || 'Visitante' },
-          gameDate: d.date || new Date().toISOString(),
+          gameDate: d.date || null,
           league: d.league || 'Liga'
         };
         const saved = savePrediction(
           matchObj,
-          { probs: { homeWin: parseFloat(d.prob) || 50 } },
+          { selection: d.prob },
           d.reason || 'Alerta de valor cuantitativo enviada a Telegram',
           d.pick,
           d.sport || 'futbol',
-          d.odds || '1.90',
-          '1.0'
+          d.odds,
+          d.stakeUnits
         );
         loadHistoryAndLessons();
         if (saved) {
-          setSaveActionMsg(`✅ ¡Apuesta de Telegram registrada en el Historial! "${d.pick}" a cuota ${d.odds} (Stake: 1.0u).`);
+          setSaveActionMsg(`✅ ¡Apuesta de Telegram registrada en el Historial! "${d.pick}".`);
         } else {
           setSaveActionMsg(`ℹ️ Esta apuesta de Telegram ya estaba registrada previamente en tu Historial.`);
         }
@@ -182,11 +183,12 @@ export default function App() {
   }
 
   function handleSaveSingleOpp(opp) {
-    const cardKelly = calculateKellyStake(parseFloat(opp.prob) || 50, parseFloat(opp.odds) || 1.90, 0.25);
-    const stakeUnits = parseFloat(cardKelly.units) > 0 ? cardKelly.units : "1.0";
+    const cardKelly = probabilityPct(opp.prob) && observedOdds(opp.odds)
+      ? calculateKellyStake(opp.prob, Number(opp.odds), 0.25) : null;
+    const stakeUnits = parseFloat(cardKelly?.units) > 0 ? cardKelly.units : null;
     const saved = savePrediction(
       opp.match,
-      { probs: { homeWin: parseFloat(opp.prob) || 50 } },
+      { selection: opp.prob },
       opp.reason || 'Oportunidad detectada en Radar Cuantitativo',
       opp.pick,
       activeSport,
@@ -195,7 +197,7 @@ export default function App() {
     );
     loadHistoryAndLessons();
     if (saved) {
-      setSaveActionMsg(`✅ Pick "${opp.pick}" guardado en el Historial (${stakeUnits}u stake).`);
+      setSaveActionMsg(`✅ Pick "${opp.pick}" guardado en el Historial.`);
     } else {
       setSaveActionMsg(`ℹ️ Este pick ya estaba registrado en tu Historial.`);
     }
@@ -203,27 +205,28 @@ export default function App() {
   }
 
   function handleSaveProp(prop) {
-    const cardKelly = calculateKellyStake(parseFloat(prop.prob) || 50, parseFloat(prop.marketOdds || prop.fairOdds || 1.90), 0.10, 1.5);
-    const stakeUnits = parseFloat(cardKelly.units) > 0 ? cardKelly.units : "1.0";
+    const cardKelly = probabilityPct(prop.prob) && observedOdds(prop.marketOdds)
+      ? calculateKellyStake(prop.prob, Number(prop.marketOdds), 0.10, 1.5) : null;
+    const stakeUnits = parseFloat(cardKelly?.units) > 0 ? cardKelly.units : null;
     const fakeMatch = {
       id: prop.matchId || `prop-${Date.now()}`,
-      gameDate: prop.gameDate || new Date().toISOString(),
+      gameDate: prop.gameDate || null,
       sport: 'mlb',
       home: { name: prop.team || 'Local' },
       away: { name: prop.opponent || 'Visitante' }
     };
     const saved = savePrediction(
       fakeMatch,
-      { probs: { homeWin: parseFloat(prop.prob) || 50 } },
+      { selection: prop.prob },
       prop.reason || 'Prop de micro-nivel Statcast (Ponches / Bases Totales)',
       prop.fullPick,
       'mlb',
-      prop.marketOdds || prop.fairOdds,
+      prop.marketOdds,
       stakeUnits
     );
     loadHistoryAndLessons();
     if (saved) {
-      setSaveActionMsg(`✅ Prop "${prop.fullPick}" guardado en el Historial (${stakeUnits}u stake).`);
+      setSaveActionMsg(`✅ Prop "${prop.fullPick}" guardado en el Historial.`);
     } else {
       setSaveActionMsg(`ℹ️ Este prop ya estaba registrado en tu Historial.`);
     }
@@ -1945,22 +1948,8 @@ export default function App() {
         odds: simOdds
       });
 
-      const simStake = simConsensus?.kellyData?.units || parseFloat(simConsensus?.recommendedStake) || "1.0";
-
-      if (simConsensus?.votesPassed === 3 || simConsensus?.isUnanimous) {
-        autoSaveUnanimousPicks([{
-          match: matchData,
-          tier: 1,
-          type: simPickType,
-          pick: recommendedPick,
-          reason: tweets[0],
-          prob: `${simProbVal.toFixed(0)}%`,
-          odds: simOdds,
-          consensus: simConsensus
-        }], activeSport);
-      } else {
-        savePrediction(matchData, mathProbs, tweets[0], recommendedPick, activeSport, simOdds, simStake);
-      }
+      // Una cuota del simulador puede proceder del modelo. No publicarla como observada.
+      savePrediction(matchData, mathProbs, tweets[0], recommendedPick, activeSport, null, null, 'Simulador');
       loadHistoryAndLessons();
 
       setAnalysisResult({ 
@@ -2033,18 +2022,18 @@ export default function App() {
             </button>
             <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
               <span style={{ fontSize: 10, fontWeight: 800, color: "#94A3B8", textTransform: "uppercase" }}>ACCURACY</span>
-              <span className="font-mono" style={{ fontSize: 14, fontWeight: 800, color: "#FFFFFF" }}>{globalStats.accuracy}%</span>
+              <span className="font-mono" style={{ fontSize: 14, fontWeight: 800, color: "#FFFFFF" }}>{globalStats.accuracy == null ? '—' : globalStats.accuracy + '%'}</span>
             </div>
             <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
               <span style={{ fontSize: 10, fontWeight: 800, color: "#94A3B8", textTransform: "uppercase" }}>ROI (FLAT 1U)</span>
               <span className="font-mono" style={{ fontSize: 14, fontWeight: 800, color: parseFloat(globalStats.roi || 0) >= 0 ? "#10B981" : "#EF4444" }}>
-                {parseFloat(globalStats.roi || 0) >= 0 ? `+${globalStats.roi}%` : `${globalStats.roi}%`}
+                {globalStats.roi == null ? '—' : parseFloat(globalStats.roi || 0) >= 0 ? `+${globalStats.roi}%` : `${globalStats.roi}%`}
               </span>
             </div>
             <div style={{ display: "flex", alignItems: "baseline", gap: 8 }}>
               <span style={{ fontSize: 10, fontWeight: 800, color: "#C084FC", textTransform: "uppercase" }}>ROI (KELLY)</span>
               <span className="font-mono" style={{ fontSize: 14, fontWeight: 800, color: parseFloat(globalStats.kellyRoi || 0) >= 0 ? "#10B981" : "#EF4444" }}>
-                {parseFloat(globalStats.kellyRoi || 0) >= 0 ? `+${globalStats.kellyRoi}%` : `${globalStats.kellyRoi}%`}
+                {globalStats.kellyRoi == null ? '—' : parseFloat(globalStats.kellyRoi || 0) >= 0 ? `+${globalStats.kellyRoi}%` : `${globalStats.kellyRoi}%`}
               </span>
             </div>
           </div>
@@ -2062,7 +2051,7 @@ export default function App() {
                 ACCURACY
               </div>
               <div className="kpi-metric-value font-mono font-extrabold text-white" style={{ fontFamily: "'JetBrains Mono', monospace", color: "#FFFFFF" }}>
-                {globalStats.accuracy}%
+                {globalStats.accuracy == null ? '—' : globalStats.accuracy + '%'}
               </div>
             </div>
 
@@ -2073,7 +2062,7 @@ export default function App() {
               </div>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
                 <div className={`kpi-metric-value font-mono font-extrabold ${parseFloat(globalStats.roi || 0) >= 0 ? 'text-emerald-400' : 'text-rose-500'}`} style={{ fontFamily: "'JetBrains Mono', monospace", color: parseFloat(globalStats.roi || 0) >= 0 ? "#10B981" : "#EF4444" }}>
-                  {parseFloat(globalStats.roi || 0) >= 0 ? `+${globalStats.roi}%` : `${globalStats.roi}%`}
+                  {globalStats.roi == null ? '—' : parseFloat(globalStats.roi || 0) >= 0 ? `+${globalStats.roi}%` : `${globalStats.roi}%`}
                 </div>
                 {/* Sparkline chart */}
                 <svg className="flex-shrink-0" width="72" height="34" viewBox="0 0 72 34" fill="none">
@@ -2099,10 +2088,10 @@ export default function App() {
               </div>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
                 <div className={`kpi-metric-value font-mono font-extrabold ${parseFloat(globalStats.kellyRoi || 0) >= 0 ? 'text-emerald-400' : 'text-rose-500'}`} style={{ fontFamily: "'JetBrains Mono', monospace", color: parseFloat(globalStats.kellyRoi || 0) >= 0 ? "#10B981" : "#EF4444" }}>
-                  {parseFloat(globalStats.kellyRoi || 0) >= 0 ? `+${globalStats.kellyRoi}%` : `${globalStats.kellyRoi}%`}
+                  {globalStats.kellyRoi == null ? '—' : parseFloat(globalStats.kellyRoi || 0) >= 0 ? `+${globalStats.kellyRoi}%` : `${globalStats.kellyRoi}%`}
                 </div>
                 <svg className="flex-shrink-0" width="72" height="34" viewBox="0 0 72 34" fill="none">
-                  {parseFloat(globalStats.kellyRoi || 0) >= 0 ? (
+                  {globalStats.kellyRoi == null ? null : parseFloat(globalStats.kellyRoi) >= 0 ? (
                     <>
                       <path d="M4 28 L18 20 L28 24 L44 10 L54 14 L66 4" stroke="#10B981" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
                       <path d="M56 4 L66 4 L66 14" stroke="#10B981" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
@@ -3537,21 +3526,10 @@ export default function App() {
                                 nflWeekData.games.forEach((g, i) => {
                                   const a = allAnalysis[i];
                                   if (a.confidence !== "ALTA") return;
-                                  savePrediction({
-                                    sport: "nfl",
-                                    match: `${g.home.name} vs ${g.away.name}`,
-                                    league: "NFL",
-                                    date: g.dateFormatted || new Date().toLocaleDateString('es-MX'),
-                                    pick: `${a.pick.team} ${a.pick.detail} (${a.pick.type})`,
-                                    confidence: `${Math.max(a.homeWin, a.awayWin).toFixed(0)}%`,
-                                    odds: "1.91",
-                                    homeTeam: g.home.name,
-                                    awayTeam: g.away.name,
-                                    consensusVotes: 3,
-                                    consensusVerdict: "UNANIMIDAD_ELITE",
-                                    source: "portal_nfl_week"
-                                  });
-                                  savedCount++;
+                                  const saved = savePrediction(g, { homeWin: a.homeWin, awayWin: a.awayWin },
+                                    'Análisis semanal NFL', `${a.pick.team} ${a.pick.detail} (${a.pick.type})`,
+                                    'nfl', null, null, 'Simulador NFL');
+                                  if (saved) savedCount++;
                                 });
                                 loadHistoryAndLessons();
                                 setSaveActionMsg(`✅ ${savedCount} pick(s) de Confianza Alta de la Semana ${nflWeekData.weekNumber} guardados en Historial y Rendimiento.`);
@@ -3907,18 +3885,18 @@ export default function App() {
               <div style={{ background: "#0f172a", border: "1px solid #1e293b", borderRadius: 12, padding: "16px 20px" }}>
                 <div style={{ fontSize: 11, fontWeight: 800, color: "#10b981" }}>ROI PLANO (1 UNIDAD)</div>
                 <div style={{ fontSize: 24, fontWeight: 900, color: parseFloat(globalStats.roi || 0) >= 0 ? "#10b981" : "#ef4444", marginTop: 4 }}>
-                  {parseFloat(globalStats.roi || 0) >= 0 ? `+${globalStats.roi}%` : `${globalStats.roi}%`}
+                  {globalStats.roi == null ? '—' : parseFloat(globalStats.roi || 0) >= 0 ? `+${globalStats.roi}%` : `${globalStats.roi}%`}
                   <span style={{ fontSize: 12, color: "#94a3b8", fontWeight: 700, marginLeft: 6 }}>
-                    ({parseFloat(globalStats.flatNetUnits || 0) >= 0 ? `+${globalStats.flatNetUnits}u` : `${globalStats.flatNetUnits}u`})
+                    ({globalStats.flatNetUnits == null ? '—' : parseFloat(globalStats.flatNetUnits || 0) >= 0 ? `+${globalStats.flatNetUnits}u` : `${globalStats.flatNetUnits}u`})
                   </span>
                 </div>
               </div>
               <div style={{ background: "#0f172a", border: "1px solid #1e293b", borderRadius: 12, padding: "16px 20px" }}>
                 <div style={{ fontSize: 11, fontWeight: 800, color: "#38bdf8" }}>ROI BANCA (KELLY FRAC.)</div>
                 <div style={{ fontSize: 24, fontWeight: 900, color: parseFloat(globalStats.kellyRoi || 0) >= 0 ? "#38bdf8" : "#ef4444", marginTop: 4 }}>
-                  {parseFloat(globalStats.kellyRoi || 0) >= 0 ? `+${globalStats.kellyRoi}%` : `${globalStats.kellyRoi}%`}
+                  {globalStats.kellyRoi == null ? '—' : parseFloat(globalStats.kellyRoi || 0) >= 0 ? `+${globalStats.kellyRoi}%` : `${globalStats.kellyRoi}%`}
                   <span style={{ fontSize: 12, color: "#94a3b8", fontWeight: 700, marginLeft: 6 }}>
-                    ({parseFloat(globalStats.netKellyUnits || 0) >= 0 ? `+${globalStats.netKellyUnits}u` : `${globalStats.netKellyUnits}u`})
+                    ({globalStats.netKellyUnits == null ? '—' : parseFloat(globalStats.netKellyUnits || 0) >= 0 ? `+${globalStats.netKellyUnits}u` : `${globalStats.netKellyUnits}u`})
                   </span>
                 </div>
               </div>
@@ -3929,9 +3907,9 @@ export default function App() {
               <div style={{ background: "#0f172a", border: "1px solid #1e293b", borderRadius: 12, padding: "16px 20px" }}>
                 <div style={{ fontSize: 11, fontWeight: 800, color: "#f59e0b" }}>BEAT CLV (LÍNEA CIERRE)</div>
                 <div style={{ fontSize: 24, fontWeight: 900, color: "#f59e0b", marginTop: 4 }}>
-                  {globalStats.beatClvRate || "0.0"}%
+                  {globalStats.beatClvRate == null ? '—' : globalStats.beatClvRate + '%'}
                   <span style={{ fontSize: 12, color: "#94a3b8", fontWeight: 700, marginLeft: 6 }}>
-                    ({parseFloat(globalStats.avgClv || 0) >= 0 ? `+${globalStats.avgClv}%` : `${globalStats.avgClv}%`})
+                    ({globalStats.avgClv == null ? '—' : parseFloat(globalStats.avgClv || 0) >= 0 ? `+${globalStats.avgClv}%` : `${globalStats.avgClv}%`})
                   </span>
                 </div>
               </div>
@@ -4128,7 +4106,7 @@ export default function App() {
                           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", marginTop: 6 }}>
                             {item.placedOdds && (
                               <span style={{ fontSize: 11, background: "#1e293b", color: "#e2e8f0", padding: "2px 8px", borderRadius: 4, fontWeight: 700 }}>
-                                💵 Entrada: <b>{item.placedOdds}</b> ({item.bookmaker || 'Pinnacle/Bet365'})
+                                💵 Entrada: <b>{item.placedOdds}</b> ({item.bookmaker || 'Proveedor desconocido'})
                               </span>
                             )}
                             {item.closingOdds && (

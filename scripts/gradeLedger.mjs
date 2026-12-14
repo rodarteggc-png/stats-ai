@@ -383,9 +383,11 @@ if (isMain) {
   const wins = graded.filter(g => g.result === 'WON').length;
   const losses = graded.filter(g => g.result === 'LOST').length;
   const pushes = graded.filter(g => g.result === 'PUSH').length;
-  const net = graded.reduce((a, g) => a + g.pnlUnits, 0);
+  const net = graded.length && graded.every(g => Number.isFinite(g.pnlUnits))
+    ? graded.reduce((a, g) => a + g.pnlUnits, 0) : null;
+  const netLabel = net === null ? 'P&L sin datos completos' : `${net >= 0 ? '+' : ''}${net.toFixed(2)}u`;
   console.log(`\n${apply ? '✅ CIERRES APLICADOS' : '🔍 DRY-RUN (sin escribir, usa --apply para guardar)'}`);
-  console.log(`Pendientes revisados: ${total} | Calificables: ${graded.length} (${wins}W-${losses}L-${pushes}P, ${net >= 0 ? '+' : ''}${net.toFixed(2)}u) | Sin calificar: ${skipped.length}`);
+  console.log(`Pendientes revisados: ${total} | Calificables: ${graded.length} (${wins}W-${losses}L-${pushes}P, ${netLabel}) | Sin calificar: ${skipped.length}`);
   for (const g of graded) {
     const pnl = g.pnlUnits === null ? 'P&L sin datos' : `${g.pnlUnits >= 0 ? '+' : ''}${g.pnlUnits}u`;
     console.log(` • [${g.id}] ${g.result} ${g.score} (${pnl}) — ${g.pick.game} → ${g.pick.pick}`);

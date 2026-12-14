@@ -1,3 +1,4 @@
+import { observedOdds, observedStake, probabilityPct } from '../utils/observations.js';
 // src/services/history.js
 // SISTEMA DE MEMORIA ACTIVA, AUDITORÍA FORENSE, ELO DINÁMICO, APRENDIZAJE CONTINUO Y AUTO-VERIFICACIÓN CON APIS EN VIVO
 import defaultLessons from '../data/lessons.json' with { type: 'json' };
@@ -449,7 +450,7 @@ export function isTeamMatch(t1, t2) {
 /**
  * Salva una predicción con PAYLOAD MINIFICADO y protección contra cuota de almacenamiento
  */
-export function savePrediction(matchData, probabilities, aiAnalysis, recommendedPick = '', sport = 'futbol', customOdds = null, stakeUnits = "1.0", customBookmaker = null) {
+export function savePrediction(matchData, probabilities, aiAnalysis, recommendedPick = '', sport = 'futbol', customOdds = null, stakeUnits = null, customBookmaker = null) {
   const history = getHistory();
 
   const homeName = (matchData?.home?.name || '').toLowerCase();
@@ -470,27 +471,8 @@ export function savePrediction(matchData, probabilities, aiAnalysis, recommended
   });
   if (isDuplicate) return null;
 
-  // Determinar cuota inicial a la que se toma la apuesta (Placed Odds) para cálculo de CLV
-  let placedOdds = customOdds ? parseFloat(customOdds).toFixed(2) : "1.90";
-  const pickStr = (recommendedPick || '').toLowerCase();
-  if (!customOdds && matchData?.market) {
-    if (pickStr.includes(homeName) || pickStr.includes('local')) {
-      placedOdds = matchData.market.homeOdds || matchData.market.current || "1.90";
-    } else if (pickStr.includes(awayName) || pickStr.includes('visita') || pickStr.includes('visitante')) {
-      placedOdds = matchData.market.awayOdds || "2.10";
-    } else if (pickStr.includes('empate') || pickStr.includes('draw')) {
-      placedOdds = matchData.market.drawOdds || "3.20";
-    } else if (pickStr.includes('over') || pickStr.includes('más de')) {
-      placedOdds = matchData.market.overOdds || "1.90";
-    } else if (pickStr.includes('under') || pickStr.includes('menos de')) {
-      placedOdds = matchData.market.underOdds || "1.90";
-    } else {
-      placedOdds = matchData.market.current || matchData.market.homeOdds || "1.90";
-    }
-  } else if (!customOdds && probabilities?.probs) {
-    const hp = parseFloat(probabilities.probs.homeWin) || 50;
-    placedOdds = (100 / hp).toFixed(2);
-  }
+  // Solo el precio proporcionado para esta selección acredita su cuota.
+  const placedOdds = observedOdds(customOdds);
 
   // Minificar payload de matchData para no colapsar los 5MB de localStorage
   const minifiedMatch = {
@@ -520,7 +502,8 @@ export function savePrediction(matchData, probabilities, aiAnalysis, recommended
     match: minifiedMatch,
     probs: probabilities ? {
       type: probabilities.type || sport,
-      homeWin: probabilities.probs?.homeWin || probabilities.homeWin,
+      selection: probabilityPct(probabilities.selection),
+      homeWin: probabilities.probs?.homeWin ?? probabilities.homeWin,
       awayWin: probabilities.probs?.awayWin || probabilities.awayWin
     } : null,
     analysis: typeof aiAnalysis === 'string' ? aiAnalysis.slice(0, 500) : 'Análisis Cuantitativo',
@@ -530,13 +513,13 @@ export function savePrediction(matchData, probabilities, aiAnalysis, recommended
     diagnosis: null,
     learnedRule: null,
     sport: sport,
-    stakeUnits: (parseFloat(stakeUnits) || 1.0).toFixed(1),
+    stakeUnits: observedStake(stakeUnits),
     // CLV (Closing Line Value) Tracking
-    placedOdds: parseFloat(placedOdds).toFixed(2),
+    placedOdds: placedOdds?.toFixed(2) ?? null,
     closingOdds: null,
     clvPct: null,
     beatClosingLine: null,
-    bookmaker: customBookmaker || matchData?.market?.bookmaker || matchData?.market?.provider || "Línea Consenso"
+    bookmaker: customBookmaker || matchData?.market?.bookmaker || matchData?.market?.provider || null
   };
 
   history.unshift(newEntry);
@@ -581,12 +564,10 @@ export function autoSaveUnanimousPicks(opportunities = [], sport = 'futbol') {
   const cloudPayload = [];
 
   unanimousOpps.forEach(opp => {
-    const kellyUnits = opp.consensus?.kellyData?.units || parseFloat(opp.consensus?.recommendedStake) || opp.stakeUnits || "1.5";
-    const stakeStr = (parseFloat(kellyUnits) > 0 ? parseFloat(kellyUnits) : 1.5).toFixed(1);
-
+    const stakeStr = observedStake(opp.stakeUnits ?? opp.consensus?.kellyData?.units ?? opp.consensus?.recommendedStake);
     const saved = savePrediction(
       opp.match,
-      { probs: { homeWin: parseFloat(opp.prob) || 60 } },
+      { selection: opp.prob },
       `[UNANIMIDAD 3/3 AUTO] ${opp.reason || 'Consenso perfecto de los 3 motores matemáticos'}`,
       opp.pick,
       sport,
@@ -603,7 +584,10 @@ export function autoSaveUnanimousPicks(opportunities = [], sport = 'futbol') {
       type: opp.type || '🗳️ UNANIMIDAD 3/3 PORTAL',
       homeName: opp.match?.home?.name || 'Local',
       awayName: opp.match?.away?.name || 'Visitante',
-      gameDate: opp.match?.gameDate || new Date().toISOString(),
+      gameDate: opp.match?.gameDate || opp.gameDate || null,
+      votesPassed: opp.consensus?.votesPassed ?? (opp.consensus?.isUnanimous ? 3 : null),
+      oddsSource: opp.oddsSource ?? null,
+      oddsProvider: opp.oddsProvider ?? null,
       pick: opp.pick,
       prob: opp.prob,
       odds: opp.odds,
@@ -631,11 +615,10 @@ export function saveRadarOpportunities(opportunities = [], sport = 'futbol') {
   let count = 0;
   opportunities.forEach(opp => {
     if (opp.tier === 3) return; // Filtrar descartes de Tier 3
-    const kellyUnits = opp.consensus?.kellyData?.units || parseFloat(opp.consensus?.recommendedStake) || opp.stakeUnits || "1.0";
-    const stakeStr = (parseFloat(kellyUnits) > 0 ? parseFloat(kellyUnits) : 1.0).toFixed(1);
+    const stakeStr = observedStake(opp.stakeUnits ?? opp.consensus?.kellyData?.units ?? opp.consensus?.recommendedStake);
     const saved = savePrediction(
       opp.match,
-      { probs: { homeWin: parseFloat(opp.prob) || 50 } },
+      { selection: opp.prob },
       opp.reason || 'Oportunidad detectada en Radar Cuantitativo',
       opp.pick,
       sport,
@@ -647,12 +630,12 @@ export function saveRadarOpportunities(opportunities = [], sport = 'futbol') {
   return count;
 }
 
-export function saveParleyToHistory(selections = [], sport = 'futbol', stakeUnits = "1.0") {
+export function saveParleyToHistory(selections = [], sport = 'futbol', stakeUnits = null) {
   let count = 0;
   selections.forEach(sel => {
     const saved = savePrediction(
       sel.match,
-      { probs: { homeWin: parseFloat(sel.prob) || 70 } },
+      { selection: sel.prob },
       `Selección Parley: ${sel.reason || sel.pick}`,
       sel.pick,
       sport,
@@ -673,24 +656,17 @@ export function updatePredictionStatus(id, status, details = '', closingOddsVal 
 
     // FASE 10 & 11: Medición obligatoria de CLV (Closing Line Value)
     // El objetivo principal es GANARLE A LA LÍNEA DE CIERRE (vencer la cuota de cierre sin vig)
-    const placed = parseFloat(history[index].placedOdds || history[index].odds || 1.90);
-    let closing = closingOddsVal ? parseFloat(closingOddsVal) : null;
+    const placed = observedOdds(history[index].placedOdds ?? history[index].odds);
+    const closing = observedOdds(closingOddsVal) ?? observedOdds(history[index].closingOdds);
 
-    if (!closing && history[index].closingOdds) {
-      closing = parseFloat(history[index].closingOdds);
-    }
-
-    if (closing && placed > 0 && closing > 0) {
-      // Ajuste de vig de cierre (Pinnacle opera a ~2.2% - 2.5% de margen)
-      const vigFactor = 1.025;
-      const closingNoVig = Number((closing * (1 / vigFactor)).toFixed(2));
+    if (closing && placed) {
       // CLV: ((Cuota Inicial / Cuota de Cierre) - 1) * 100
       const clv = Number((((placed / closing) - 1) * 100).toFixed(1));
       // Si la cuota de cierre sin vig fue menor a la apostada, o la cuota apostada > cierre bruto:
       const beatClosingLine = clv > 0 || placed > closing;
 
       history[index].closingOdds = closing.toFixed(2);
-      history[index].closingOddsNoVig = closingNoVig.toFixed(2);
+      history[index].closingOddsNoVig = null;
       history[index].clvPct = clv.toFixed(1);
       history[index].beatClosingLine = beatClosingLine;
       history[index].clvStatus = beatClosingLine
@@ -1011,19 +987,18 @@ export async function syncTelegramLedgerToHistory() {
       } else {
         const newEntry = {
           id: tp.id || `tg-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-          date: tp.gameDate || new Date(tp.timestamp || Date.now()).toISOString(),
+          date: tp.gameDate || (tp.timestamp ? new Date(tp.timestamp).toISOString() : null),
           match: {
             id: tp.id,
             sport: sportKey,
             league: tp.league || tp.sport || 'Oficial',
             home: { name: homeName, elo: getDynamicElo(homeName, 1500, sportKey) },
             away: { name: awayName, elo: getDynamicElo(awayName, 1500, sportKey) },
-            market: { homeOdds: tp.odds, current: tp.odds }
+            market: null
           },
           probs: {
             type: sportKey,
-            homeWin: parseFloat(tp.prob) || 65,
-            awayWin: 100 - (parseFloat(tp.prob) || 65)
+            selection: probabilityPct(tp.prob)
           },
           analysis: tp.argument || 'Selección Élite despachada automáticamente al Grupo de Telegram (Consenso 3v1).',
           pick: tp.pick,
@@ -1032,8 +1007,8 @@ export async function syncTelegramLedgerToHistory() {
           diagnosis: tp.lessonText || null,
           learnedRule: tp.failedTeam ? `Castigo activo (-6%) para ${tp.failedTeam}` : null,
           sport: sportKey,
-          stakeUnits: (parseFloat(tp.stakeUnits) || 2.0).toFixed(1),
-          placedOdds: parseFloat(tp.odds || 1.90).toFixed(2),
+          stakeUnits: observedStake(tp.stakeUnits),
+          placedOdds: observedOdds(tp.odds)?.toFixed(2) ?? null,
           closingOdds: null,
           clvPct: null,
           beatClosingLine: null,
@@ -1574,47 +1549,38 @@ export async function autoVerifyResultsWithAPIs(sportFilter = null) {
 
 export function getStats(sportFilter = null) {
   const history = getHistory(sportFilter);
-  const resolved = history.filter(item => item.status === 'won' || item.status === 'lost');
+  const resolved = history.filter(item => !['Simulador', 'Simulador NFL'].includes(item.bookmaker)
+    && (item.status === 'won' || item.status === 'lost'));
   const won = resolved.filter(item => item.status === 'won').length;
   const lost = resolved.filter(item => item.status === 'lost').length;
   const total = resolved.length;
   
-  const accuracy = total === 0 ? 0 : (won / total) * 100;
-  
-  // 1. Rendimiento Plano (Flat Stake: 1 unidad fija por jugada)
-  const unitsInvested = total;
-  const unitsReturned = resolved
-    .filter(item => item.status === 'won')
-    .reduce((acc, curr) => acc + parseFloat(curr.placedOdds || 1.90), 0);
-  const flatRoi = total === 0 ? 0 : ((unitsReturned - unitsInvested) / unitsInvested) * 100;
-  const flatNetUnits = (unitsReturned - unitsInvested).toFixed(1);
-
-  // 2. Rendimiento Ponderado Kelly (Crecimiento Real de Banca)
-  const kellyInvested = resolved.reduce((acc, curr) => acc + (parseFloat(curr.stakeUnits) || 1.0), 0);
-  const kellyReturned = resolved
-    .filter(item => item.status === 'won')
-    .reduce((acc, curr) => acc + ((parseFloat(curr.stakeUnits) || 1.0) * parseFloat(curr.placedOdds || 1.90)), 0);
-  const kellyRoi = kellyInvested === 0 ? 0 : ((kellyReturned - kellyInvested) / kellyInvested) * 100;
-  const netKellyUnits = (kellyReturned - kellyInvested).toFixed(1);
+  const accuracy = total ? (won / total) * 100 : null;
+  const priced = total > 0 && resolved.every(item => observedOdds(item.placedOdds) !== null);
+  const funded = priced && resolved.every(item => observedStake(item.stakeUnits) !== null);
+  const winners = resolved.filter(item => item.status === 'won');
+  const flatNet = priced ? winners.reduce((sum, item) => sum + Number(item.placedOdds), 0) - total : null;
+  const kellyInvested = funded ? resolved.reduce((sum, item) => sum + Number(item.stakeUnits), 0) : null;
+  const kellyNet = funded ? winners.reduce((sum, item) => sum + item.stakeUnits * item.placedOdds, 0) - kellyInvested : null;
 
   // Closing Line Value (CLV) Metrics
   const clvItems = resolved.filter(item => item.clvPct !== undefined && item.clvPct !== null);
   const beatClvItems = clvItems.filter(item => item.beatClosingLine === true);
-  const beatClvRate = clvItems.length > 0 ? ((beatClvItems.length / clvItems.length) * 100).toFixed(1) : "0.0";
+  const beatClvRate = clvItems.length > 0 ? ((beatClvItems.length / clvItems.length) * 100).toFixed(1) : null;
   const avgClv = clvItems.length > 0
     ? (clvItems.reduce((acc, curr) => acc + parseFloat(curr.clvPct), 0) / clvItems.length).toFixed(1)
-    : "0.0";
+    : null;
 
   return { 
     total, 
     won, 
     lost, 
-    accuracy: accuracy.toFixed(1), 
-    roi: flatRoi.toFixed(1),
-    flatNetUnits,
-    kellyRoi: kellyRoi.toFixed(1),
-    netKellyUnits,
-    kellyInvested: kellyInvested.toFixed(1),
+    accuracy: accuracy?.toFixed(1) ?? null,
+    roi: priced ? (flatNet / total * 100).toFixed(1) : null,
+    flatNetUnits: flatNet?.toFixed(1) ?? null,
+    kellyRoi: funded ? (kellyNet / kellyInvested * 100).toFixed(1) : null,
+    netKellyUnits: kellyNet?.toFixed(1) ?? null,
+    kellyInvested: kellyInvested?.toFixed(1) ?? null,
     beatClvRate,
     avgClv,
     clvCount: clvItems.length

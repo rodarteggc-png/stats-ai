@@ -1,7 +1,16 @@
 # MEMORIA A LARGO PLAZO: STATS-AI PRO
 > **Ubicación:** `c:\Users\RO106536\Documents\Perso\Proy_Gemini\stats-ai-pro`  
 > **Estado Operativo:** 🟢 Producción / Algoritmo Congelado v1.0  
-> **Efectividad Auditada (14 días ESPN):** 83.9% General (52W - 10L) | 92.9% Fútbol (39W - 3L, +53.0% ROI, Profit Factor 8.42x)
+
+## Regla de datos reales en todas las fases
+
+**Dato inexistente = dato desconocido. Nunca inventar información para completar un pronóstico.**
+
+- Consultar las fuentes habilitadas para el deporte y mercado. Comprobar evento, período, selección, línea y momento de captura. Conservar proveedor y hora de observación. Si las fuentes discrepan y no se puede resolver la diferencia, dejar el dato pendiente.
+- Registrar ausencias como `null`. Conservar los ceros válidos. Si falta un dato indispensable para publicar, bloquear la alerta. Una cuota de cierre no acredita el precio al publicar.
+- Separar mediciones, estimaciones del modelo y simulaciones. Ningún supuesto, precio de otro mercado o dato de prueba cuenta como evidencia. No reconstruir datos previos con información posterior ni reescribir el historial.
+- Exigir evidencia para cada métrica. Sin marcador o estadística decisiva, dejar pendiente el resultado. Sin cuota y monto comprobables, omitir la rentabilidad. Para calibrar, usar solo probabilidades registradas antes del evento. Informar tamaño de muestra, exclusiones y motivos.
+- Cada fase requiere pruebas de integridad y validación con fuentes reales mediante `npm test` y `npm run verify:real`. Las pruebas sintéticas solo comprueban el comportamiento del software. Una consulta exitosa o una muestra vacía no demuestra efectividad.
 
 ---
 
@@ -34,7 +43,7 @@ Ubicados en [src/utils/ensemble.js](file:///c:/Users/RO106536/Documents/Perso/Pr
 ---
 
 ## 🔒 4. REGLAS INVARIANTES Y PROHIBICIONES
-* **MATEMÁTICA CONGELADA (v1.0):** No modificar los parámetros de Poisson, Dixon-Coles, Monte Carlo ni los 5 candados. La efectividad está demostrada en $83.9\%$.
+* **MATEMÁTICA CONGELADA (v1.0):** No modificar los parámetros de Poisson, Dixon-Coles, Monte Carlo ni los 5 candados.
 * **NO REFACTORIZAR CÓDIGO POR GUSTO:** El usuario solicitó explícitamente no perder tiempo modularizando componentes de React o limpiando linter warnings mientras el proyecto no tenga clientes de pago.
 * **ENFOQUE COMERCIAL:** La prioridad es la recolección del récord de 14 días en Telegram para monetizar con membresías VIP ($29 a $49 USD/mes).
 * **NUNCA BORRAR NI MODIFICAR EL LEDGER:** `data/pick_ledger.jsonl` es la prueba forense de transparencia para los suscriptores.

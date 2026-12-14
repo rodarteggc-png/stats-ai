@@ -1,3 +1,4 @@
+import { observedNumber, observedOdds, observedStake, probabilityPct, consensusLabel, settledProfit } from '../src/utils/observations.js';
 import { parsePickMarket } from '../src/utils/pickMarket.js';
 // scripts/alertEngine.js
 // MOTOR CUANTITATIVO EN SEGUNDO PLANO & AUDITORÍA FORENSE CON PERSISTENCIA CLOUD - STATS-AI PRO
@@ -220,7 +221,7 @@ export function cloudCacheToBankrollRows(cache = {}) {
     const ts = Number(entry.timestamp) || 0;
     if (!ts) continue;
     const timestamp = new Date(ts).toISOString();
-    const stakeUnits = Number(entry.stakeUnits) || 0;
+    const stakeUnits = observedStake(entry.stakeUnits);
     allRows.push({ id, status: (entry.audited && entry.status && entry.status !== 'pending') ? 'CLOSED' : 'PENDING', timestamp, stakeUnits });
     if (entry.audited && (entry.status === 'won' || entry.status === 'lost')) {
       closedRows.push({
@@ -229,7 +230,7 @@ export function cloudCacheToBankrollRows(cache = {}) {
         result: entry.status === 'won' ? 'WON' : 'LOST',
         closedAt: new Date(entry.auditedAt || ts).toISOString(),
         timestamp,
-        pnlUnits: Number(entry.netUnits) || 0,
+        pnlUnits: observedNumber(entry.netUnits),
         stakeUnits,
       });
     }
@@ -387,7 +388,7 @@ export async function flushLedgerMirrors() {
   return Promise.allSettled([...pendingLedgerMirrors]);
 }
 
-export function buildLedgerEntry(pick, effectiveStake = 1.0) {
+export function buildLedgerEntry(pick, effectiveStake = null) {
   const market = parsePickMarket(pick.pick, pick.type, pick.market);
   return {
     id: pick.id,
@@ -395,7 +396,7 @@ export function buildLedgerEntry(pick, effectiveStake = 1.0) {
     sport: pick.sport || 'Deporte',
     league: pick.league || pick.sport || 'General',
     game: pick.game || `${pick.match?.home?.name || 'Local'} vs ${pick.match?.away?.name || 'Visitante'}`,
-    gameDate: pick.gameDate || new Date().toISOString(),
+    gameDate: pick.gameDate || pick.match?.gameDate || null,
     pick: pick.pick,
     market: market.kind,
     line: market.line ?? null,
@@ -405,8 +406,8 @@ export function buildLedgerEntry(pick, effectiveStake = 1.0) {
     placedOdds: parseValidDecimalOdds(pick.odds),
     closingOdds: null,
     clvPct: null,
-    prob: parseFloat(pick.prob) || null,
-    rawProb: pick.rawProb ? parseFloat(pick.rawProb) : null,
+    prob: probabilityPct(pick.prob),
+    rawProb: probabilityPct(pick.rawProb),
     evPct: Number.isFinite(pick.evPct) ? Number(pick.evPct.toFixed(2)) : null,
     confidenceTier: pick.confidence?.tier || null,
     // R7 (2026-11-24): sin procedencia NO se inventa 'market'. Un pick
@@ -416,12 +417,12 @@ export function buildLedgerEntry(pick, effectiveStake = 1.0) {
     oddsProvider: pick.oddsProvider || null,
     evNoVig: Boolean(pick.evNoVig),
     fairOdds: pick.fairOdds || null,
-    stakeUnits: parseFloat(effectiveStake) || 1.0,
-    consensus: `${pick.consensus?.votesPassed || 3}/3`,
+    stakeUnits: observedStake(effectiveStake),
+    consensus: consensusLabel(pick.consensus?.votesPassed ?? pick.votesPassed),
     sharpBook: pick.sharpBookmaker || null,
     isPinnacle: Boolean(pick.isPinnacle),
     ratingsSource: pick.ratingsSource || null,
-    source: 'telegram_alert',
+    source: pick.source === 'portal_3v3' ? 'portal_3v3' : 'telegram_alert',
     status: 'PENDING',
     result: null,
     score: null,
@@ -432,7 +433,7 @@ export function buildLedgerEntry(pick, effectiveStake = 1.0) {
 /**
  * Registra inmutablemente un pick en data/pick_ledger.jsonl en disco para auditoría permanente
  */
-export function recordPickToLedger(pick, effectiveStake = 1.0, options = {}) {
+export function recordPickToLedger(pick, effectiveStake = null, options = {}) {
   const entry = buildLedgerEntry(pick, effectiveStake);
   try {
     const dataDir = path.join(__dirname, '..', 'data');
@@ -580,7 +581,7 @@ export function updatePickLedgerResult(entry) {
             score: (entry.homeScore !== undefined && entry.awayScore !== undefined) ? `${entry.homeScore}-${entry.awayScore}` : (entry.scoreDisplay || item.score || ''),
             closingOdds: entry.closingOdds ? parseFloat(entry.closingOdds) : (item.closingOdds ?? null),
             clvPct: entry.clvPct !== null && entry.clvPct !== undefined ? parseFloat(entry.clvPct) : (item.clvPct ?? null),
-            pnlUnits: entry.netUnits !== undefined ? Number(entry.netUnits) : (item.pnlUnits || 0),
+            pnlUnits: observedNumber(entry.netUnits) ?? observedNumber(item.pnlUnits),
             closedAt: new Date().toISOString()
           });
         }
@@ -767,7 +768,7 @@ function pruneCache(cache) {
     .filter(item => {
       if (item.data.timestamp && (now - item.data.timestamp >= 192 * 60 * 60 * 1000)) return false;
       if (!item.data.audited && item.data.status === 'pending') {
-        const oddVal = parseFloat(item.data.odds) || 1.90;
+        const oddVal = observedOdds(item.data.odds);
         const pickText = item.data.pick || '';
         // Descartar pendientes antiguos que violaban el Candado Anti-Underdog (> 2.05 en ML/1X2) o con signo invertido
         if (oddVal > 2.65) return false;
@@ -1449,9 +1450,10 @@ function isEarlyEuropeanMorningMatch(gameDate) {
  */
 export function gradeOfficialPick(pick, match) {
   const m = match || pick.match;
-  if (!m || !m.isCompleted || m.homeScore === null || m.awayScore === null || isNaN(m.homeScore) || isNaN(m.awayScore)) {
-    return null;
-  }
+  if (!m?.isCompleted || ![m.homeScore,m.awayScore].every(value =>
+    Number.isInteger(observedNumber(value)) && Number(value) >= 0)) return null;
+  const stakeUnits = observedStake(pick.stakeUnits);
+  const oddsDec = observedOdds(pick.odds ?? pick.placedOdds);
 
   // Si el pick ya tiene una calificación de boxscore o forense específica (ej. Player Props individuales DNP/hits)
   if (pick.status && pick.status !== 'pending' && pick.scoreDisplay) {
@@ -1462,7 +1464,7 @@ export function gradeOfficialPick(pick, match) {
       opponentTeam: pick.opponentTeam || null,
       homeScore: parseInt(m.homeScore, 10),
       awayScore: parseInt(m.awayScore, 10),
-      netUnits: pick.netUnits !== undefined ? pick.netUnits : (pick.status === 'won' ? (parseFloat(pick.stakeUnits || 2.0) * (parseFloat(pick.odds || 1.9) - 1)) : (pick.status === 'void' ? 0 : -parseFloat(pick.stakeUnits || 2.0)))
+      netUnits: observedNumber(pick.netUnits) ?? settledProfit(pick.status, stakeUnits, oddsDec)
     };
   }
 
@@ -1476,17 +1478,6 @@ export function gradeOfficialPick(pick, match) {
   if (isPickProp) {
     return null;
   }
-  const isPickElite = pick.isEliteProp || 
-                      pick.consensus?.isEliteProp || 
-                      (pick.type || '').toUpperCase().includes('PONCHES') || 
-                      pickStr.includes('ponches') ||
-                      (pick.votesPassed === 3) ||
-                      (pick.consensus?.votesPassed === 3);
-  const stakeCap = isPickProp ? (isPickElite ? 1.5 : 1.0) : 2.0;
-  const rawStake = parseFloat(pick.stakeUnits || pick.consensus?.recommendedStake);
-  const stakeUnits = !isNaN(rawStake) ? Math.min(stakeCap, rawStake) : (isPickProp ? (isPickElite ? 1.5 : 1.0) : 2.0);
-  const oddsDec = parseFloat(pick.odds) || 1.90;
-
   let status = 'lost'; // 'won', 'lost', 'void'
   let scoreDisplay = `${hScore}-${aScore}`;
   let failedTeam = null;
@@ -1525,8 +1516,9 @@ export function gradeOfficialPick(pick, match) {
   }
   // 3. Totales (Over / Under)
   else if (pickStr.includes('over') || pickStr.includes('under') || pickStr.includes('más de') || pickStr.includes('menos de') || (pick.id && pick.id.startsWith('nfl-tot-'))) {
-    const lineMatch = pickStr.match(/(?:over|under|más de|menos de)\s*(\d+(?:\.\d+)?)/) || pickStr.match(/(\d+\.?\d*)/);
-    const line = lineMatch ? parseFloat(lineMatch[1]) : 44.5;
+    const lineMatch = pickStr.match(/(?:over|under|más de|menos de)\s*(\d+(?:\.\d+)?)/);
+    if (!lineMatch || !Number.isInteger(Number(lineMatch[1]) * 2)) return null;
+    const line = Number(lineMatch[1]);
     const total = hScore + aScore;
     const isUnder = pickStr.includes('under') || pickStr.includes('menos de');
     scoreDisplay = `Total: ${total} (${hScore}-${aScore})`;
@@ -1538,7 +1530,8 @@ export function gradeOfficialPick(pick, match) {
   // 4. Hándicap / Spread / Runline (+1.5 / -1.5 / NFL Spread)
   else if (pickStr.includes('cubre línea') || pickStr.includes('hándicap') || pickStr.includes('handicap') || pickStr.includes('runline') || /[+-]\d+\.?\d*/.test(pickStr)) {
     const spreadMatch = pickStr.match(/([+-]\d+\.?\d*)/);
-    const spreadVal = spreadMatch ? parseFloat(spreadMatch[1]) : 0;
+    if (!spreadMatch || !Number.isInteger(Number(spreadMatch[1]) * 2)) return null;
+    const spreadVal = Number(spreadMatch[1]);
     const chosenScore = isHomePicked ? hScore : aScore;
     const oppScore = isHomePicked ? aScore : hScore;
     const adjScore = chosenScore + spreadVal;
@@ -1561,22 +1554,10 @@ export function gradeOfficialPick(pick, match) {
       if (status === 'lost') failedTeam = m.away?.name || pick.awayName;
     }
   }
-  // 6. Player Props (Protección de Integridad: Requiere datos individuales de jugador, nunca calificar por 1X2)
-  else if (isPickProp) {
-    if (pick.actualValue !== undefined) {
-      const line = pick.propLine !== undefined ? parseFloat(pick.propLine) : 0.5;
-      status = pick.actualValue >= line ? 'won' : 'lost';
-      scoreDisplay = `${pick.actualValue} (Línea ${line})`;
-    } else if (pick.dnp === true) {
-      status = 'void';
-      scoreDisplay = 'DNP (No jugó / Anulada)';
-    } else {
-      // Sin datos de boxscore individuales todavía: mantener pendiente para resolución especializada
-      return null;
-    }
-  }
-  // 7. Victoria Directa (Moneyline / 1X2)
+  // Victoria directa: sin equipo o sin mercado verificable queda pendiente.
   else {
+    if (parsePickMarket(pick.pick, pick.type, pick.market).kind !== 'moneyline') return null;
+    if (!isHomePicked && !(aName && pickStr.includes(aName)) && !isTeamMatch(aName,pick.pick)) return null;
     if (isHomePicked) {
       status = hScore > aScore ? 'won' : 'lost';
       if (status === 'lost') failedTeam = m.home?.name || pick.homeName;
@@ -1586,12 +1567,7 @@ export function gradeOfficialPick(pick, match) {
     }
   }
 
-  let netUnits = 0;
-  if (status === 'won') {
-    netUnits = Number((stakeUnits * (oddsDec - 1)).toFixed(2));
-  } else if (status === 'lost') {
-    netUnits = Number((-stakeUnits).toFixed(2));
-  }
+  const netUnits = settledProfit(status, stakeUnits, oddsDec);
 
   const homeFull = m.home?.name || pick.homeName || 'Local';
   const awayFull = m.away?.name || pick.awayName || 'Visitante';
@@ -1604,8 +1580,8 @@ export function gradeOfficialPick(pick, match) {
     game: pick.game || `${homeFull} vs ${awayFull}`,
     gameDate: pick.gameDate || m.gameDate,
     pick: pick.pick,
-    prob: pick.prob || '65%',
-    odds: oddsDec.toFixed(2),
+    prob: probabilityPct(pick.prob) == null ? null : pick.prob,
+    odds: oddsDec?.toFixed(2) ?? null,
     stakeUnits,
     status,
     netUnits,
@@ -1930,7 +1906,7 @@ export function classifyOpportunity(opp = {}) {
   // El campo ya se calculaba (MAX_MODEL_MARKET_GAP_PP) y ninguna línea lo leía.
   if (opp.marketOutlier) return deny('market_outlier', `Modelo ${parseFloat(opp.prob) || '?'}% vs mercado sin vig: brecha > ${MAX_MODEL_MARKET_GAP_PP} pp`);
 
-  if (!opp.consensus || opp.consensus.votesPassed < 2) {
+  if (!consensusLabel(opp.consensus?.votesPassed) || opp.consensus.votesPassed < 2) {
     const detail = opp.consensus?.badgeText || opp.consensus?.vote1Reason || opp.consensus?.vote3Reason || opp.consensus?.keyPlayerOutReason || 'Menos de 2 de 3 votos del Tribunal';
     return deny('consensus_votes', String(detail).slice(0, 200));
   }
@@ -1968,7 +1944,8 @@ export function classifyOpportunity(opp = {}) {
     if (remainingEdge < 3.0 || currentOdds < 1.45) return deny('burned_odds', `Edge remanente ${remainingEdge}% / cuota ${currentOdds}`);
   }
 
-  const probNum = parseFloat(opp.prob) || 0;
+  if (probabilityPct(opp.prob) == null) return deny('prob_missing', 'Falta probabilidad válida');
+  const probNum = probabilityPct(opp.prob);
   const pickStr = (opp.pick || '').toLowerCase();
   const isSpreadOrTotal = pickStr.includes('cubre') || pickStr.includes('hándicap') || pickStr.includes('handicap') || pickStr.includes('over') || pickStr.includes('under') || /[+-]\d+/.test(pickStr);
 
@@ -2300,8 +2277,8 @@ export function buildOpportunitiesAndTopSlate({
     const lineKey = String(marketLine).replace('.', '');
     const calOver = parseFloat(probs[`over${lineKey}`] ?? probs.over25 ?? 50);
     const calUnder = parseFloat(probs[`under${lineKey}`] ?? probs.under25 ?? 50);
-    const overOddsDec = realOver > 1 ? realOver : 1.90;
-    const underOddsDec = realUnder > 1 ? realUnder : 1.90;
+    const overOddsDec = observedOdds(realOver);
+    const underOddsDec = observedOdds(realUnder);
     const totalsOddsSource = (realOver > 1 && realUnder > 1) ? 'market' : 'model';
     const totalsNoVig = totalsOddsSource === 'market' ? removeVig([overOddsDec, underOddsDec]) : null;
     // Umbrales de xG escalados con la línea (en 2.5 quedan igual que antes:
@@ -2521,8 +2498,8 @@ export function buildOpportunitiesAndTopSlate({
 
     const f5Home = Math.max(20, parseFloat(sabers.f5?.homeMl || '50.0') - (runtimePenalties[m.home.name] || 0));
     const f5Away = Math.max(20, parseFloat(sabers.f5?.awayMl || '50.0') - (runtimePenalties[m.away.name] || 0));
-    const homeMlOdds = parseFloat(m.market?.homeOdds) || 1.90;
-    const awayMlOdds = parseFloat(m.market?.awayOdds) || 1.90;
+    const homeMlOdds = observedOdds(m.market?.homeOdds);
+    const awayMlOdds = observedOdds(m.market?.awayOdds);
     const hasRealMlbOdds = m.market?.hasRealOdds === true;
 
     // 1. Mercado F5 (Solo para el favorito o abridor dominante con cuota de equipo <= 2.05)
@@ -2533,8 +2510,8 @@ export function buildOpportunitiesAndTopSlate({
       const teamOddsDec = isHome ? homeMlOdds : awayMlOdds;
       const winProb = isHome ? f5Home : f5Away;
 
-      if (teamOddsDec <= 2.05 && chosenWhip <= 1.28 && mcMlb.bullpenRisk !== 'Alto') {
-        const marketOdds = teamOddsDec <= 2.05 ? teamOddsDec.toFixed(2) : (winProb >= 63 ? '1.75' : '1.83');
+      if (teamOddsDec && teamOddsDec <= 2.05 && chosenWhip <= 1.28 && mcMlb.bullpenRisk !== 'Alto') {
+        const marketOdds = teamOddsDec.toFixed(2);
         const impliedProb = (1 / parseFloat(marketOdds)) * 100;
         const mlbEdge = Number(Math.max(4.5, winProb - impliedProb).toFixed(1));
 
@@ -3388,7 +3365,12 @@ export function buildOpportunitiesAndTopSlate({
     attachSharpBookmaker(opp);
 
     // Calibración Bayesiana de Platt por deporte para corregir sesgos de cola
-    const rawP = parseFloat(opp.prob) || 60;
+    const rawP = probabilityPct(opp.prob);
+    if (rawP == null) {
+      opp.prob = null;
+      opp.evPct = null;
+      return;
+    }
     const calibrated = applyPlattCalibration(rawP, opp.sport);
     opp.rawProb = opp.prob;
     opp.prob = `${calibrated}%`;
@@ -3575,7 +3557,7 @@ export function buildOpportunitiesAndTopSlate({
 
     // CANDADO 1: FILTRO DE CUOTA RENTABLE EN PROPS INDIVIDUALES (>= 1.65)
     // Cuotas bajas (como 1.30, 1.40, 1.50) quedan terminantemente prohibidas en Telegram para props
-    const pickOddsNum = parseFloat(pick.odds) || 1.90;
+    const pickOddsNum = observedOdds(pick.odds);
     if (isPickProp && pickOddsNum < 1.65) {
       continue;
     }
@@ -3662,8 +3644,8 @@ export async function resolvePlayerPropBoxscore(entry, matchedGame) {
     const isMlb = entry.sport === 'MLB' || (entry.id && entry.id.startsWith('prop-k-'));
     const isNfl = entry.sport === 'NFL' || (entry.id && entry.id.startsWith('prop-nfl-'));
 
-    const stakeUnits = parseFloat(entry.stakeUnits) || 1.0;
-    const oddsDec = parseFloat(entry.odds) || 1.90;
+    const stakeUnits = observedStake(entry.stakeUnits);
+    const oddsDec = observedOdds(entry.odds ?? entry.placedOdds);
     const pickStr = String(entry.pick || '');
     const parsedLineMatch = pickStr.match(/(?:más de|over|menos de|under)\s*(\d+(?:\.\d+)?)/i);
     const parsedLine = parsedLineMatch ? parseFloat(parsedLineMatch[1]) : null;
@@ -3700,9 +3682,11 @@ export async function resolvePlayerPropBoxscore(entry, matchedGame) {
       if (!matchedPlayer) return null;
 
       const appStat = matchedPlayer.stats?.find(s => s.name === 'appearances')?.value;
-      const subIns = matchedPlayer.subIns || 0;
+      const subIns = observedNumber(matchedPlayer.subIns);
       const isStarter = matchedPlayer.starter === true;
-      const didPlay = (appStat !== undefined ? appStat > 0 : (isStarter || subIns > 0));
+      const appearances = observedNumber(appStat);
+      if (appearances === null && !isStarter && !(subIns > 0)) return null;
+      const didPlay = appearances > 0 || isStarter || subIns > 0;
 
       if (!didPlay) {
         return {
@@ -3723,9 +3707,11 @@ export async function resolvePlayerPropBoxscore(entry, matchedGame) {
         };
       }
 
-      const sotStat = Number(matchedPlayer.stats?.find(s => s.name === 'shotsOnTarget')?.value ?? 0);
-      const sotLine = parsedLine !== null ? parsedLine : 0.5;
+      const sotStat = observedNumber(matchedPlayer.stats?.find(s => s.name === 'shotsOnTarget')?.value);
+      const sotLine = parsedLine;
+      if (!Number.isInteger(sotStat) || sotStat < 0 || sotLine === null) return null;
       const isWon = isUnderPick ? sotStat < sotLine : sotStat > sotLine;
+      const status = sotStat === sotLine ? 'void' : (isWon ? 'won' : 'lost');
 
       return {
         id: entry.id,
@@ -3738,8 +3724,8 @@ export async function resolvePlayerPropBoxscore(entry, matchedGame) {
         prob: entry.prob,
         odds: entry.odds,
         stakeUnits,
-        status: isWon ? 'won' : 'lost',
-        netUnits: isWon ? Number((stakeUnits * (oddsDec - 1)).toFixed(2)) : Number((-stakeUnits).toFixed(2)),
+        status,
+        netUnits: settledProfit(status, stakeUnits, oddsDec),
         scoreDisplay: `${sotStat} tiro(s) a puerta (Línea ${sotLine})`,
         resultDetails: `${matchedPlayer.athlete?.displayName}: ${sotStat} tiro(s) a puerta registrado(s) en marcadores oficiales.`
       };
@@ -3770,7 +3756,8 @@ export async function resolvePlayerPropBoxscore(entry, matchedGame) {
       if (!matchedPitcher) return null;
 
       const pitchingStats = matchedPitcher.stats?.pitching;
-      if (!pitchingStats || pitchingStats.inningsPitched === '0.0') {
+      if (!pitchingStats) return null;
+      if (pitchingStats.inningsPitched === '0.0' && pitchingStats.battersFaced === 0) {
         return {
           id: entry.id,
           sport: 'MLB',
@@ -3789,10 +3776,11 @@ export async function resolvePlayerPropBoxscore(entry, matchedGame) {
         };
       }
 
-      const strikeOuts = pitchingStats.strikeOuts || 0;
-      const lineMatch = (entry.pick || '').match(/(\d+\.?\d*)/);
-      const line = lineMatch ? parseFloat(lineMatch[1]) : 4.5;
-      const isWon = strikeOuts > line;
+      const strikeOuts = observedNumber(pitchingStats.strikeOuts);
+      const line = parsedLine;
+      if (!Number.isInteger(strikeOuts) || strikeOuts < 0 || line === null) return null;
+      const isWon = isUnderPick ? strikeOuts < line : strikeOuts > line;
+      const status = strikeOuts === line ? 'void' : (isWon ? 'won' : 'lost');
 
       return {
         id: entry.id,
@@ -3805,8 +3793,8 @@ export async function resolvePlayerPropBoxscore(entry, matchedGame) {
         prob: entry.prob,
         odds: entry.odds,
         stakeUnits,
-        status: isWon ? 'won' : 'lost',
-        netUnits: isWon ? Number((stakeUnits * (oddsDec - 1)).toFixed(2)) : Number((-stakeUnits).toFixed(2)),
+        status,
+        netUnits: settledProfit(status, stakeUnits, oddsDec),
         scoreDisplay: `${strikeOuts} ponches (Línea ${line})`,
         resultDetails: `${matchedPitcher.person?.fullName}: ${strikeOuts} ponches en ${pitchingStats.inningsPitched} IP.`
       };
@@ -3841,7 +3829,7 @@ export async function resolvePlayerPropBoxscore(entry, matchedGame) {
       }
 
       if (!matchedAthlete || passYardsIdx === -1) return null;
-      const rawYards = parseFloat(String(matchedAthlete.stats?.[passYardsIdx] ?? '').replace(/,/g, ''));
+      const rawYards = observedNumber(String(matchedAthlete.stats?.[passYardsIdx] ?? '').replace(/,/g, ''));
       if (!Number.isFinite(rawYards) || parsedLine === null) return null;
 
       if (rawYards === parsedLine) {
@@ -3876,7 +3864,7 @@ export async function resolvePlayerPropBoxscore(entry, matchedGame) {
         odds: entry.odds,
         stakeUnits,
         status: isWon ? 'won' : 'lost',
-        netUnits: isWon ? Number((stakeUnits * (oddsDec - 1)).toFixed(2)) : Number((-stakeUnits).toFixed(2)),
+        netUnits: settledProfit(isWon ? 'won' : 'lost', stakeUnits, oddsDec),
         scoreDisplay: `${rawYards} yardas por pase (Línea ${parsedLine})`,
         resultDetails: `${matchedAthlete.athlete?.displayName}: ${rawYards} yardas por pase en marcador oficial ESPN.`
       };
@@ -4009,8 +3997,7 @@ export async function runDailyTelegramAudit(options = {}) {
         let finalBeatClosing = clvData?.beatClosingLine !== undefined ? clvData.beatClosingLine : (entry.beatClosingLine !== undefined ? entry.beatClosingLine : null);
 
         if (finalClosing && placedOddsVal > 1 && (finalClvPct === null || finalClvPct === undefined || finalBeatClosing === null)) {
-          const vigFactor = 1.025;
-          finalClosingNoVig = Number((finalClosing / vigFactor).toFixed(2));
+          // Sin precios complementarios, conservar el valor sin margen desconocido.
           finalClvPct = Number((((placedOddsVal / finalClosing) - 1) * 100).toFixed(1));
           finalBeatClosing = finalClvPct > 0;
         }
@@ -4095,7 +4082,7 @@ export async function runDailyTelegramAudit(options = {}) {
         if (!graded) graded = gradeOfficialPick(withOdds, matchedGame);
         if (!graded) { stillPending.push(entry); continue; }
         const res = graded.status === 'won' ? 'WON' : (graded.status === 'void' ? 'PUSH' : 'LOST');
-        const netUnits = Number.isFinite(graded.netUnits) ? Number(graded.netUnits.toFixed(2)) : 0;
+        const netUnits = Number.isFinite(graded.netUnits) ? Number(graded.netUnits.toFixed(2)) : null;
         newlyGradedPaper.push({ ...entry, status: 'CLOSED', result: res, score: graded.scoreDisplay || `${matchedGame.homeScore}-${matchedGame.awayScore}`, pnlUnits: netUnits, closedAt: new Date().toISOString(), closedBy: 'paper-audit' });
       }
       if (newlyGradedPaper.length > 0) {
@@ -4184,9 +4171,11 @@ export async function runDailyTelegramAudit(options = {}) {
   let totalStaked = 0;
   let netUnits = 0;
 
+  let dailyComplete = true;
   picksToReport.forEach(p => {
-    const st = parseFloat(p.stakeUnits) || 2.0;
-    const nu = parseFloat(p.netUnits) || 0;
+    const st = observedStake(p.stakeUnits);
+    const nu = observedNumber(p.netUnits);
+    if (p.status !== 'void' && (st === null || nu === null || !observedOdds(p.odds ?? p.placedOdds))) dailyComplete = false;
     if (p.status === 'won') {
       won++;
       totalStaked += st;
@@ -4210,7 +4199,7 @@ export async function runDailyTelegramAudit(options = {}) {
   if (sendToTelegram && picksToReport.length > 0) {
     const lines = picksToReport.slice(0, 25).map(p => {
       const icon = p.status === 'won' ? '✅' : (p.status === 'void' ? '➖' : '❌');
-      const unitStr = p.status === 'void' ? '`0.00u (Push)`' : `\`${p.netUnits >= 0 ? '+' : ''}${Number(p.netUnits).toFixed(2)}u\``;
+      const unitStr = observedNumber(p.netUnits) === null ? '—' : p.status === 'void' ? '`0.00u (Push)`' : `\`${p.netUnits >= 0 ? '+' : ''}${Number(p.netUnits).toFixed(2)}u\``;
       const clvLine = p.closingOdds ? ` | 🏁 Cierre: \`${p.closingOdds}\`${p.clvPct ? ` (${p.beatClosingLine ? '+' : ''}${p.clvPct}% CLV)` : ''}` : '';
       return `${icon} *${p.sport}:* ${p.game}\n   👉 _${p.pick}_ | \`${p.scoreDisplay}\` | ${unitStr}${clvLine}`;
     });
@@ -4235,8 +4224,8 @@ export async function runDailyTelegramAudit(options = {}) {
       ``,
       `📈 *BALANCE CONTABLE (CRITERIO DE KELLY):*`,
       `🎯 *Récord Oficial:* \`${won} Ganadas - ${lost} Perdidas${push > 0 ? ` - ${push} Push` : ''} (${winRate}% Efectividad)\``,
-      `💼 *Unidades Netas:* \`${netSign}${netUnits.toFixed(2)} Unidades\``,
-      `💰 *ROI de la Jornada:* \`${roiSign}${roi}%\``,
+      dailyComplete && resolvedCount ? `💼 *Unidades Netas:* \`${netSign}${netUnits.toFixed(2)} Unidades\`` : '*Unidades Netas:* Sin datos completos',
+      dailyComplete && resolvedCount ? `💰 *ROI de la Jornada:* \`${roiSign}${roi}%\`` : '*ROI de la Jornada:* Sin datos completos',
       memoryLine + pendingLine,
       // Sección paper: simulación acumulada, separada del récord oficial.
       ...(paperReport ? paperReportSectionLines(paperReport) : [])
@@ -4270,8 +4259,9 @@ export async function runDailyTelegramAudit(options = {}) {
       weeklyAudited.forEach(p => {
         const s = (p.sport || 'General').trim();
         if (!sportStats[s]) sportStats[s] = { won: 0, lost: 0, push: 0, netUnits: 0, staked: 0 };
-        const st = parseFloat(p.stakeUnits) || 2.0;
-        const nu = parseFloat(p.netUnits) || 0;
+        const st = observedStake(p.stakeUnits);
+        const nu = observedNumber(p.netUnits);
+        if (st === null || nu === null || !observedOdds(p.odds ?? p.placedOdds)) sportStats[s].incomplete = true;
         sportStats[s].staked += st;
         sportStats[s].netUnits += nu;
         totalStaked += st;
@@ -4289,6 +4279,7 @@ export async function runDailyTelegramAudit(options = {}) {
         }
       });
 
+      const weeklyComplete = Object.values(sportStats).every(g => !g.incomplete);
       const sportLines = Object.keys(sportStats).map(s => {
         const st = sportStats[s];
         const sClean = s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -4297,7 +4288,7 @@ export async function runDailyTelegramAudit(options = {}) {
         else if (sClean.includes('mlb') || sClean.includes('beis')) icon = '⚾';
         else if (sClean.includes('nfl') || sClean.includes('americ')) icon = '🏈';
         const sNetSign = st.netUnits >= 0 ? '+' : '';
-        return `${icon} *${s}:* \`${st.won}G - ${st.lost}P${st.push > 0 ? ` - ${st.push}E` : ''}\` | \`${sNetSign}${st.netUnits.toFixed(2)}u\``;
+        return `${icon} *${s}:* \`${st.won}G - ${st.lost}P${st.push > 0 ? ` - ${st.push}E` : ''}\` | \`${st.incomplete ? '—' : sNetSign + st.netUnits.toFixed(2) + 'u'}\``;
       });
 
       const totalResolved = totalW + totalL;
@@ -4315,8 +4306,8 @@ export async function runDailyTelegramAudit(options = {}) {
         ``,
         `📈 *BALANCE GLOBAL ACUMULADO:*`,
         `🎯 *Récord Semanal:* \`${totalW} Ganadas - ${totalL} Perdidas${totalP > 0 ? ` - ${totalP} Push` : ''} (${winRate}% Efectividad)\``,
-        `💼 *Ganancia Neta:* \`${netSign}${totalNet.toFixed(2)} Unidades\``,
-        `💰 *ROI Semanal:* \`${roiSign}${roi}%\``,
+        weeklyComplete ? `💼 *Ganancia Neta:* \`${netSign}${totalNet.toFixed(2)} Unidades\`` : '*Ganancia Neta:* Sin datos completos',
+        weeklyComplete ? `💰 *ROI Semanal:* \`${roiSign}${roi}%\`` : '*ROI Semanal:* Sin datos completos',
         `🏦 *Gestión de Banca (Kelly):* _${totalNet >= 0 ? 'Crecimiento sostenible de capital con varianza controlada.' : 'Preservación de banca y disciplina de control de riesgo activa.'}_`
       ].join('\n');
 
@@ -4384,8 +4375,8 @@ export async function runDailyTelegramAudit(options = {}) {
       lost,
       push,
       winRate: `${winRate}%`,
-      netUnits: Number(netUnits.toFixed(2)),
-      roi: `${roiSign}${roi}%`
+      netUnits: dailyComplete && resolvedCount ? Number(netUnits.toFixed(2)) : null,
+      roi: dailyComplete && resolvedCount ? `${roiSign}${roi}%` : null
     }
   };
 }
@@ -4819,6 +4810,8 @@ export async function runAlertEngine(options = {}) {
         prob: uPick.prob,
         rawProb: uPick.rawProb,
         odds: uPick.odds,
+        oddsSource: uPick.oddsSource ?? null,
+        oddsProvider: uPick.oddsProvider ?? null,
         stakeUnits: (() => {
           const isUProp = (uPick.type || '').toUpperCase().includes('PROP') || (uPick.id && String(uPick.id).startsWith('prop-'));
           const isUElite = uPick.isEliteProp || 
@@ -4829,7 +4822,7 @@ export async function runAlertEngine(options = {}) {
                            uPick.consensus?.votesPassed === 3;
           const cap = isUProp ? (isUElite ? 1.5 : 1.0) : 2.0;
           const parsed = parseFloat(uPick.consensus?.recommendedStake);
-          return !isNaN(parsed) ? Math.min(cap, parsed) : (isUProp ? (isUElite ? 1.5 : 1.0) : 2.0);
+          return observedStake(parsed) ? Math.min(cap, parsed) : null;
         })(),
         homeName: uPick.match?.home?.name,
         awayName: uPick.match?.away?.name,
@@ -4873,7 +4866,7 @@ export async function runAlertEngine(options = {}) {
       try { brakeBlocked = Boolean(readBankrollState({ sentCache }).blocked); } catch (e) { brakeBlocked = false; }
       let recorded = 0;
       for (const opp of pausedSpreads) {
-        const entry = buildPaperEntry(opp, { vetoReason: 'spread_paused', vetoDetail: opp.vetoDetail, shift: activeShiftType, brakeBlocked, wouldStake: 1.0 });
+        const entry = buildPaperEntry(opp, { vetoReason: 'spread_paused', vetoDetail: opp.vetoDetail, shift: activeShiftType, brakeBlocked, wouldStake: null });
         if (recordPaperPick(entry)) recorded++;
       }
       console.log(`🧪 R1: ${pausedSpreads.length} spread(s) en pausa registrado(s) en el ledger paper (${recorded} nuevos).`);
@@ -4971,14 +4964,14 @@ export async function runAlertEngine(options = {}) {
   if (isPaper) {
     const paperShift = activeShiftType;
     const wouldStake = (pick) => {
-      try { return calculatePickEffectiveStake(pick).effectiveStake; } catch (e) { return 1.0; }
+      try { return calculatePickEffectiveStake(pick).effectiveStake; } catch { return null; }
     };
     const emittedEntries = toSend.map(pick => buildPaperEntry(pick, { shift: paperShift, brakeBlocked: bankrollState.blocked, wouldStake: wouldStake(pick) }));
     const sentIds = new Set(toSend.map(p => p.id));
     const approvedNotInSlate = approvedOpps
       .filter(p => !sentIds.has(p.id) && !sentCache[p.id]?.dispatchedToTelegram)
       .map(pick => buildPaperEntry(pick, { vetoReason: 'slate_cupo', shift: paperShift, brakeBlocked: bankrollState.blocked, wouldStake: wouldStake(pick) }));
-    const vetoedEntries = (vetoedOpps || []).map(opp => buildPaperEntry(opp, { vetoReason: opp.vetoReason, vetoDetail: opp.vetoDetail, shift: paperShift, brakeBlocked: bankrollState.blocked, wouldStake: 1.0 }));
+    const vetoedEntries = (vetoedOpps || []).map(opp => buildPaperEntry(opp, { vetoReason: opp.vetoReason, vetoDetail: opp.vetoDetail, shift: paperShift, brakeBlocked: bankrollState.blocked, wouldStake: null }));
     const allPaper = [...emittedEntries, ...approvedNotInSlate, ...vetoedEntries];
     let paperRecorded = 0;
     for (const entry of allPaper) { if (recordPaperPick(entry)) paperRecorded++; }
@@ -5087,7 +5080,7 @@ export async function runAlertEngine(options = {}) {
             homeName: pick.match?.home?.name,
             awayName: pick.match?.away?.name,
             argument: pick.argument,
-            votesPassed: pick.consensus?.votesPassed || 3,
+            votesPassed: pick.consensus?.votesPassed ?? null,
             source: 'telegram',
             dispatchedToTelegram: true,
             auditVersion: isDryRun ? null : 2,
@@ -5310,7 +5303,7 @@ export async function runAlertEngine(options = {}) {
         homeName: pick.match?.home?.name,
         awayName: pick.match?.away?.name,
         argument: pick.argument,
-        votesPassed: pick.consensus?.votesPassed || 3,
+        votesPassed: pick.consensus?.votesPassed ?? null,
         source: 'telegram',
         dispatchedToTelegram: true,
         auditVersion: isDryRun ? null : 2,
@@ -5369,7 +5362,7 @@ export async function registerPortalUnanimousPicks(picks = []) {
   let registeredCount = 0;
 
   for (const p of picks) {
-    if (!p || !p.pick) continue;
+    if (!p?.pick || (p.votesPassed ?? p.consensus?.votesPassed) !== 3) continue;
     const homeName = p.homeName || p.match?.home?.name || 'Local';
     const awayName = p.awayName || p.match?.away?.name || 'Visitante';
     const id = p.id || `portal-3v3-${homeName.toLowerCase().replace(/[^a-z0-9]/g, '')}-${awayName.toLowerCase().replace(/[^a-z0-9]/g, '')}-${p.pick.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 18)}`;
@@ -5387,11 +5380,13 @@ export async function registerPortalUnanimousPicks(picks = []) {
         league: p.league || p.sport || 'Portal Web',
         type: p.type || '🗳️ UNANIMIDAD 3/3 PORTAL',
         game: `${homeName} vs ${awayName}`,
-        gameDate: p.gameDate || new Date().toISOString(),
+        gameDate: p.gameDate || p.match?.gameDate || null,
         pick: p.pick,
-        prob: p.prob || '65%',
-        odds: p.odds || '1.90',
-        stakeUnits: parseFloat(p.stakeUnits) || 1.5,
+        prob: probabilityPct(p.prob),
+        odds: observedOdds(p.odds),
+        oddsSource: p.oddsSource ?? null,
+        oddsProvider: p.oddsProvider ?? null,
+        stakeUnits: observedStake(p.stakeUnits),
         homeName,
         awayName,
         argument: p.argument || p.reason || 'Unanimidad 3/3 detectada automáticamente en el Portal Web.',

@@ -44,7 +44,7 @@ if (isMain) {
   }
   const entries = fs.readFileSync(PAPER_LEDGER_PATH, 'utf-8').split('\n').filter(Boolean).map(l => JSON.parse(l));
   const record = buildPaperRecord(entries);
-  const fmt = (g) => `${g.won}W-${g.lost}L${g.push ? `-${g.push}P` : ''} (${g.hitRate ?? '—'}%) | ${g.net >= 0 ? '+' : ''}${g.net}u | ROI ${g.roi ?? '—'}%`;
+  const fmt = (g) => `${g.won}W-${g.lost}L${g.push ? `-${g.push}P` : ''} (${g.hitRate ?? '—'}%) | ${g.net == null ? '—' : (g.net >= 0 ? '+' : '') + g.net + 'u'} | ROI ${g.roi ?? '—'}%`;
   console.log('\n======================================================');
   console.log(`🧪 REPORTE PAPER (${record.total} registrados, ${record.graded} calificados)`);
   console.log('======================================================');

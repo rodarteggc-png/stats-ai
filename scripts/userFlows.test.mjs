@@ -1772,6 +1772,9 @@ test('modo paper: buildOpportunitiesAndTopSlate devuelve los vetados con motivo'
 
 test('modo paper: la entrada paper lleva identificador y la compactación es reversible', () => {
   const pick = { id: 'nba-tot-1', sport: 'Baloncesto', league: 'NBA', game: 'Boston Celtics vs Washington Wizards', gameDate: '2026-11-10T23:30:00Z', pick: 'UNDER 240.5 Pts', type: '🏀 TOTALES NBA (UNDER)', odds: 1.91, prob: '60', rawProb: '66', evPct: 5, consensus: { votesPassed: 3 } };
+  assert.equal(buildPaperEntry(pick).placedOdds, null);
+  pick.oddsSource = 'espn';
+  pick.oddsProvider = 'DraftKings';
   const emitted = buildPaperEntry(pick, { shift: 'matutino', wouldStake: 1 });
   assert.equal(emitted.paper, true);
   assert.equal(emitted.status, 'PENDING');
@@ -1785,6 +1788,8 @@ test('modo paper: la entrada paper lleva identificador y la compactación es rev
   assert.equal(back.id, vetoed.id);
   assert.equal(back.vetoReason, 'consensus_votes');
   assert.equal(back.placedOdds, 1.91);
+  assert.equal(back.oddsSource, 'espn');
+  assert.equal(back.oddsProvider, 'DraftKings');
   const msg = paperSlateMessage({ shiftLabel: 'MATUTINO', dateStr: '2026-11-10', emitted: [emitted], vetoed: [vetoed], approvedNotInSlate: [], brakeBlocked: true, brakeReasons: ['Drawdown 9.12u'] });
   assert.ok(msg.includes('🧪'));
   assert.ok(msg.includes('MODO PAPER'));

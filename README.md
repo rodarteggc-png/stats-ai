@@ -2,6 +2,16 @@
 
 Plataforma cuantitativa de análisis deportivo, modelado matemático predictivo y auditoría forense automatizada. Diseñada para detectar ineficiencias matemáticas en los mercados de apuestas deportivas (+EV) a través de simulaciones Monte Carlo, modelos estructurales Poisson/Sabermétricos/Gridiron y confirmación institucional (Sharp Money).
 
+## Regla de datos reales en todas las fases
+
+**Dato inexistente = dato desconocido. Nunca inventar información para completar un pronóstico.**
+
+- Consultar las fuentes habilitadas para el deporte y mercado. Comprobar evento, período, selección, línea y momento de captura. Conservar proveedor y hora de observación. Si las fuentes discrepan y no se puede resolver la diferencia, dejar el dato pendiente.
+- Registrar ausencias como `null`. Conservar los ceros válidos. Si falta un dato indispensable para publicar, bloquear la alerta. Una cuota de cierre no acredita el precio al publicar.
+- Separar mediciones, estimaciones del modelo y simulaciones. Ningún supuesto, precio de otro mercado o dato de prueba cuenta como evidencia. No reconstruir datos previos con información posterior ni reescribir el historial.
+- Exigir evidencia para cada métrica. Sin marcador o estadística decisiva, dejar pendiente el resultado. Sin cuota y monto comprobables, omitir la rentabilidad. Para calibrar, usar solo probabilidades registradas antes del evento. Informar tamaño de muestra, exclusiones y motivos.
+- Cada fase requiere pruebas de integridad y validación con fuentes reales mediante `npm test` y `npm run verify:real`. Las pruebas sintéticas solo comprueban el comportamiento del software. Una consulta exitosa o una muestra vacía no demuestra efectividad.
+
 ---
 
 ## ⚡ Características Principales

@@ -1,3 +1,4 @@
+import { observedNumber, observedOdds, observedStake, probabilityPct, consensusLabel } from './observations.js';
 // src/utils/paperLedger.js
 // MODO PAPER (2026-11-10): registro y medición de picks SIN despachar ni apostar.
 //
@@ -51,9 +52,23 @@ export function vetoReasonLabel(code) {
   return PAPER_VETO_REASONS[code] || `Veto: ${code}`;
 }
 
-function num(v, fallback = null) {
-  const n = typeof v === 'string' ? parseFloat(v) : Number(v);
-  return Number.isFinite(n) ? n : fallback;
+function addOutcome(g, e) {
+  g.n += 1;
+  if (e.status !== 'CLOSED' || !['WON', 'LOST', 'PUSH', 'VOID'].includes(e.result)) {
+    g.pending = (g.pending ?? 0) + 1;
+    return;
+  }
+  if (e.result === 'WON') g.won += 1;
+  else if (e.result === 'LOST') g.lost += 1;
+  else g.push += 1;
+  const stake = observedStake(e.stakeUnits);
+  const pnl = observedNumber(e.pnlUnits);
+  if (stake === null || pnl === null || !observedOdds(e.placedOdds)) {
+    g.incomplete = true;
+    return;
+  }
+  g.staked += stake;
+  g.net += pnl;
 }
 
 /**
@@ -63,8 +78,9 @@ function num(v, fallback = null) {
  */
 export function buildPaperEntry(pick = {}, opts = {}) {
   const vetoReason = opts.vetoReason || null;
+  const placedOdds = ['market', 'espn', 'propline'].includes(pick.oddsSource) ? observedOdds(pick.odds) : null;
   const shift = opts.shift || 'matutino';
-  const dateStr = (pick.gameDate || new Date().toISOString()).slice(0, 10);
+  const dateStr = (pick.gameDate || pick.match?.gameDate || 'undated').slice(0, 10);
   const baseId = pick.id || `${pick.sport || 'pick'}-${Date.now()}`;
   const id = vetoReason ? `${baseId}::veto-${shift}-${dateStr}` : baseId;
   return {
@@ -78,16 +94,16 @@ export function buildPaperEntry(pick = {}, opts = {}) {
     sport: pick.sport || 'Deporte',
     league: pick.league || pick.sport || 'General',
     game: pick.game || `${pick.match?.home?.name || 'Local'} vs ${pick.match?.away?.name || 'Visitante'}`,
-    gameDate: pick.gameDate || new Date().toISOString(),
+    gameDate: pick.gameDate || pick.match?.gameDate || null,
     pick: pick.pick,
     type: pick.type || 'Apuesta',
-    placedOdds: num(pick.odds, 1.9),
+    placedOdds,
     closingOdds: null,
     clvPct: null,
-    prob: num(pick.prob, 60),
-    rawProb: pick.rawProb !== undefined && pick.rawProb !== null ? num(pick.rawProb, null) : null,
-    evPct: Number.isFinite(pick.evPct) ? Number(pick.evPct.toFixed(2)) : null,
-    consensus: `${pick.consensus?.votesPassed ?? 3}/3`,
+    prob: probabilityPct(pick.prob),
+    rawProb: probabilityPct(pick.rawProb),
+    evPct: placedOdds && Number.isFinite(pick.evPct) ? Number(pick.evPct.toFixed(2)) : null,
+    consensus: consensusLabel(pick.consensus?.votesPassed),
     // R7 (2026-11-24): sin procedencia NO se inventa 'market' (null =
     // desconocida). sharpBook/isPinnacle los fija attachSharpBookmaker en
     // el despacho; aquí solo se trasladan al registro paper.
@@ -100,7 +116,7 @@ export function buildPaperEntry(pick = {}, opts = {}) {
     evNoVig: Boolean(pick.evNoVig),
     fairOdds: pick.fairOdds || null,
     ratingsSource: pick.ratingsSource || null,
-    stakeUnits: num(opts.wouldStake, 1.0),
+    stakeUnits: observedStake(opts.wouldStake),
     shift,
     vetoReason,
     vetoDetail: opts.vetoDetail || null,
@@ -114,14 +130,15 @@ export function compactPaperEntry(e) {
   return [
     e.id, (e.gameDate || '').slice(0, 10), e.sport, e.game, e.pick, e.type,
     e.placedOdds, e.prob, e.rawProb, e.stakeUnits, e.vetoReason, e.shift,
-    e.status, e.result, e.score, e.pnlUnits,
+    e.status, e.result, e.score, e.pnlUnits, e.oddsSource, e.oddsProvider,
   ];
 }
 
 export function expandPaperEntry(a) {
   if (!Array.isArray(a) || a.length < 12) return null;
   return {
-    id: a[0], gameDate: a[1], sport: a[2], game: a[3], pick: a[4], type: a[5],
+    id: a[0], gameDate: a[1] || null, sport: a[2], game: a[3], pick: a[4], type: a[5],
+    oddsSource: a[16] || null, oddsProvider: a[17] || null,
     placedOdds: a[6], prob: a[7], rawProb: a[8], stakeUnits: a[9],
     vetoReason: a[10] || null, shift: a[11] || 'matutino',
     status: a[12] || 'PENDING', result: a[13] || null, score: a[14] || null,
@@ -162,17 +179,17 @@ function emptyGroup() {
 function finalizeGroup(g) {
   const decided = g.won + g.lost;
   g.hitRate = decided > 0 ? Number(((g.won / decided) * 100).toFixed(1)) : null;
-  g.roi = g.staked > 0 ? Number(((g.net / g.staked) * 100).toFixed(1)) : null;
-  g.net = Number(g.net.toFixed(2));
+  g.roi = !g.incomplete && g.staked > 0 ? Number(((g.net / g.staked) * 100).toFixed(1)) : null;
+  g.net = g.incomplete || !g.staked ? null : Number(g.net.toFixed(2));
   g.staked = Number(g.staked.toFixed(2));
   return g;
 }
 
 function brier(entries, field) {
-  const decided = entries.filter(e => e.status === 'CLOSED' && (e.result === 'WON' || e.result === 'LOST'));
+  const decided = entries.filter(e => probabilityPct(e[field]) !== null && e.status === 'CLOSED' && (e.result === 'WON' || e.result === 'LOST'));
   if (!decided.length) return null;
   const s = decided.reduce((acc, e) => {
-    const p = Math.max(0.01, Math.min(0.99, (num(e[field], 60)) / 100));
+    const p = probabilityPct(e[field]) / 100;
     const y = e.result === 'WON' ? 1 : 0;
     return acc + (p - y) ** 2;
   }, 0);
@@ -188,7 +205,7 @@ function brier(entries, field) {
 export function fitPlattPooled(graded = []) {
   const valid = graded.filter(e =>
     e.status === 'CLOSED' && (e.result === 'WON' || e.result === 'LOST') &&
-    Number.isFinite(num(e.rawProb ?? e.prob)));
+    Number.isFinite(probabilityPct(e.rawProb)));
   if (valid.length < 10) return { n: valid.length, A: null, B: null, Aclamped: null, Bclamped: null, note: 'Muestra insuficiente (<10 calificados).' };
   let A = 1.0;
   let B = 0.0;
@@ -197,7 +214,7 @@ export function fitPlattPooled(graded = []) {
     let gA = 0;
     let gB = 0;
     for (const e of valid) {
-      const raw = Math.max(0.01, Math.min(0.99, num(e.rawProb ?? e.prob) / 100));
+      const raw = Math.max(0.01, Math.min(0.99, probabilityPct(e.rawProb) / 100));
       const logit = Math.log(raw / (1 - raw));
       const z = Math.max(-15, Math.min(15, A * logit + B));
       const cal = 1 / (1 + Math.exp(-z));
@@ -234,26 +251,13 @@ export function computePaperStats(entries = []) {
 
   for (const e of entries) {
     const g = e.vetoReason === 'slate_cupo' ? noCupo : (e.vetoReason ? vetoed : emitted);
-    g.n += 1;
-    const st = num(e.stakeUnits, 1);
-    if (e.status === 'CLOSED' && e.result === 'WON') { g.won += 1; g.staked += st; g.net += num(e.pnlUnits, 0); }
-    else if (e.status === 'CLOSED' && e.result === 'LOST') { g.lost += 1; g.staked += st; g.net += num(e.pnlUnits, 0); }
-    else if (e.status === 'CLOSED') { g.push += 1; g.staked += st; g.net += num(e.pnlUnits, 0); }
-    else g.pending += 1;
+    addOutcome(g, e);
     if (!e.vetoReason) {
-      const b = byBucket[bucketOf(num(e.prob, 60))];
-      b.n += 1;
-      if (e.status === 'CLOSED' && e.result === 'WON') { b.won += 1; b.staked += st; b.net += num(e.pnlUnits, 0); }
-      else if (e.status === 'CLOSED' && e.result === 'LOST') { b.lost += 1; b.staked += st; b.net += num(e.pnlUnits, 0); }
-      else if (e.status === 'CLOSED') { b.push += 1; b.staked += st; b.net += num(e.pnlUnits, 0); }
-      else b.pending += 1;
+      const prob = probabilityPct(e.prob);
+      if (prob !== null) addOutcome(byBucket[bucketOf(prob)], e);
       const mk = (e.type || 'Apuesta').slice(0, 40);
       const m = byMarket[mk] || emptyGroup();
-      m.n += 1;
-      if (e.status === 'CLOSED' && e.result === 'WON') { m.won += 1; m.staked += st; m.net += num(e.pnlUnits, 0); }
-      else if (e.status === 'CLOSED' && e.result === 'LOST') { m.lost += 1; m.staked += st; m.net += num(e.pnlUnits, 0); }
-      else if (e.status === 'CLOSED') { m.push += 1; m.staked += st; m.net += num(e.pnlUnits, 0); }
-      else m.pending += 1;
+      addOutcome(m, e);
       byMarket[mk] = m;
     }
   }
@@ -291,26 +295,23 @@ export function accumulatePaperReport(prev, newlyGraded = []) {
   };
   for (const e of newlyGraded) {
     const g = e.vetoReason === 'slate_cupo' ? r.approvedNoCupo : (e.vetoReason ? r.vetoed : r.emitted);
-    const st = Number.isFinite(Number(e.stakeUnits)) ? Number(e.stakeUnits) : 1;
-    g.n += 1;
-    if (e.result === 'WON') { g.won += 1; g.staked += st; g.net += Number(e.pnlUnits) || 0; }
-    else if (e.result === 'LOST') { g.lost += 1; g.staked += st; g.net += Number(e.pnlUnits) || 0; }
-    else { g.push += 1; g.staked += st; g.net += Number(e.pnlUnits) || 0; }
+    if (e.status !== 'CLOSED' || !['WON', 'LOST', 'PUSH', 'VOID'].includes(e.result)) continue;
+    addOutcome(g, e);
     if (e.vetoReason) {
       const vr = r.vetoReasons[e.vetoReason] || { n: 0, won: 0, lost: 0 };
       vr.n += 1;
       if (e.result === 'WON') vr.won += 1;
       else if (e.result === 'LOST') vr.lost += 1;
       r.vetoReasons[e.vetoReason] = vr;
-    } else {
-      const b = r.byBucket[bucketOf(Number(e.prob) || 60)];
+    } else if (probabilityPct(e.prob) !== null) {
+      const b = r.byBucket[bucketOf(probabilityPct(e.prob))];
       b.n += 1;
       if (e.result === 'WON') b.won += 1;
       else if (e.result === 'LOST') b.lost += 1;
     }
     if (e.result === 'WON' || e.result === 'LOST') {
-      const raw = Number(e.rawProb ?? e.prob);
-      const cal = Number(e.prob);
+      const raw = probabilityPct(e.rawProb);
+      const cal = probabilityPct(e.prob);
       if (Number.isFinite(raw) && Number.isFinite(cal)) {
         r.calibrationPairs.push([Number(raw.toFixed(1)), Number(cal.toFixed(1)), e.result === 'WON' ? 1 : 0]);
       }
@@ -325,9 +326,9 @@ export function accumulatePaperReport(prev, newlyGraded = []) {
 function groupLine(label, g) {
   const decided = (g.won || 0) + (g.lost || 0);
   const hr = decided > 0 ? `${((g.won / decided) * 100).toFixed(0)}%` : '—';
-  const roi = (g.staked || 0) > 0 ? `${(((g.net || 0) / g.staked) * 100).toFixed(1)}%` : '—';
+  const roi = !g.incomplete && g.staked > 0 ? `${(((g.net || 0) / g.staked) * 100).toFixed(1)}%` : '—';
   const net = Number(g.net || 0);
-  return `${label}: \`${g.won || 0}G - ${g.lost || 0}P${g.push ? ` - ${g.push}E` : ''} (${hr})\` | \`${net >= 0 ? '+' : ''}${net.toFixed(2)}u\` | ROI \`${roi}\``;
+  return `${label}: \`${g.won || 0}G - ${g.lost || 0}P${g.push ? ` - ${g.push}E` : ''} (${hr})\` | \`${roi === '—' ? '—' : (net >= 0 ? '+' : '') + net.toFixed(2) + 'u'}\` | ROI \`${roi}\``;
 }
 
 // Líneas de la sección 🧪 PAPER para el Corte de Caja diario. No es récord
@@ -389,7 +390,7 @@ export function paperSlateMessage({ shiftLabel = '', dateStr = '', emitted = [],
       // R5 (2026-11-24): la prob cal. mostrada lleva tope 80%. La cruda se
       // muestra tal cual: es el diagnóstico de calibración que solo ve Tavo
       // (el registro guardado —buildPaperEntry— conserva ambas reales).
-      lines.push(`${i + 1}. *${p.sport}:* ${p.game}\n   👉 \`${p.pick}\` @ \`${p.odds}\` | Prob cal. ${capDisplayedProb(p.prob)} (cruda ${p.rawProb ?? '?'}) | EV ${p.evPct ?? '?'}% | Stake ${p.stakeUnits ?? 1}u`);
+      lines.push(`${i + 1}. *${p.sport}:* ${p.game}\n   👉 \`${p.pick}\` @ \`${p.placedOdds ?? '?'}\` | Prob cal. ${p.prob == null ? '?' : capDisplayedProb(p.prob)} (cruda ${p.rawProb ?? '?'}) | EV ${p.evPct ?? '?'}% | Stake ${p.stakeUnits ?? '?'}u`);
     });
     lines.push(``);
   } else {
@@ -397,7 +398,7 @@ export function paperSlateMessage({ shiftLabel = '', dateStr = '', emitted = [],
   }
   if (approvedNotInSlate.length) {
     lines.push(`🪑 *Aprobados sin cupo en el slate: ${approvedNotInSlate.length}*`);
-    approvedNotInSlate.forEach(p => lines.push(`• ${p.game} — ${p.pick} @ ${p.odds}`));
+    approvedNotInSlate.forEach(p => lines.push(`• ${p.game} — ${p.pick} @ ${p.placedOdds ?? '?'}`));
     lines.push(``);
   }
   const vetoSummary = summarizeVetoes(vetoed);

@@ -83,11 +83,11 @@ export function normalizeRealEntry(entry) {
   const odds = optionalNumber(entry.placedOdds);
   return {
     id: entry.id,
-    timestamp: entry.timestamp || new Date().toISOString(),
+    timestamp: entry.timestamp || null,
     sport: entry.sport || 'Sin clasificar',
     league: entry.league || entry.sport || 'Sin clasificar',
     game: entry.game,
-    gameDate: entry.gameDate || entry.timestamp || new Date().toISOString(),
+    gameDate: entry.gameDate || null,
     pick: entry.pick,
     tier: entry.tier || 'TIER_2_ACTION',
     type: entry.type || 'Apuesta',

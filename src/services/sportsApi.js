@@ -1,3 +1,4 @@
+import { observedNumber, observedOdds } from '../utils/observations.js';
 import { confirmedLineups } from './confirmedLineups.js';
 // src/services/sportsApi.js
 // LIVE SPORTS BIG DATA INTEGRATION (Official MLB Stats API + ESPN Live Scoreboards)
@@ -5,7 +6,7 @@ import { normalizeTeamName, getDynamicElo, isTeamMatch } from './history.js';
 import { fetchNbaSchedule } from './nbaService.js';
 
 // ================= DETECTOR 1: RASTREO PERSISTENTE DE STEAM MOVES (SMART MONEY) =================
-const SNAPSHOTS_STORAGE_KEY = 'fstats_odds_snapshots';
+const SNAPSHOTS_STORAGE_KEY = 'fstats_odds_observed_v2';
 
 export function getOddsSnapshots() {
   if (typeof window === 'undefined' || !localStorage) return {};
@@ -38,29 +39,17 @@ export function saveOddsSnapshots(snapshots) {
 
 export function trackAndDetectSteamMoves(matchKey, homeTeam, awayTeam, currentHomeOdds, currentAwayOdds) {
   const snapshots = getOddsSnapshots();
-  const curH = parseFloat(currentHomeOdds);
-  const curA = parseFloat(currentAwayOdds);
+  const curH = observedOdds(currentHomeOdds);
+  const curA = observedOdds(currentAwayOdds);
 
-  if (!snapshots[matchKey]) {
+  if (!snapshots[matchKey] || (!snapshots[matchKey].homeOpen && curH) || (!snapshots[matchKey].awayOpen && curA)) {
     // Primer avistamiento: guardar como cuota de apertura (Opening Line)
     snapshots[matchKey] = {
-      homeOpen: curH || 1.90,
-      awayOpen: curA || 1.90,
+      homeOpen: snapshots[matchKey]?.homeOpen ?? curH,
+      awayOpen: snapshots[matchKey]?.awayOpen ?? curA,
       firstSeen: new Date().toISOString()
     };
     saveOddsSnapshots(snapshots);
-    return {
-      isSteamMove: false,
-      openHome: curH || 1.90,
-      openAway: curA || 1.90,
-      currentHome: curH,
-      currentAway: curA,
-      open: (curH || 1.90).toFixed(2),
-      current: (curH || 1.90).toFixed(2),
-      steamTeam: null,
-      steamDropPct: 0,
-      details: null
-    };
   }
 
   const snap = snapshots[matchKey];
@@ -81,8 +70,8 @@ export function trackAndDetectSteamMoves(matchKey, homeTeam, awayTeam, currentHo
       currentAway: curA,
       steamTeam: homeTeam,
       steamDropPct: Number(dropHome.toFixed(1)),
-      open: openH.toFixed(2),
-      current: curH.toFixed(2),
+      open: openH?.toFixed(2) ?? null,
+      current: curH?.toFixed(2) ?? null,
       details: `Movimiento Institucional: La cuota de ${homeTeam} cayó de ${openH.toFixed(2)} a ${curH.toFixed(2)} (-${dropHome.toFixed(1)}%). Sindicatos entrando con volumen alto.`
     };
   } else if (dropAway >= 4.5) {
@@ -106,8 +95,8 @@ export function trackAndDetectSteamMoves(matchKey, homeTeam, awayTeam, currentHo
     openAway: openA,
     currentHome: curH,
     currentAway: curA,
-    open: openH.toFixed(2),
-    current: curH.toFixed(2),
+    open: openH?.toFixed(2) ?? null,
+    current: curH?.toFixed(2) ?? null,
     steamTeam: null,
     steamDropPct: 0,
     details: null
@@ -183,9 +172,8 @@ function getDateRanges(dateRange) {
 }
 
 function americanToDecimal(american) {
-  if (!american) return '1.90';
-  const val = parseInt(american, 10);
-  if (isNaN(val)) return '1.90';
+  const val = observedNumber(american);
+  if (!Number.isInteger(val) || Math.abs(val) < 100) return null;
   if (val > 0) return ((val / 100) + 1).toFixed(2);
   return ((100 / Math.abs(val)) + 1).toFixed(2);
 }
@@ -206,11 +194,12 @@ export function extractEspnSharpMarket(oddsObj, homeName = "Local", awayName = "
   const rawAwayMLClose = oddsObj.moneyline?.away?.current?.odds || oddsObj.moneyline?.away?.close?.odds || oddsObj.awayTeamOdds?.moneyLine;
   const rawDrawMLClose = oddsObj.moneyline?.draw?.current?.odds || oddsObj.moneyline?.draw?.close?.odds;
 
-  const hasRealML = Boolean(rawHomeMLClose && rawAwayMLClose);
-  const homeOpenDec = rawHomeMLOpen ? americanToDecimal(rawHomeMLOpen) : (rawHomeMLClose ? americanToDecimal(rawHomeMLClose) : null);
+
+  const homeOpenDec = americanToDecimal(rawHomeMLOpen);
   const homeCloseDec = rawHomeMLClose ? americanToDecimal(rawHomeMLClose) : null;
-  const awayOpenDec = rawAwayMLOpen ? americanToDecimal(rawAwayMLOpen) : (rawAwayMLClose ? americanToDecimal(rawAwayMLClose) : null);
+  const awayOpenDec = americanToDecimal(rawAwayMLOpen);
   const awayCloseDec = rawAwayMLClose ? americanToDecimal(rawAwayMLClose) : null;
+  const hasRealML = Boolean(homeCloseDec && awayCloseDec);
   const drawCloseDec = rawDrawMLClose ? americanToDecimal(rawDrawMLClose) : null;
 
   const hOpenNum = parseFloat(homeOpenDec) || 0;
