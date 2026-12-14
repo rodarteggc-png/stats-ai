@@ -128,6 +128,11 @@ const SOCCER_LEAGUES = [
   { match: ['mls'], espn: 'usa.1', name: 'MLS' },
   { match: ['liga mx femenil'], espn: 'mex.w.1', name: 'Liga MX Femenil' },
   { match: ['liga mx'], espn: 'mex.1', name: 'Liga MX' },
+  // Copas nacionales en cobertura del motor: sin este mapeo sus picks
+  // quedaban sin captura de cierre (CLV null siempre).
+  { match: ['copa del rey'], espn: 'esp.copa_del_rey', name: 'Copa del Rey' },
+  { match: ['coppa italia'], espn: 'ita.coppa_italia', name: 'Coppa Italia' },
+  { match: ['knvb'], espn: 'ned.cup', name: 'Dutch KNVB Beker' },
 ];
 
 export function espnLeagueFor(pick) {

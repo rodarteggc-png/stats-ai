@@ -82,7 +82,10 @@ test('espnLeagueFor mapea las ligas del ledger y rechaza lo desconocido', () => 
   assert.equal(espnLeagueFor({ sport: 'Fútbol', league: 'LaLiga' }).league, 'esp.1');
   assert.equal(espnLeagueFor({ sport: 'Fútbol', league: 'Champions League' }).league, 'uefa.champions');
   assert.equal(espnLeagueFor({ sport: 'Fútbol', league: 'MLS (EE.UU.)' }).league, 'usa.1');
-  assert.equal(espnLeagueFor({ sport: 'Fútbol', league: 'Copa del Rey' }), null);
+  assert.equal(espnLeagueFor({ sport: 'Fútbol', league: 'Copa del Rey' }).league, 'esp.copa_del_rey');
+  assert.equal(espnLeagueFor({ sport: 'Fútbol', league: 'Coppa Italia' }).league, 'ita.coppa_italia');
+  assert.equal(espnLeagueFor({ sport: 'Fútbol', league: 'Dutch KNVB Beker' }).league, 'ned.cup');
+  assert.equal(espnLeagueFor({ sport: 'Fútbol', league: 'Liga Inventada' }), null);
 });
 
 test('devigDecimal usa ambos lados y marca el supuesto cuando solo hay uno', () => {

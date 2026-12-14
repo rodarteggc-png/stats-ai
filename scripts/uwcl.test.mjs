@@ -75,7 +75,9 @@ test('UWCL: history.js califica contra uefa.wchampions, no contra la varonil', (
   assert.equal(espnSoccerLeagueForName('LaLiga'), 'esp.1');
   assert.equal(espnSoccerLeagueForName('Liga MX'), 'mex.1');
   assert.equal(espnSoccerLeagueForName('Premier League'), 'eng.1');
-  assert.equal(espnSoccerLeagueForName('Copa del Rey'), null);
+  assert.equal(espnSoccerLeagueForName('Copa del Rey'), 'esp.copa_del_rey');
+  assert.equal(espnSoccerLeagueForName('Coppa Italia'), 'ita.coppa_italia');
+  assert.equal(espnSoccerLeagueForName('Dutch KNVB Beker'), 'ned.cup');
 });
 
 test('UWCL: la captura de cierre también usa uefa.wchampions (no la varonil)', () => {

@@ -619,6 +619,7 @@ export async function fetchClosingOddsForPick(pick) {
     else if (l.includes('laliga') || l.includes('la liga')) sportApiSport = 'soccer_spain_la_liga';
     else if (l.includes('serie a')) sportApiSport = 'soccer_italy_serie_a';
     else if (l.includes('coppa italia')) sportApiSport = 'soccer_italy_coppa_italia';
+    else if (l.includes('copa del rey')) sportApiSport = 'soccer_spain_copa_del_rey';
     else if (l.includes('bundesliga')) sportApiSport = 'soccer_germany_bundesliga';
     else if (l.includes('ligue 1')) sportApiSport = 'soccer_france_ligue_one';
     else if (l.includes('liga mx')) sportApiSport = 'soccer_mexico_ligamx';
@@ -1223,7 +1224,7 @@ export async function fetchLiveSoccerStandings(leagueCode) {
 export function getSoccerDaysRest(leagueCode, gameDateStr) {
   if (!gameDateStr) return 5;
   const lCode = (leagueCode || '').toLowerCase();
-  const isCup = lCode.includes('champions') || lCode.includes('europa') || lCode.includes('libertadores') || lCode.includes('sudamericana') || lCode.includes('nations') || lCode.includes('caf') || lCode.includes('worldq') || lCode.includes('coppa') || lCode.includes('cup');
+  const isCup = lCode.includes('champions') || lCode.includes('europa') || lCode.includes('libertadores') || lCode.includes('sudamericana') || lCode.includes('nations') || lCode.includes('caf') || lCode.includes('worldq') || lCode.includes('coppa') || lCode.includes('copa_del_rey') || lCode.includes('cup');
   const dayOfWeek = new Date(gameDateStr).getUTCDay();
   
   if (isCup) {
@@ -1268,6 +1269,10 @@ export function streakFromForm(form) {
  * cuotas DraftKings); KNVB Beker = `ned.cup` (Ajax–Den Bosch; `ned.knvb_beker`
  * NO existe en ESPN — devuelve 400). Stats: Serie A `ita.1` (20 equipos),
  * Serie B `ita.2` (20), Eredivisie `ned.1` (18), Eerste Divisie `ned.2` (20).
+ * 2026-12-14: Copa del Rey = `esp.copa_del_rey` (16 cruces de dieciseisavos
+ * 15–17 dic listados en ESPN; los del 15 ya con cuotas DraftKings). Stats:
+ * LaLiga `esp.1` (20 equipos), Segunda `esp.2` (22). Los cruces contra
+ * equipos de categorías bajas sin tabla se saltan fail-closed en el loader.
  */
 export const SOCCER_COVERAGE_LEAGUES = [
   { code: 'uefa.champions', name: 'Champions League' },
@@ -1291,6 +1296,7 @@ export const SOCCER_COVERAGE_LEAGUES = [
   // Copas nacionales (2026-12-03): sin standings propios en ESPN.
   { code: 'ita.coppa_italia', name: 'Coppa Italia', statsLeagues: ['ita.1', 'ita.2'] },
   { code: 'ned.cup', name: 'Dutch KNVB Beker', statsLeagues: ['ned.1', 'ned.2'] },
+  { code: 'esp.copa_del_rey', name: 'Copa del Rey', statsLeagues: ['esp.1', 'esp.2'] },
   // Selecciones / Torneos Internacionales
   { code: 'uefa.nations', name: 'UEFA Nations League' },
   { code: 'concacaf.nations.league', name: 'Concacaf Nations League' },
@@ -1652,7 +1658,10 @@ async function fetchRealSoccerSchedule(dateRange) {
       // (2026-12-03). KNVB Beker NO tiene clave en The Odds API (no existe
       // en su lista): sin enriquecimiento ni CLV por esa vía; las cuotas
       // ESPN/DraftKings son la fuente primaria y el CLV queda en null.
-      'Coppa Italia': 'soccer_italy_coppa_italia'
+      'Coppa Italia': 'soccer_italy_coppa_italia',
+      // Copa del Rey: clave de la lista oficial de The Odds API
+      // (verificada 2026-12-03 al acotar la cobertura de copas).
+      'Copa del Rey': 'soccer_spain_copa_del_rey'
     };
 
     // Identificar qué ligas tienen partidos en esta búsqueda

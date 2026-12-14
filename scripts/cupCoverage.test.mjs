@@ -20,6 +20,10 @@ import { isTier1League } from '../scripts/alertEngine.js';
 // - The Odds API: `soccer_italy_coppa_italia` existe (lista oficial);
 //   KNVB Beker NO tiene clave en The Odds API (sin enriquecimiento ni CLV
 //   por esa vía; las cuotas ESPN son la fuente primaria).
+// - Copa del Rey (2026-12-14, aprobado por Tavo): `esp.copa_del_rey`
+//   verificado en vivo — 16 cruces de dieciseisavos 15–17 dic listados,
+//   los del 15 con cuotas DraftKings. Stats: LaLiga `esp.1` (20) y
+//   Segunda `esp.2` (22). The Odds API: `soccer_spain_copa_del_rey`.
 
 // ---- Fixtures (datos reales verificados en vivo el 3 dic 2026) ----
 
@@ -194,6 +198,11 @@ test('cobertura: Coppa Italia y KNVB Beker con slugs ESPN y ligas de estadístic
   assert.ok(knvb, 'KNVB Beker debe estar en cobertura');
   assert.equal(knvb.code, 'ned.cup');
   assert.deepEqual(knvb.statsLeagues, ['ned.1', 'ned.2']);
+
+  const copa = SOCCER_COVERAGE_LEAGUES.find(l => l.name === 'Copa del Rey');
+  assert.ok(copa, 'Copa del Rey debe estar en cobertura');
+  assert.equal(copa.code, 'esp.copa_del_rey');
+  assert.deepEqual(copa.statsLeagues, ['esp.1', 'esp.2']);
 });
 
 // ---- Tier-1: las copas pasan el gate; las ligas de segundo nivel no ----
@@ -201,6 +210,7 @@ test('cobertura: Coppa Italia y KNVB Beker con slugs ESPN y ligas de estadístic
 test('tier-1: Coppa Italia y KNVB Beker pasan; Eerste Divisie y Arabia no', () => {
   assert.equal(isTier1League('Coppa Italia', 'Fútbol'), true);
   assert.equal(isTier1League('Dutch KNVB Beker', 'Fútbol'), true);
+  assert.equal(isTier1League('Copa del Rey', 'Fútbol'), true);
   assert.equal(isTier1League('Serie A', 'Fútbol'), true);
   assert.equal(isTier1League('Eerste Divisie', 'Fútbol'), false);
   assert.equal(isTier1League('Saudi Pro League (Arabia)', 'Fútbol'), false);
@@ -211,6 +221,8 @@ test('tier-1: Coppa Italia y KNVB Beker pasan; Eerste Divisie y Arabia no', () =
 test('descanso: copas devuelven 3 días; liga en sábado devuelve 5', () => {
   assert.equal(getSoccerDaysRest('ita.coppa_italia', '2026-12-03T20:00Z'), 3);
   assert.equal(getSoccerDaysRest('ned.cup', '2026-12-03T20:00Z'), 3);
+  // Sábado: sin la rama de copa devolvería 5 (jornada regular).
+  assert.equal(getSoccerDaysRest('esp.copa_del_rey', '2026-12-19T20:00Z'), 3);
   // Sábado 5 dic 2026, jornada regular de liga.
   assert.equal(getSoccerDaysRest('ita.1', '2026-12-05T20:00Z'), 5);
 });

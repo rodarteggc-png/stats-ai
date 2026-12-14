@@ -121,6 +121,7 @@ export function isTier1League(leagueName = '', sport = '') {
   // números fabricados.
   if (l.includes('coppa italia')) return true;
   if (l.includes('knvb')) return true;
+  if (l.includes('copa del rey')) return true;
   if (l.includes('bundesliga')) return true;
   if (l.includes('champions league') || l.includes('uefa champions')) return true;
   if (l.includes('europa league')) return true;

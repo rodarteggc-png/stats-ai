@@ -1093,6 +1093,12 @@ export function espnSoccerLeagueForName(leagueName) {
   const l = (leagueName || '').toLowerCase();
   if (l.includes('champion') && (l.includes('women') || l.includes('femen'))) return 'uefa.wchampions';
   if (l.includes('champion')) return 'uefa.champions';
+  // Copas nacionales ANTES que las genéricas de país: "Copa del Rey"
+  // contiene ni 'laliga' ni 'españa', pero "Coppa Italia" sí contiene
+  // 'italia' y caería en Serie A sin esta rama.
+  if (l.includes('copa del rey')) return 'esp.copa_del_rey';
+  if (l.includes('coppa')) return 'ita.coppa_italia';
+  if (l.includes('knvb')) return 'ned.cup';
   if (l.includes('europa')) return 'uefa.europa';
   if (l.includes('premier') || l.includes('inglaterra')) return 'eng.1';
   if (l.includes('laliga') || l.includes('españa') || l.includes('espana')) return 'esp.1';
