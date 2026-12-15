@@ -1,5 +1,7 @@
 # Seguimiento prospectivo
 
+[Guía de fase 10 para cualquier IA](docs/FASE_10.md) · Consulta del panel actual y protocolo propuesto para el modelo competidor.
+
 `npm run monitor` consulta datos reales y resume sin escribir. En un clon persistente, ejecutar `npm run monitor -- --apply` cada 15 minutos, con una sola ejecución simultánea. Añadir `--force` para solicitar un escaneo aunque hayan pasado menos de 150 minutos. Requiere Node 22 reciente o posterior.
 
 El escaneo independiente toma hasta 24 horas de calendario disponible. El motor omite la memoria de Telegram, los ajustes de auditoría del turno y el despacho. Una aprobación experimental no acredita publicación ni ejecución de una apuesta. Los descartes previos a tener una cuota real solo alimentan el diagnóstico de cobertura. Los cinco vetos y parámetros del modelo siguen vigentes.

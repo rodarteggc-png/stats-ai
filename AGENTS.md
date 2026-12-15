@@ -1,4 +1,6 @@
 # MEMORIA A LARGO PLAZO: STATS-AI PRO
+
+[Guía de fase 10 para cualquier IA](docs/FASE_10.md) · Consulta del panel actual y protocolo propuesto para el modelo competidor.
 > **Ubicación:** `c:\Users\RO106536\Documents\Perso\Proy_Gemini\stats-ai-pro`  
 > **Estado Operativo:** 🟢 Producción / Algoritmo Congelado v1.0  
 

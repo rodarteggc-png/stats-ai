@@ -1,5 +1,7 @@
 # 🧠 Stats-AI Pro — Motor Cuantitativo de Inteligencia Deportiva
 
+[Guía de fase 10 para cualquier IA](docs/FASE_10.md) · Consulta del panel actual y protocolo propuesto para el modelo competidor.
+
 Plataforma cuantitativa de análisis deportivo, modelado matemático predictivo y auditoría forense automatizada. Diseñada para detectar ineficiencias matemáticas en los mercados de apuestas deportivas (+EV) a través de simulaciones Monte Carlo, modelos estructurales Poisson/Sabermétricos/Gridiron y confirmación institucional (Sharp Money).
 
 ## Regla de datos reales en todas las fases
