@@ -1,0 +1,127 @@
+// Observaciones prospectivas. No se importan en el récord ni se envían al bot.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
+import { runAlertEngine, buildLedgerEntry, hasRealPrice } from './alertEngine.js';
+import { dataDir, readJsonLines } from './ledgerReport.mjs';
+import { captureForPick, duePicks } from './captureClosingOdds.mjs';
+import { gradePendingPicks } from './gradeLedger.mjs';
+import { evidenceExclusion } from './backtest.js';
+import { fresh } from '../src/services/sportEvidence.js';
+import { isTeamXgStale, isValidTeamXgTable, TEAM_XG_MIN_N } from '../src/services/teamXgTable.js';
+
+const minute = 60000;
+const iso = ms => new Date(ms).toISOString();
+function counts(values) {
+  const out = new Map();
+  for (const key of values) out.set(key, (out.get(key) ?? 0) + 1);
+  return Object.fromEntries(out);
+}
+
+export function xgHealth(table, now) {
+  if (!isValidTeamXgTable(table)) return { status:'invalid' };
+  const teams = Object.values(table.teams);
+  const usable = teams.filter(t => Number.isFinite(t?.xgFor) && t.xgFor > 0 && t.n >= TEAM_XG_MIN_N);
+  const stale = isTeamXgStale(table, now);
+  return { status: !teams.length ? 'empty' : stale ? 'stale' : !usable.length ? 'insufficient' : 'available',
+    generatedAt:table.generatedAtUtc ?? table.generatedAt ?? null, stale,
+    teams:teams.length, usable:stale ? 0 : usable.length };
+}
+
+export function observe(opp, now) {
+  const row = buildLedgerEntry(opp);
+  const ev = row.evidence;
+  if (!ev?.eventId || ev.eventId !== opp.match.id || !fresh(ev.observedAt, now, 15*minute)
+      || !(Date.parse(row.gameDate) > now) || !row.game || !row.pick) return {error:'event'};
+  if (!hasRealPrice(opp) || !row.oddsProvider || !row.placedOdds || !fresh(row.oddsFetchedAt, now, 15*minute))
+    return {error:'price'};
+  if (!(row.prob > 0 && row.prob < 100)) return {error:'probability'};
+  // Una sola decisión por evento, mercado, línea y selección. Nunca elegir a posteriori la mejor cuota.
+  const key = [ev.eventId,row.market,row.selection ?? row.pick,row.line,row.market === 'prop' ? row.pick : null];
+  const id = createHash('sha256').update(JSON.stringify(key)).digest('hex');
+  return {row:{...row, id, candidateId:opp.id, timestamp:iso(now), origin:'shadow', source:'shadow',
+    decision:opp.vetoReason ? 'rejected' : 'approved', veto:opp.vetoReason ?? null,
+    revision:process.env.GITHUB_SHA ?? null}};
+}
+
+export function report(rows, results) {
+  const byId = new Map(results.map(r=>[r.pickId,r]));
+  const sample = rows.filter(r => r.priceCheck === 'matched' && ['WON','LOST'].includes(byId.get(r.id)?.result));
+  const groups = {};
+  for (const decision of ['approved','rejected']) {
+    const subset = sample.filter(r => r.decision === decision);
+    const wins = subset.filter(r => byId.get(r.id).result === 'WON').length;
+    const loss = subset.reduce((s,r)=>s+(r.prob/100 - Number(byId.get(r.id).result==='WON'))**2,0);
+    groups[decision] = { n:subset.length, wins, brier:subset.length ? loss/subset.length : null };
+  }
+  return { total:rows.length, pending:rows.filter(r=>!byId.has(r.id)).length,
+    excluded:rows.length-sample.length, priceChecks:counts(rows.map(r=>r.priceCheck)), groups };
+}
+
+export async function monitor({dir=dataDir, apply=false, clock=Date.now, fetchImpl=fetch,
+  scan=runAlertEngine, force=false, capture=captureForPick, grade=gradePendingPicks}={}) {
+  const read = name => readJsonLines(path.join(dir,'shadow_'+name+'.jsonl'));
+  const append = (name,items) => {
+    if (apply && items.length) fs.appendFileSync(path.join(dir,'shadow_'+name+'.jsonl'),
+      items.map(x=>JSON.stringify(x)).join('\n')+'\n');
+  };
+  const rows=read('picks'), results=read('results'), history=read('health');
+  const known=new Set(rows.map(r=>r.id));
+  const settled=new Set(results.map(r=>r.pickId));
+  const pending=rows.filter(r=>!settled.has(r.id));
+  const now=clock();
+  // El cierre es prioritario. Solo observaciones previas, nunca una cuota reconstruida.
+  const due=duePicks(pending,now,90);
+  const quotes=[], cache=new Map();
+  for (const row of due) {
+    const q=await capture(row,fetchImpl,cache,clock);
+    if (q.ok) quotes.push(q.record);
+  }
+  append('prices',quotes);
+  const past=pending.filter(r=>Date.parse(r.gameDate)<=now);
+  const {graded,skipped}=await grade({inputRows:past,strict:true,fetchImpl});
+  const added=graded.map(({pick,game,result,score})=>({
+    pickId:pick.id,eventId:game.eventId,source:'espn',score,result,observedAt:iso(clock())
+  }));
+  append('results',added);
+  results.push(...added);
+  const summary={due:due.length,quotes:quotes.length,graded:added.length,pendingReview:skipped.length};
+  if (force || !fresh(history.at(-1)?.observedAt,now,150*minute)) {
+    const slate=await scan({monitorOnly:true,dateRange:'hoy_y_manana',maxHoursAhead:24});
+    const decisions=[...slate.approvedOpps,...slate.vetoedOpps];
+    const entries=[], omitted=[], checks=new Map();
+    for (const opp of decisions) {
+      const {row,error}=observe(opp,clock());
+      if (error) { omitted.push(error); continue; }
+      if (known.has(row.id)) continue;
+      known.add(row.id);
+      // Segunda lectura del mismo proveedor. Una línea movida o precio distinto queda fuera.
+      const q=await capture(row,fetchImpl,checks,clock);
+      row.priceObservation=q.ok ? q.record : null;
+      row.priceCheck=evidenceExclusion(row) ?? 'matched';
+      entries.push(row);
+    }
+    append('picks',entries);
+    rows.push(...entries);
+    const file=path.join(dir,'team_xg.json');
+    const xg=xgHealth(fs.existsSync(file) ? JSON.parse(fs.readFileSync(file,'utf8')) : null,clock());
+    summary.health={observedAt:iso(clock()),coverage:slate.coverage,scheduleWarnings:slate.scheduleWarnings,
+      xg,skippedCups:slate.skippedCups,excluded:slate.excluded,
+      reasons:counts(slate.excluded.flatMap(m=>m.reasons)),omitted:counts(omitted),
+      candidates:decisions.length,approved:slate.approvedOpps.length,vetoes:counts(slate.vetoedOpps.map(o=>o.vetoReason)),
+      newEntries:entries.length,checks:counts(entries.map(r=>r.priceCheck))};
+    append('health',[summary.health]);
+  }
+  return {...summary,...report(rows,results)};
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const summary=await monitor({apply:process.argv.includes('--apply'),force:process.argv.includes('--force')});
+  console.log(JSON.stringify(summary,null,2));
+  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,
+    '## Seguimiento experimental sin despachos\n\n```json\n'+JSON.stringify(summary,null,2)+'\n```\n');
+  if (summary.health?.xg.status && summary.health.xg.status !== 'available') console.warn('::warning::xG '+summary.health.xg.status);
+  if (summary.health?.scheduleWarnings.length || summary.health?.checks.differentQuote || summary.due>summary.quotes)
+    console.warn('::warning::Cobertura incompleta o precios distintos. Revisar informe.');
+}

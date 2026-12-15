@@ -83,7 +83,9 @@ export function americanToDecimal(odds) {
 
 export function parseLineNumber(s) {
   if (s === null || s === undefined) return null;
-  const n = Number(String(s).replace(/[ou]/gi, '').trim());
+  const value = String(s).trim().replace(/^[ou]/i, '').trim();
+  if (!value) return null;
+  const n = Number(value);
   return Number.isFinite(n) ? n : null;
 }
 
@@ -215,6 +217,13 @@ function pickMarket(pick) {
 }
 
 function sideOfPick(pick, homeName, awayName) {
+  const team = parsePickMarket(pick.pick, pick.type, pick.market).team;
+  if (team) {
+    if (normalizeName(team) === normalizeName(homeName)) return 'home';
+    if (normalizeName(team) === normalizeName(awayName)) return 'away';
+    if (namesMatch(team,homeName) === namesMatch(team,awayName)) return null;
+    return namesMatch(team,homeName) ? 'home' : 'away';
+  }
   const p = String(pick.pick || '').toLowerCase();
   if (namesMatch(p.split(/ [+-]?\d/)[0], homeName) || normalizeName(p).includes(normalizeName(homeName))) return 'home';
   if (namesMatch(p.split(/ [+-]?\d/)[0], awayName) || normalizeName(p).includes(normalizeName(awayName))) return 'away';
@@ -298,13 +307,17 @@ export async function fetchEspnOdds(pick, fetchFn = globalThis.fetch, cache = ne
   for (const day of days) {
     const key = `${mapping.sport}/${mapping.league}/${day}`;
     if (!cache.has(key)) {
-      const url = `${ESPN_BASE}/${mapping.sport}/${mapping.league}/scoreboard?dates=${day}&limit=100`;
+      const url = `${ESPN_BASE}/${mapping.sport}/${mapping.league}/scoreboard?dates=${day}&limit=100${mapping.league === 'college-football' ? '&groups=80' : ''}`;
       try { cache.set(key, (await espnJson(url, fetchFn)).events || []); }
-      catch (e) { cache.set(key, []); }
+      catch { cache.set(key, []); }
     }
     events = events.concat(cache.get(key));
   }
+  const expected = pick.evidence?.espnEventId;
+  if (expected) events = events.filter(e=>e.id === expected);
   const ev = findEvent(events, homeName, awayName, gameDateMs);
+  if (pick.origin === 'shadow' && (!expected || Date.parse(ev?.date) !== gameDateMs))
+    return {ok:false,reason:'Evento sin confirmar'};
   if (!ev) return { ok: false, reason: `Partido no encontrado en ESPN (${mapping.league}, ${String(pick.gameDate).slice(0, 10)})` };
   const state = ev.competitions?.[0]?.status?.type?.state;
   if (state !== 'pre') return { ok: false, reason: `Partido ya no está pre-juego (estado ${state}); ESPN ya no publica cuotas` };
@@ -314,13 +327,13 @@ export async function fetchEspnOdds(pick, fetchFn = globalThis.fetch, cache = ne
     const url = `${ESPN_BASE}/soccer/${mapping.league}/summary?event=${ev.id}`;
     try {
       const summary = await espnJson(url, fetchFn);
-      const odds = (summary.odds || []).find(o => o && typeof o === 'object');
+      const odds = (summary.odds || []).find(o => /^draft\s?kings$/i.test(o?.provider?.name));
       if (!odds) return { event: ev, ok: false, reason: 'Resumen ESPN sin cuotas para este partido' };
       return { ok: true, odds, event: ev };
     } catch (e) { return { ok: false, reason: `Resumen ESPN falló: ${e.message}` }; }
   }
   const oddsArr = ev.competitions?.[0]?.odds || [];
-  const odds = oddsArr.find(o => o && typeof o === 'object');
+  const odds = oddsArr.find(o => /^draft\s?kings$/i.test(o?.provider?.name));
   if (!odds) return { event: ev, ok: false, reason: 'Scoreboard ESPN sin cuotas para este partido' };
   return { ok: true, odds, event: ev };
 }

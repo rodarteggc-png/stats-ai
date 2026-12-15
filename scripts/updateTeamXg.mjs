@@ -403,7 +403,12 @@ export async function runBatch({
   }
   const universe = buildUniverse(schedToday, windowStartMs, windowEndMs);
   logLine(`[batch] universo: ${universe.length} equipos [09:30 ${dateStr}, 09:30 ${addDaysStr(dateStr, 1)})`);
-  if (universe.length === 0) {
+  // También recoger los partidos terminados aunque los equipos descansen hoy.
+  // La cobertura de publicación sigue midiendo solo la próxima jornada.
+  const finished = [...schedYesterday, ...schedToday].filter(m => m.isCompleted && !m.isPostponed &&
+    m.home?.name && m.away?.name && Date.parse(m.gameDate) < startedAt);
+  const tracked = new Map(universe.map(u => [u.normalized,u]));
+  if (universe.length === 0 && !finished.length) {
     return finish({ exitCode: 0, reason: 'OK: universo vacío (sin fútbol en ventana), se conserva el archivo', stats: emptyStats(requestsUsed) });
   }
 
@@ -420,7 +425,7 @@ export async function runBatch({
     if (teamIdByNormalized.has(u.normalized)) continue;
     const entry = map[u.normalized];
     if (entry?.unmapped && entry.retryAfter && entry.retryAfter > todayIso) continue; // reintento a 7 días
-    if (requestsUsed >= budget) { logLine(`[batch] sin presupuesto para resolver ${u.name}`); break; }
+    if (requestsUsed >= budget - 3) { logLine(`[batch] sin presupuesto para resolver ${u.name}`); break; }
     try {
       const female = FEMALE_LEAGUE_CODES.has(u.leagueCode);
       const res = await xgClient.resolveTeam(u.name, female);
@@ -500,9 +505,7 @@ export async function runBatch({
     // desde estas mismas listas (id + nombre por equipo).
     const universeIds = new Set(universe.map((u) => teamIdByNormalized.get(u.normalized)).filter(Number.isInteger));
     const seenIds = new Set();
-    for (const u of universe) {
-      for (const f of (prevTeams[u.normalized]?.fixtures || [])) seenIds.add(f.fixtureId);
-    }
+
     // Prioridad si el presupuesto aprieta: kickoff antes, tier 1 antes.
     const priorityRank = new Map(prioritizeBackfill(universe).map((u, i) => [u.normalized, i]));
     const rankOfFixture = (fx) => {
@@ -535,17 +538,45 @@ export async function runBatch({
         }
       }
       if (mapDirty) writeJsonFile(mapPath, map);
+      // Exigir la misma pareja, orientación y hora de inicio en las dos fuentes.
+      // Una coincidencia de nombre aislada no es evidencia de identidad.
+      const confirmedIds = new Set();
+      for (const fx of list.fixtures || []) {
+        if (!isFinishedStatus(fx.statusShort) || !Number.isInteger(fx.fixtureId) ||
+            !Number.isInteger(fx.homeTeamId) || !Number.isInteger(fx.awayTeamId) ||
+            fx.homeTeamId === fx.awayTeamId) continue;
+        const pairs = finished.filter(m => Date.parse(m.gameDate) === Date.parse(fx.date) &&
+          ['home','away'].every(side => {
+            const key = normalizeTeamName(m[side].name);
+            const id = fx[side+'TeamId'];
+            const mapped = teamIdByNormalized.get(key) ?? map[key]?.apiFootballId;
+            return key && (mapped ? mapped === id : key === normalizeTeamName(fx[side+'TeamName']));
+          }));
+        if (pairs.length !== 1) continue;
+        for (const side of ['home','away']) {
+          const name = pairs[0][side].name;
+          const normalized = normalizeTeamName(name);
+          const id = fx[side+'TeamId'];
+          if (prevTeams[normalized]?.apiFootballId && prevTeams[normalized].apiFootballId !== id) continue;
+          if (!tracked.has(normalized)) tracked.set(normalized,{name,normalized});
+          teamIdByNormalized.set(normalized,id);
+          confirmedIds.add(fx.fixtureId);
+        }
+      }
       const candidates = (list.fixtures || [])
         .filter((fx) => isFinishedStatus(fx.statusShort)
-          && (universeIds.has(fx.homeTeamId) || universeIds.has(fx.awayTeamId))
-          && !seenIds.has(fx.fixtureId));
+          && (confirmedIds.has(fx.fixtureId) || universeIds.has(fx.homeTeamId) || universeIds.has(fx.awayTeamId))
+          && Number.isInteger(fx.fixtureId) && Date.parse(fx.date) < startedAt
+          && !seenIds.has(fx.fixtureId)
+          && [...teamIdByNormalized].some(([key,id]) => (id === fx.homeTeamId || id === fx.awayTeamId)
+            && !(prevTeams[key]?.fixtures || []).some(f=>f.fixtureId === fx.fixtureId)));
       const unique = [...new Map(candidates.map((fx) => [fx.fixtureId, fx])).values()]
         .sort((a, b) => rankOfFixture(a) - rankOfFixture(b) || String(b.date || '').localeCompare(String(a.date || '')));
       logLine(`[batch] ingesta ${date}: ${unique.length} fixtures nuevos de equipos del universo`);
       for (const fx of unique) {
         if (requestsUsed >= budget) { logLine('[batch] sin presupuesto para más statistics'); break; }
         try {
-          await ingestFixture(fx, universeIds);
+          await ingestFixture(fx, confirmedIds.has(fx.fixtureId) ? new Set(teamIdByNormalized.values()) : universeIds);
           seenIds.add(fx.fixtureId);
         } catch (err) {
           if (err instanceof RateLimitedError || err instanceof SuspendedError) throw err;
@@ -572,7 +603,7 @@ export async function runBatch({
     let teamsWithData = 0;
     let teamsWithCorners = 0;
     let teamsBackfilled = 0;
-    for (const u of universe) {
+    for (const u of tracked.values()) {
       const prev = prevTeams[u.normalized];
       const isBackfill = !(prev && Array.isArray(prev.fixtures) && prev.fixtures.length > 0);
       const prevRecords = Array.isArray(prev?.fixtures) ? prev.fixtures : [];
@@ -593,15 +624,17 @@ export async function runBatch({
         if (!hadDataBefore || (newRecordsByTeam.get(u.normalized) || []).length > 0) teamsUpdated += 1;
       }
     }
-    for (const t of Object.values(nextTeams)) {
+    // El denominador solo incluye la jornada actual. El histórico sigue en nextTeams.
+    for (const {normalized} of universe) {
+      const t = nextTeams[normalized];
       if (t.xgFor !== null) teamsWithData += 1;
       if (t.cornersFor !== null) teamsWithCorners += 1;
     }
     const teamsRequested = universe.length;
-    const coveragePct = teamsRequested > 0 ? Math.round((teamsWithData / teamsRequested) * 100) : 100;
-    const pushRecommended = coveragePct >= 50;
+    const coveragePct = teamsRequested > 0 ? Math.round((teamsWithData / teamsRequested) * 100) : null;
+    const pushRecommended = coveragePct !== null && coveragePct >= 50;
     const stats = {
-      teamsRequested, teamsUpdated, teamsWithData, teamsWithCorners,
+      teamsRequested, trackedTeams:tracked.size, teamsUpdated, teamsWithData, teamsWithCorners,
       teamsBackfilled, requestsUsed, requestsBudget: budget, coveragePct, pushRecommended,
     };
     const now = new Date();

@@ -105,7 +105,7 @@ export function parseEspnNbaOdds(oddsObj = {}) {
 /**
  * Descarga la programación oficial de la NBA de hoy o fecha especificada
  */
-export async function fetchNbaSchedule(range = 'hoy') {
+export async function fetchNbaSchedule(range = 'hoy', { strict = false } = {}) {
   const cacheKey = `nba-${range}`;
   const cached = NBA_CACHE.get(cacheKey);
   if (cached && (Date.now() - cached.timestamp < CACHE_TTL_MS)) {
@@ -133,13 +133,14 @@ export async function fetchNbaSchedule(range = 'hoy') {
     const res = await fetch(url, { headers: { 'User-Agent': 'StatsAIPro/1.0' } });
     if (!res.ok) throw new Error(`ESPN NBA HTTP ${res.status}`);
     const json = await res.json();
+    if (strict && !Array.isArray(json?.events)) throw new Error('NBA sin calendario válido');
     const events = json.events || [];
     // Racha real del equipo (ESPN standings): streak/récord/L10 por equipo.
     // Fail-safe: sin standings, los partidos no llevan racha (fail-closed).
-    const standingsMap = await fetchNbaStandingsMap();
     // E4 (2026-11-16): hora de descarga del scoreboard. Cada partido lleva
     // su fetchedAt; el gate 'odds_stale' exige cuotas del escaneo actual.
     const oddsFetchedAt = new Date().toISOString();
+    const standingsMap = await fetchNbaStandingsMap();
 
     const matches = events.map(evt => {
       const comp = evt.competitions?.[0] || {};
@@ -226,6 +227,7 @@ export async function fetchNbaSchedule(range = 'hoy') {
     NBA_CACHE.set(cacheKey, { timestamp: Date.now(), data: matches });
     return matches;
   } catch (err) {
+    if (strict) throw err;
     console.warn('[nbaService] Aviso consultando ESPN NBA:', err.message);
     return [];
   }

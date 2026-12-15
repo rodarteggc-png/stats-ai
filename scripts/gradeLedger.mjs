@@ -80,14 +80,13 @@ export { parsePickMarket };
 
 export function gradePick(market, homeName, awayName, homeScore, awayScore) {
   if (!market || market.kind === 'prop' || market.kind === 'unknown') return null;
+  if (![homeScore,awayScore].every(v=>/^\d+$/.test(String(v)))) return null;
   const hs = Number(homeScore);
   const as = Number(awayScore);
-  if (!Number.isFinite(hs) || !Number.isFinite(as)) return null;
-  const teamScore = (team) => {
-    if (isTeamMatch(team, homeName)) return hs;
-    if (isTeamMatch(team, awayName)) return as;
-    return null;
-  };
+  const homeMatch = teamMatchScore(market.team, homeName);
+  const awayMatch = teamMatchScore(market.team, awayName);
+  const mine = homeMatch === awayMatch ? null : homeMatch > awayMatch ? hs : as;
+  const opp = homeMatch > awayMatch ? as : hs;
   switch (market.kind) {
     case 'btts': {
       const both = hs > 0 && as > 0;
@@ -100,9 +99,7 @@ export function gradePick(market, homeName, awayName, homeScore, awayScore) {
     }
     case 'spread': {
       if (!market.team || !Number.isInteger(market.line * 2) || market.line == null) return null;
-      const mine = teamScore(market.team);
       if (mine === null) return null;
-      const opp = isTeamMatch(market.team, homeName) ? as : hs;
       const adjusted = mine + market.line;
       if (adjusted === opp) return 'PUSH';
       return adjusted > opp ? 'WON' : 'LOST';
@@ -113,9 +110,7 @@ export function gradePick(market, homeName, awayName, homeScore, awayScore) {
       return hs !== as ? 'WON' : 'LOST';
     }
     case 'moneyline': {
-      const mine = teamScore(market.team);
       if (mine === null) return null;
-      const opp = isTeamMatch(market.team, homeName) ? as : hs;
       if (mine === opp) return market.isThreeWay ? 'LOST' : 'PUSH';
       return mine > opp ? 'WON' : 'LOST';
     }
@@ -158,7 +153,7 @@ function espnEndpointsFor(pick) {
   const dates = [...new Set([raw.replaceAll('-', ''), prev])];
   const build = (path) => dates.map(d => ({
     key: `${path}|${d}`,
-    url: `https://site.api.espn.com/apis/site/v2/sports/${path}/scoreboard?dates=${d}${path === 'football/college-football' ? '&groups=80' : ''}`,
+    url: `https://site.api.espn.com/apis/site/v2/sports/${path}/scoreboard?dates=${d}${path === 'football/college-football' ? '&groups=80&limit=100' : ''}`,
   }));
   const mapped = espnLeagueFor(pick);
   if (mapped) return build(mapped.sport + '/' + mapped.league);
@@ -284,6 +279,9 @@ export async function gradePendingPicks({ inputRows, strict = false, fetchImpl =
       // Sólo finales inequívocos del mismo horario. Una doble cartelera
       // o un cambio de hora requieren conciliación manual.
       const exact = games.filter(g => g.completed && g.eventId
+        && (!pick.evidence?.espnEventId || g.eventId === pick.evidence.espnEventId)
+        && (pick.origin !== 'shadow' || (g.eventId === pick.evidence?.espnEventId
+          && Date.parse(g.date) === Date.parse(pick.gameDate) && g.home === home && g.away === away))
         && Math.abs(Date.parse(g.date) - Date.parse(pick.gameDate)) <= 30 * 60000
         && ((normalizeTeamName(home) === normalizeTeamName(g.home) && normalizeTeamName(away) === normalizeTeamName(g.away))
           || (normalizeTeamName(home) === normalizeTeamName(g.away) && normalizeTeamName(away) === normalizeTeamName(g.home))));

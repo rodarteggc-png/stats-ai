@@ -1,5 +1,6 @@
 import { getGameWeather } from '../src/services/weatherService.js';
 // Comprobaciones reproducibles con fuentes externas. No escribe en el registro.
+import { appendFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { readLedgerRows } from './ledgerReport.mjs';
 import { espnJson, extractClosing } from './captureClosingOdds.mjs';
@@ -15,7 +16,7 @@ import { getSleeperInjuries } from '../src/services/sleeperService.js';
 
 const base = 'https://site.api.espn.com/apis/site/v2/sports';
 const rows = readLedgerRows();
-const historical = rows.filter(r => r.id.endsWith('-401869963'));
+const historical = rows.filter(r => ['ncaaf-tot-ncaaf-401869963','ncaaf-spread-h-ncaaf-401869963'].includes(r.id));
 const checks = {
   async forecast() {
     const start = new Date(Date.now() + 2 * 3600000).toISOString();
@@ -77,7 +78,8 @@ const checks = {
       assert.equal(result,pick.result);
       assert.equal(score,pick.score);
       const close = extractClosing(pick,odds,...pick.game.split(' vs '));
-      assert.ok(close.ok && !close.lineMoved && close.closingOdds > 1);
+      assert.ok(close.ok && !close.lineMoved && close.closingOdds > 1,
+        'ESPN histórico '+summary.header.id+' '+pick.pick+' — '+(close.reason ?? 'precio no válido'));
       return {eventId:game.eventId, pick:pick.pick,score,result,reported:pick.placedOdds,closing:close.closingOdds};
     });
   },
@@ -122,7 +124,18 @@ const checks = {
     return counts;
   }
 };
+const diagnostics = [];
 for (const [name,check] of Object.entries(checks)) {
-  try { console.log(name, JSON.stringify(await check())); }
-  catch (error) { console.error(name,error.message); process.exitCode = 1; }
+  const observedAt = new Date().toISOString();
+  try {
+    const data = await check();
+    console.log(name, JSON.stringify(data));
+    diagnostics.push({name,observedAt,status:data.status ?? 'ok'});
+  } catch (error) {
+    console.error(name,error.message);
+    diagnostics.push({name,observedAt,status:'failed',reason:error.message.slice(0,240)});
+    process.exitCode = 1;
+  }
 }
+if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY,
+  '## Comprobaciones con datos reales\n\n```json\n'+JSON.stringify(diagnostics,null,2)+'\n```\n');

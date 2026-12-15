@@ -399,8 +399,8 @@ export function buildLedgerEntry(pick, effectiveStake = null) {
     game: pick.game || `${pick.match?.home?.name || 'Local'} vs ${pick.match?.away?.name || 'Visitante'}`,
     gameDate: pick.gameDate || pick.match?.gameDate || null,
     pick: pick.pick,
-    evidence: pick.match?.evidence ?? null,
-    oddsFetchedAt: pick.oddsSource === 'propline' ? pick.match?.propLineFetchedAt ?? null : pick.match?.oddsFetchedAt ?? pick.oddsFetchedAt ?? null,
+    evidence: pick.match?.evidence ?? pick.evidence ?? null,
+    oddsFetchedAt: pick.oddsSource === 'propline' ? pick.match?.propLineFetchedAt ?? pick.oddsFetchedAt ?? null : pick.match?.oddsFetchedAt ?? pick.oddsFetchedAt ?? null,
     market: market.kind,
     line: market.line ?? null,
     selection: market.team ?? market.side ?? market.value ?? null,
@@ -4525,7 +4525,9 @@ export async function enrichSoccerWithSharpOdds(soccerMatches = []) {
 
 // 5. MOTOR PRINCIPAL DE EVALUACIÓN Y DESPACHO A TELEGRAM
 export async function runAlertEngine(options = {}) {
-  const isDryRun = options.dryRun || process.argv.includes('--dry-run');
+  // Reutiliza el mismo motor, sin consultar la memoria privada ni ejecutar despachos.
+  const monitorOnly = options.monitorOnly === true;
+  const isDryRun = monitorOnly || options.dryRun || process.argv.includes('--dry-run');
   // MODO PAPER (2026-11-10): corre el motor completo pero NO despacha picks
   // reales. Registra emitidos + vetados en el ledger paper y manda el slate
   // paper al mismo destino que el despacho real (grupo por defecto; VIP
@@ -4584,7 +4586,7 @@ export async function runAlertEngine(options = {}) {
   }
   if (isDryRun) console.log('⚠️ Modo Dry-Run activo: no se mandarán mensajes reales.');
 
-  const sentCache = await loadCloudLedger();
+  const sentCache = monitorOnly ? {} : await loadCloudLedger();
   if (!sentCache._meta) sentCache._meta = {};
 
   // Candado anti-concurrencia: evita que dos ejecuciones del cron (o reintentos por timeout)
@@ -4614,7 +4616,7 @@ export async function runAlertEngine(options = {}) {
 
   // Ejecutar siempre la auditoría para calificar alertas pendientes, actualizar Elo y obtener castigos (salvo si se solicita skipAudit para velocidad)
   let auditResult = { auditedPicks: [], pendingPicks: [], runtimePenalties: {}, summary: null, auditSent: false };
-  if (!options.skipAudit) {
+  if (!monitorOnly && !options.skipAudit) {
     try {
       auditResult = await runDailyTelegramAudit({
         dryRun: isDryRun,
@@ -4643,11 +4645,11 @@ export async function runAlertEngine(options = {}) {
   // Descargar programación completa desacoplada (Fútbol, MLB, NFL, NCAAF y NBA)
   // Utiliza Promise.allSettled para procesar de inmediato los deportes que sí respondieron rápido
   const scheduleBatches = await Promise.allSettled([
-    fetchSoccer ? fetchDailySchedule('futbol', dateRange) : Promise.resolve([]),
-    fetchMlb ? fetchDailySchedule('mlb', dateRange) : Promise.resolve([]),
-    fetchNfl ? fetchDailySchedule('nfl', dateRange) : Promise.resolve([]),
-    fetchNcaaf ? fetchDailySchedule('ncaaf', dateRange) : Promise.resolve([]),
-    fetchNba ? fetchNbaSchedule(dateRange) : Promise.resolve([])
+    fetchSoccer ? fetchDailySchedule('futbol', dateRange, {strict:monitorOnly}) : Promise.resolve([]),
+    fetchMlb ? fetchDailySchedule('mlb', dateRange, {strict:monitorOnly}) : Promise.resolve([]),
+    fetchNfl ? fetchDailySchedule('nfl', dateRange, {strict:monitorOnly}) : Promise.resolve([]),
+    fetchNcaaf ? fetchDailySchedule('ncaaf', dateRange, {strict:monitorOnly}) : Promise.resolve([]),
+    fetchNba ? fetchNbaSchedule(dateRange, {strict:monitorOnly}) : Promise.resolve([])
   ]);
 
   const { matches: scheduleResults, warnings: scheduleWarnings } = collectScheduleBatches(scheduleBatches);
@@ -4656,6 +4658,7 @@ export async function runAlertEngine(options = {}) {
 
   const filterUpcoming = (m) => {
     if (!m || m.isCompleted || m.isPostponed) return false;
+    if (monitorOnly && !(Date.parse(m.gameDate)>Date.now())) return false;
     if (options.maxHoursAhead !== undefined) {
       return isMatchWithinHorizon(m.gameDate, options.maxHoursAhead);
     }
@@ -4781,7 +4784,7 @@ export async function runAlertEngine(options = {}) {
   if (excluded.length) console.log('Exclusiones por evidencia deportiva', JSON.stringify(excluded));
   const allMatchesWithOdds = Object.values(eligible).flat();
   try {
-    await detectAndAlertSteamMoves(allMatchesWithOdds, isVipOnly);
+    if (!monitorOnly) await detectAndAlertSteamMoves(allMatchesWithOdds, isVipOnly);
   } catch (err) {
     console.warn('Aviso detectando steam moves:', err.message);
   }
@@ -4807,6 +4810,22 @@ export async function runAlertEngine(options = {}) {
     sentCache,
     isForce
   });
+
+  if (monitorOnly) {
+    const groups = { soccer:soccerMatches, mlb:mlbMatches, nfl:nflMatches, ncaaf:ncaafMatches, nba:nbaMatches };
+    const coverage = Object.fromEntries(Object.keys(groups).map((kind, i) => [kind, {
+      schedule: scheduleBatches[i].status === 'fulfilled' && Array.isArray(scheduleBatches[i].value)
+        ? scheduleResults[i].length : null,
+      upcoming: groups[kind].length, eligible: eligible[kind].length,
+      providers: [...new Set(eligible[kind].map(m => m.market?.sharpBookmaker || m.market?.provider || m.vegas?.provider).filter(Boolean))]
+    }]));
+    if (soccerRaw.missingBoards?.length) {
+      coverage.soccer.missingBoards = soccerRaw.missingBoards;
+      scheduleWarnings.push('Fútbol: calendarios incompletos');
+    }
+    return { sentCount:0, coverage, scheduleWarnings, excluded, approvedOpps, vetoedOpps, topSlate,
+      skippedCups: soccerRaw.skippedNoStats?.length ?? 0 };
+  }
 
   // topSlate ya viene filtrado contra sentCache y con prioridad estricta para los juegos de HOY
   let toSend = (targetSport && targetSport !== 'all')
@@ -5118,6 +5137,8 @@ export async function runAlertEngine(options = {}) {
             source: 'telegram',
             dispatchedToTelegram: true,
             auditVersion: isDryRun ? null : 2,
+            oddsFetchedAt: pick.oddsSource === 'propline' ? pick.match?.propLineFetchedAt ?? null : pick.match?.oddsFetchedAt ?? null,
+            evidence: pick.match?.evidence ?? null,
             evPct: pick.evPct ?? null,
             status: sentCache[pick.id]?.status || 'pending',
             audited: sentCache[pick.id]?.audited || false,
@@ -5341,6 +5362,8 @@ export async function runAlertEngine(options = {}) {
         source: 'telegram',
         dispatchedToTelegram: true,
         auditVersion: isDryRun ? null : 2,
+        oddsFetchedAt: pick.oddsSource === 'propline' ? pick.match?.propLineFetchedAt ?? null : pick.match?.oddsFetchedAt ?? null,
+        evidence: pick.match?.evidence ?? null,
         evPct: pick.evPct ?? null,
         status: sentCache[pick.id]?.status || 'pending',
         audited: sentCache[pick.id]?.audited || false,

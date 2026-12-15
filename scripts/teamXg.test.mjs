@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, existsSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -323,6 +323,7 @@ test('runBatch acumulación (mock): 4 equipos, 2 listas, cobertura 100%, mapa de
 test('runBatch día 1 (mock): n=1 por equipo → cobertura 0% pero el archivo SE escribe (acumulación)', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'xg-batch-'));
   const outPath = join(dir, 'team_xg.json');
+  writeFileSync(outPath, JSON.stringify({schemaVersion:1,season:2026,teams:{otro:{xgFor:1,n:3,cornersFor:4}}}));
   const matches = [match('Sevilla', 'Málaga', '2026-12-07T20:00:00Z', 'LaLiga')];
   const statsByFixture = {
     ...statsFor(100100, 1001, 1002, 1.7, 0.8, 6, 3),
@@ -394,4 +395,26 @@ test('runBatch: 429 en mitad de la ingesta → exit 1, archivo parcial escrito (
   assert.match(result.reason, /STOP/);
   assert.equal(result.stats.pushRecommended, false);
   assert.ok(existsSync(outPath), 'lo parcial se persiste para no perderlo');
+});
+
+test('ingiere finales de ayer sin partidos hoy y deduplica sin inflar cobertura', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'xg-rest-'));
+  const outPath = join(dir,'team_xg.json');
+  const date = '2026-12-06T19:00:00Z';
+  const last = {...match('Sevilla','Málaga',date),isCompleted:true};
+  const fx = {fixtureId:81,date,statusShort:'FT',homeTeamId:1,homeTeamName:'Sevilla',awayTeamId:2,awayTeamName:'Málaga'};
+  const client = mockClientImpl({listsByDate:{'2026-12-06':[fx]},
+    statsByFixture:statsFor(81,1,2,1.2,0,4,2)});
+  const opts = {client,outPath,mapPath:join(dir,'map.json'),writeLog:false,dateStr:'2026-12-07',
+    fetchSchedule:async (_,range)=>range==='ayer'?[last]:[],fetchFn:async()=>({ok:true})};
+  const result = await runBatch(opts);
+  assert.equal(result.stats.coveragePct,null);
+  assert.equal(result.stats.pushRecommended,false);
+  const before=client.requestsUsed;
+  await runBatch(opts);
+  assert.equal(client.requestsUsed-before,3);
+  const {teams}=JSON.parse(readFileSync(outPath,'utf8'));
+  assert.equal(teams.sevilla.n,1);
+  assert.equal(teams.malaga.fixtures[0].xgFor,0);
+  assert.equal(teams.malaga.xgFor,null);
 });

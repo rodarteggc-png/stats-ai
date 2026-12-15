@@ -774,6 +774,7 @@ async function fetchRealMlbSchedule(dateRange) {
 
         return {
           id: `mlb-${g.gamePk}`,
+          espnEventId: matchedEspnEv?.id ?? null,
           venue: g.venue ?? null,
           sport: 'mlb',
           league: 'Major League Baseball (MLB)',
@@ -1152,6 +1153,7 @@ async function fetchRealSoccerSchedule(dateRange) {
   const oddsFetchedAt = new Date().toISOString();
   const { espnDatesList } = getDateRanges(dateRange);
   const leagues = SOCCER_COVERAGE_LEAGUES;
+  const missingBoards = [];
 
   const results = await Promise.allSettled(
     leagues.map(async (l) => {
@@ -1160,8 +1162,12 @@ async function fetchRealSoccerSchedule(dateRange) {
       const standingsPromise = resolveSoccerLeagueStats(l);
       const scoreboardsPromises = espnDatesList.map(dStr =>
         fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${l.code}/scoreboard?dates=${dStr}`)
-          .then(res => (res.ok ? res.json() : { events: [] }))
-          .catch(() => ({ events: [] }))
+          .then(async res => {
+            const board = res.ok ? await res.json() : null;
+            if (!Array.isArray(board?.events)) throw new Error('Sin calendario');
+            return board;
+          })
+          .catch(() => { missingBoards.push(l.code + '/' + dStr); return { events: [] }; })
       );
 
       const [standings, ...scoreboards] = await Promise.all([
@@ -1588,6 +1594,8 @@ async function fetchRealSoccerSchedule(dateRange) {
   // van adjuntos al arreglo para que el runner y la re-evaluación los listen
   // con su motivo en vez de desaparecer en silencio.
   out.skippedNoStats = skippedNoStats;
+  results.forEach((r,i) => { if (r.status === 'rejected') missingBoards.push(leagues[i].code); });
+  out.missingBoards = missingBoards.sort();
   return out;
 }
 
@@ -2638,6 +2646,7 @@ export async function fetchDailySchedule(sport, dateRange = "hoy", options = {})
     return schedule;
   } catch (err) {
     console.error(`Error al consultar partidos reales de ${sport}:`, err);
+    if (options.strict) throw err;
     // Si falla la red, retornar lo que haya en cache o lista vacía
     return liveCache[sport] || [];
   }

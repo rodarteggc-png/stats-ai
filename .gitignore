@@ -27,3 +27,8 @@ dist-ssr
 !.env.example
 scripts/.sent_alerts.json
 scratch/
+
+# Observaciones privadas, separadas del récord oficial
+data/shadow_picks.jsonl
+data/shadow_prices.jsonl
+data/shadow_results.jsonl

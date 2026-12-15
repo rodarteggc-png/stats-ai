@@ -154,7 +154,9 @@ export async function prepareSlate(groups, fetchImpl = fetch, clock = Date.now) 
     }
     m.evidenceKind = kind;
     m.evidence = {
-      sport:kind, eventId:m.id, observedAt:new Date(clock()).toISOString(), oddsFetchedAt:m.oddsFetchedAt,
+      sport:kind, eventId:m.id,
+      espnEventId:kind === 'mlb' ? m.espnEventId ?? null : m.id.split('-').at(-1),
+      observedAt:new Date(clock()).toISOString(), oddsFetchedAt:m.oddsFetchedAt,
       weather: m.weather?.source ? { source:m.weather.source, forecastFor:m.weather.forecastFor,
         observedAt:m.weather.observedAt, windMph:m.weather.windMph } : null,
       teams:['home','away'].map(side => {
