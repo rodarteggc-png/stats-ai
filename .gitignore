@@ -32,3 +32,4 @@ scratch/
 data/shadow_picks.jsonl
 data/shadow_prices.jsonl
 data/shadow_results.jsonl
+data/shadow_confirmations.jsonl

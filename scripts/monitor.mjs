@@ -67,13 +67,32 @@ export async function monitor({dir=dataDir, apply=false, clock=Date.now, fetchIm
       items.map(x=>JSON.stringify(x)).join('\n')+'\n');
   };
   const rows=read('picks'), results=read('results'), history=read('health');
+  // Solo reintentar si no hubo respuesta. Nunca reemplazar una primera cuota discrepante.
+  const first=new Map();
+  for (const q of read('confirmations')) if (!first.has(q.pickId)) first.set(q.pickId,q);
+  for (const row of rows) {
+    if (!row.priceObservation && first.has(row.id)) {
+      row.priceObservation=first.get(row.id);
+      row.priceCheck=evidenceExclusion(row) ?? 'matched';
+    }
+  }
   const known=new Set(rows.map(r=>r.id));
   const settled=new Set(results.map(r=>r.pickId));
   const pending=rows.filter(r=>!settled.has(r.id));
   const now=clock();
   // El cierre es prioritario. Solo observaciones previas, nunca una cuota reconstruida.
   const due=duePicks(pending,now,90);
-  const quotes=[], cache=new Map();
+  const quotes=[], cache=new Map(), confirmations=[];
+  const missing=pending.filter(r=>!r.priceObservation && r.oddsSource==='espn'
+    && fresh(r.timestamp,now,15*minute) && Date.parse(r.gameDate)>now);
+  for (const row of missing) {
+    const q=await capture(row,fetchImpl,cache,clock);
+    if (!q.ok || !fresh(row.timestamp,Date.parse(q.record.capturedAt),15*minute)) continue;
+    row.priceObservation=q.record;
+    row.priceCheck=evidenceExclusion(row) ?? 'matched';
+    confirmations.push(q.record);
+  }
+  append('confirmations',confirmations);
   for (const row of due) {
     const q=await capture(row,fetchImpl,cache,clock);
     if (q.ok) quotes.push(q.record);
@@ -86,7 +105,7 @@ export async function monitor({dir=dataDir, apply=false, clock=Date.now, fetchIm
   }));
   append('results',added);
   results.push(...added);
-  const summary={due:due.length,quotes:quotes.length,graded:added.length,pendingReview:skipped.length};
+  const summary={retried:missing.length,confirmations:confirmations.length,due:due.length,quotes:quotes.length,graded:added.length,pendingReview:skipped.length};
   if (force || !fresh(history.at(-1)?.observedAt,now,150*minute)) {
     const slate=await scan({monitorOnly:true,dateRange:'hoy_y_manana',maxHoursAhead:24});
     const decisions=[...slate.approvedOpps,...slate.vetoedOpps];
@@ -99,6 +118,7 @@ export async function monitor({dir=dataDir, apply=false, clock=Date.now, fetchIm
       // Segunda lectura del mismo proveedor. Una línea movida o precio distinto queda fuera.
       const q=await capture(row,fetchImpl,checks,clock);
       row.priceObservation=q.ok ? q.record : null;
+      row.unavailable=q.ok ? null : q.reason ?? 'unavailable';
       row.priceCheck=evidenceExclusion(row) ?? 'matched';
       entries.push(row);
     }
@@ -122,6 +142,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,
     '## Seguimiento experimental sin despachos\n\n```json\n'+JSON.stringify(summary,null,2)+'\n```\n');
   if (summary.health?.xg.status && summary.health.xg.status !== 'available') console.warn('::warning::xG '+summary.health.xg.status);
-  if (summary.health?.scheduleWarnings.length || summary.health?.checks.differentQuote || summary.due>summary.quotes)
+  if (summary.health?.scheduleWarnings.length || summary.health?.checks.differentQuote || summary.health?.checks.missingPriceEvidence || summary.due>summary.quotes)
     console.warn('::warning::Cobertura incompleta o precios distintos. Revisar informe.');
 }

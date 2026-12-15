@@ -99,3 +99,22 @@ test('seguimiento aislado, idempotente, con cuota discrepante y final de otro ev
   assert.equal((await monitor(opts)).graded,0);
   assert.ok(fs.readdirSync(dir).every(f=>f.startsWith('shadow_')));
 });
+
+test('una recuperación dentro de 15 minutos no sustituye una cuota ya observada',async t=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'retry-'));
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+  const row=observe(opp,now).row;
+  const file=path.join(dir,'shadow_picks.jsonl');
+  const original=JSON.stringify({...row,priceCheck:'missingPriceEvidence'})+'\n';
+  fs.writeFileSync(file,original);
+  const scan=async()=>({approvedOpps:[],vetoedOpps:[],excluded:[],scheduleWarnings:[]});
+  const capture=async()=>({ok:true,record:{pickId:row.id,eventId:'123',provider:'DraftKings',
+    source:'espn_draftkings',game:row.game,observedGame:row.game,pick:row.pick,
+    gameDate:row.gameDate,observedKickoff:row.gameDate,capturedAt:new Date(now+1000).toISOString(),
+    closingOdds:1.92,closingLine:222.5}});
+  const opts={dir,scan,capture,apply:true,clock:()=>now+1000};
+  assert.equal((await monitor({...opts,clock:()=>now+901000,apply:false})).retried,0);
+  assert.equal((await monitor(opts)).priceChecks.differentQuote,1);
+  assert.equal((await monitor(opts)).retried,0);
+  assert.equal(fs.readFileSync(file,'utf8'),original);
+});

@@ -58,7 +58,7 @@ jobs:
           fi
           if [ -f data/shadow_health.jsonl ]; then git add data/shadow_health.jsonl; fi
           if [ "${{ vars.PUBLIC_SHADOW == 'true' }}" = "true" ]; then
-            for f in data/shadow_picks.jsonl data/shadow_results.jsonl data/shadow_prices.jsonl; do
+            for f in data/shadow_picks.jsonl data/shadow_results.jsonl data/shadow_prices.jsonl data/shadow_confirmations.jsonl; do
               if [ -f "$f" ]; then git add -f "$f"; fi
             done
           else
