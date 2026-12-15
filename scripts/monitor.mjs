@@ -55,7 +55,18 @@ export function report(rows, results) {
     const loss = subset.reduce((s,r)=>s+(r.prob/100 - Number(byId.get(r.id).result==='WON'))**2,0);
     groups[decision] = { n:subset.length, wins, brier:subset.length ? loss/subset.length : null };
   }
-  return { total:rows.length, pending:rows.filter(r=>!byId.has(r.id)).length,
+  // Comparación pareada solo en totales/spreads de dos vías sin posible reembolso.
+  const paired = sample.filter(r => ['total','spread'].includes(r.market)
+    && Math.abs(r.line % 1) === 0.5 && r.rawProb > 0 && r.rawProb < 100
+    && r.priceObservation?.oppositeOdds > 1 && r.priceObservation?.closingOdds > 1);
+  const brier = probability => paired.length ? paired.reduce((sum,r) => {
+    const outcome = Number(byId.get(r.id).result === 'WON');
+    return sum + (probability(r)-outcome)**2;
+  },0)/paired.length : null;
+  const comparison = {n:paired.length, events:new Set(paired.map(r=>r.evidence.eventId)).size,
+    raw:brier(r=>r.rawProb/100),calibrated:brier(r=>r.prob/100),
+    market:brier(({priceObservation:q})=>q.oppositeOdds/(q.closingOdds+q.oppositeOdds))};
+  return { comparison, total:rows.length, pending:rows.filter(r=>!byId.has(r.id)).length,
     excluded:rows.length-sample.length, priceChecks:counts(rows.map(r=>r.priceCheck)), groups };
 }
 

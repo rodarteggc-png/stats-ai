@@ -1,6 +1,6 @@
 # Seguimiento prospectivo
 
-`npm run monitor` consulta datos reales y resume sin escribir. En un clon privado persistente, ejecutar `npm run monitor -- --apply` cada 15 minutos, con una sola ejecución simultánea. Añadir `--force` para solicitar un escaneo aunque hayan pasado menos de 150 minutos. Requiere Node 22 reciente o posterior.
+`npm run monitor` consulta datos reales y resume sin escribir. En un clon persistente, ejecutar `npm run monitor -- --apply` cada 15 minutos, con una sola ejecución simultánea. Añadir `--force` para solicitar un escaneo aunque hayan pasado menos de 150 minutos. Requiere Node 22 reciente o posterior.
 
 El escaneo independiente toma hasta 24 horas de calendario disponible. El motor omite la memoria de Telegram, los ajustes de auditoría del turno y el despacho. Una aprobación experimental no acredita publicación ni ejecución de una apuesta. Los descartes previos a tener una cuota real solo alimentan el diagnóstico de cobertura. Los cinco vetos y parámetros del modelo siguen vigentes.
 
@@ -15,6 +15,8 @@ El informe compara aprobados y vetados con resultado ganado o perdido y cuota co
 
 ## Automatización
 
-`closing-capture` tiene un intervalo nominal de 15 minutos. GitHub puede retrasarlo. Solo se importan publicaciones confirmadas si está habilitado `AUDIT_SYNC_TELEGRAM` y está configurado el secreto de Telegram. El resumen de salud queda en el repositorio. Por defecto las selecciones experimentales se excluyen de Git y se pierden al terminar un runner efímero. Para conservarlas en privado usar el clon persistente mencionado arriba. Solo si se desea divulgar también las decisiones previas al inicio en el repositorio público, la variable de Actions `PUBLIC_SHADOW=true` habilita esa publicación. Nunca combinar el directorio privado con una copia pública del registro.
+`closing-capture` tiene un intervalo nominal de 15 minutos. GitHub puede retrasarlo. Solo se importan publicaciones confirmadas si está habilitado `AUDIT_SYNC_TELEGRAM` y está configurado el secreto de Telegram. El resumen de salud, los candidatos aprobados y rechazados, las comprobaciones de precio y sus resultados quedan en archivos públicos separados del récord oficial. No representan alertas. No guardar datos privados en esos archivos.
+
+La comparación de Brier usa exactamente los mismos registros para la probabilidad original, la calibrada y la del mercado. Menor es mejor. Requiere las dos cuotas de un mercado binario con líneas complementarias en la misma observación. No se reconstruye el lado opuesto de observaciones antiguas. Evaluar sobre jornadas futuras sin ajustar los parámetros con la muestra de evaluación. Varias selecciones de un partido pueden estar correlacionadas.
 
 El proceso externo de xG debe conservar su tabla entre corridas incluso con cobertura insuficiente. Ahora incluye partidos terminados de la jornada anterior que coinciden en ambos equipos y hora. El umbral de publicación se calcula sobre la próxima jornada. Si esta está vacía, la cobertura queda sin definir. La ausencia de archivo actualizado en GitHub no revela el contenido del almacenamiento del proceso externo.

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { monitor, observe, xgHealth } from './monitor.mjs';
+import { monitor, observe, xgHealth, report } from './monitor.mjs';
 import { confirmedEntries } from './auditSync.mjs';
 import { gradePick } from './gradeLedger.mjs';
 import { extractClosing, parseLineNumber } from './captureClosingOdds.mjs';
@@ -117,4 +117,19 @@ test('una recuperación dentro de 15 minutos no sustituye una cuota ya observada
   assert.equal((await monitor(opts)).priceChecks.differentQuote,1);
   assert.equal((await monitor(opts)).retried,0);
   assert.equal(fs.readFileSync(file,'utf8'),original);
+});
+
+test('Brier del mercado exige precio opuesto observado y compara la misma muestra',()=>{
+  const row={...observe(opp,now).row,rawProb:60,priceCheck:'matched',
+    priceObservation:{closingOdds:1.9,oppositeOdds:1.9}};
+  const results=[{pickId:row.id,result:'WON'}];
+  const c=report([row],results).comparison;
+  assert.equal(c.market,0.25);
+  assert.ok(c.raw<c.calibrated && c.calibrated<c.market);
+  assert.equal(report([{...row,priceObservation:{closingOdds:1.9}}],results).comparison.market,null);
+  assert.equal(report([{...row,line:222}],results).comparison.n,0);
+  const close=extractClosing({pick:'OVER 222.5 Pts'},{
+    total:{over:{close:{line:'o222.5',odds:'-110'}},under:{close:{line:'u224.5',odds:'-105'}}}
+  },'Local A','Visitante B');
+  assert.equal(close.oppositeOdds,null);
 });

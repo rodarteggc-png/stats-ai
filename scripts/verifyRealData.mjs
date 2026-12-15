@@ -69,7 +69,32 @@ const checks = {
     assert.equal(historical.length,2);
     const summary = await espnJson(base+'/football/college-football/summary?event=401869963');
     assert.equal(summary.header.id,'401869963');
-    const odds = summary.pickcenter.find(o=>o.provider.name === 'DraftKings');
+    let odds = summary.pickcenter?.find(o=>/^draft\s?kings$/i.test(o?.provider?.name));
+    let endpoint = 'summary';
+    if (!odds) {
+      // ESPN puede omitir la casa del resumen según la región. Confirmar el mismo
+      // evento y los dos equipos antes de leer exclusivamente el cierre histórico.
+      const event = summary.header.id;
+      const route = '/events/'+event+'/competitions/'+event+'/odds';
+      const feed = await espnJson('https://sports.core.api.espn.com/v2/sports/football/leagues/college-football'+route);
+      const providers = feed.items.filter(o=>o.provider?.id === '100' && /^draft\s?kings$/i.test(o.provider.name));
+      assert.equal(providers.length,1,'DraftKings sin cierre histórico único');
+      const [book] = providers;
+      assert.ok(new URL(book.$ref).pathname.endsWith(route+'/100'));
+      const spread = {};
+      for (const side of ['home','away']) {
+        const team = summary.header.competitions[0].competitors.find(t=>t.homeAway===side).team;
+        const quote = book[side+'TeamOdds'];
+        assert.ok(team.id && new URL(quote.team.$ref).pathname.endsWith('/teams/'+team.id));
+        spread[side] = {close:{line:quote.close.pointSpread.american,odds:quote.close.spread.american}};
+      }
+      const total = {};
+      for (const side of ['over','under']) {
+        total[side] = {close:{line:book.close.total.american,odds:book.close[side].american}};
+      }
+      odds = {pointSpread:spread,total};
+      endpoint = 'core';
+    }
     const {graded} = await gradePendingPicks({strict:true,
       inputRows:historical.map(r=>({...r,status:'PENDING'}))});
     assert.equal(graded.length,2);
@@ -80,7 +105,7 @@ const checks = {
       const close = extractClosing(pick,odds,...pick.game.split(' vs '));
       assert.ok(close.ok && !close.lineMoved && close.closingOdds > 1,
         'ESPN histórico '+summary.header.id+' '+pick.pick+' — '+(close.reason ?? 'precio no válido'));
-      return {eventId:game.eventId, pick:pick.pick,score,result,reported:pick.placedOdds,closing:close.closingOdds};
+      return {endpoint,eventId:game.eventId, pick:pick.pick,score,result,reported:pick.placedOdds,closing:close.closingOdds};
     });
   },
   async replayAndCalibration() {
