@@ -67,6 +67,8 @@ jobs:
             echo "Sin capturas: no hay commit."
             exit 0
           fi
+          node scripts/performance.mjs
+          git add public/performance.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "data: auditoría, cierres y salud de fuentes"

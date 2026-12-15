@@ -1,0 +1,74 @@
+import {useEffect,useState} from 'react';
+import {summarize} from './utils/performance.js';
+import './performance.css';
+
+const names={nba:'NBA',nfl:'NFL',ncaaf:'NCAAF',mlb:'MLB',soccer:'Fútbol',total:'Total',spread:'Hándicap',moneyline:'Ganador',unknown:'Sin clasificar',
+  approved:'Aprobados',rejected:'Descartados',official:'Oficial',burned_odds:'Cuota deteriorada',consensus_votes:'Sin consenso',ev_below_min:'Valor esperado bajo',
+  notOriginal:'Sin alerta original',unverifiedOdds:'Cuota sin procedencia',missingPriceEvidence:'Sin segunda observación válida',pending:'Pendiente',
+  differentQuote:'Cuota o línea distinta',invalidPriceTime:'Precio fuera de ventana',wrongEvent:'Evento distinto',unverifiedResult:'Resultado sin verificar',
+  notPrematch:'Sin registro previo',invalidOdds:'Cuota inválida',invalidProbability:'Probabilidad inválida',WON:'Acierto',LOST:'Fallo',PUSH:'Reembolso'};
+const label=k=>names[k]??k?.replaceAll('_',' ')??'—';
+const num=(v,d=1,s='')=>Number.isFinite(v)?v.toFixed(d)+s:'—';
+const pct=v=>num(v,1,'%');
+const date=t=>Number.isFinite(Date.parse(t))?new Date(t).toLocaleString('es-MX',{timeZone:'America/Mexico_City',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'—';
+const unique=(rows,k)=>[...new Set(rows.map(r=>r[k]).filter(Boolean))];
+function Metric({title,value,note}) {
+  return <div className="pm-card"><small>{title}</small><strong>{value}</strong><small>{note}</small></div>;
+}
+export default function Performance(){
+  const [data,setData]=useState(null);
+  const [mode,setMode]=useState('shadow');
+  const [filters,setFilters]=useState({});
+  const [page,setPage]=useState(0);
+  useEffect(()=>{
+    const c=new AbortController();
+    fetch('/performance.json',{cache:'no-store',signal:c.signal}).then(r=>r.json()).then(d=>{
+      if(!Array.isArray(d.shadow)||!Array.isArray(d.official)) throw Error();
+      setData(d);
+    }).catch(()=>{if(!c.signal.aborted)setData(false)});
+    return ()=>c.abort();
+  },[]);
+  useEffect(()=>{if(data&&window.location.hash==="#inteligencia")document.getElementById("inteligencia")?.scrollIntoView()},[data]);
+  if(!data)return <p role="status">{data===null?'Cargando observaciones…':'Informe no disponible. Vuelve a abrir la pestaña para reintentar.'}</p>;
+  const shadow=mode==='shadow', all=data[mode], h=data.health;
+  const rows=all.filter(r=>Object.entries(filters).every(([k,v])=>!v||r[k]===v)).sort((a,b)=>Date.parse(b.start)-Date.parse(a.start));
+  const s=summarize(rows);
+  const key=shadow?'decision':'sport';
+  const keys=shadow?['approved','rejected']:unique(rows,key);
+  const fields={reason:'Estado',sport:'Deportes',market:'Mercados',...(shadow?{decision:'Decisiones',veto:'Motivos de descarte'}:{})};
+  return <section className="pm" id="inteligencia">
+    <div className="pm-head"><div><small>ANÁLISIS DE PREDICCIONES</small><h2>Inteligencia</h2></div>
+      <div className="pm-switch">{['shadow','official'].map(m=><button key={m} aria-pressed={mode===m} onClick={()=>{setMode(m);setFilters({});setPage(0)}}>{m==='shadow'?'Experimental':'Registro oficial'} · {data[m].length}</button>)}</div>
+    </div>
+    <p>{shadow?'Seguimiento previo al partido, sin envíos a Telegram ni apuestas registradas.':'Auditoría del histórico. Solo se evalúan alertas originales con precio corroborado y resultado verificado.'}</p>
+    <div className="pm-head"><div className="pm-controls">{Object.entries(fields).map(([k,title])=><select key={k} aria-label={title} value={filters[k]||''} onChange={e=>{setFilters({...filters,[k]:e.target.value});setPage(0)}}>
+      <option value="">{title} · Todo</option>{unique(all,k).map(v=><option key={v} value={v}>{label(v)}</option>)}</select>)}
+      <button onClick={()=>{setFilters({});setPage(0)}}>Limpiar</button></div><small>{rows.length} de {all.length} registros</small></div>
+    <div className="pm-grid">
+      <Metric title="Cuotas corroboradas" value={s.verified+' / '+s.total} note={s.pending+' pendientes de resultado'}/>
+      <Metric title="Aciertos" value={pct(s.rate)} note={s.wins+' de '+s.n+' decisiones'}/>
+      <Metric title="Brier" value={num(s.brier,3)} note="Menor es mejor"/>
+      <Metric title="CLV medio" value={pct(s.clv)} note={s.clvN+' precios previos al inicio'}/>
+      {!shadow&&<Metric title="ROI registrado" value={pct(s.roi)} note={s.roiN+' con monto comprobable'}/>}
+    </div>
+    {!s.n&&<p className="pm-note">{!rows.length?'Sin coincidencias. Limpia los filtros para ver la muestra completa.':'Sin resultados evaluables. El guion indica que faltan datos.'}</p>}
+    <div className="pm-box"><h3>Calibración por {shadow?'decisión':'deporte'}</h3>
+    <div className="pm-scroll"><table><thead><tr>{['Grupo','Registros','Evaluados','Prob. media','Acierto','Brecha','Brier'].map(t=><th key={t}>{t}</th>)}</tr></thead>
+      <tbody>{keys.map(v=>{const g=summarize(rows.filter(r=>r[key]===v));return <tr key={v}><td>{label(v)}</td><td>{g.total}</td><td>{g.n}</td><td>{pct(g.expected)}</td><td>{pct(g.rate)}</td><td>{num(g.gap,1,' pp')}</td><td>{num(g.brier,3)}</td></tr>})}</tbody></table></div>
+      <small>Una brecha positiva indica que la probabilidad media supera la frecuencia de aciertos. Se excluyen reembolsos.</small>
+    </div>
+    <div className="pm-box"><div className="pm-head"><h3>Brier frente al mercado</h3><small>{s.paired} selecciones · {s.events} partidos</small></div>
+      <div className="pm-grid">{[['Original',s.raw],['Calibrado',s.calibrated],['Mercado sin margen',s.market]].map(([t,v])=><Metric key={t} title={t} value={num(v,3)}/>)}</div>
+      <small>Se comparan los mismos totales y hándicaps de media unidad con ambas cuotas observadas. Varias selecciones del mismo partido pueden estar correlacionadas.</small>
+    </div>
+    <div className="pm-box"><h3>Registro de decisiones</h3>
+      <div className="pm-controls">{unique(rows,'reason').map(v=><small key={v}>{label(v)} · {rows.filter(r=>r.reason===v).length}</small>)}</div>
+      <div className="pm-scroll"><table><thead><tr>{['Inicio CDMX','Partido','Selección','Prob.','Cuota','Decisión','Estado'].map(t=><th key={t}>{t}</th>)}</tr></thead>
+      <tbody>{rows.slice(page*10,page*10+10).map((r,i)=><tr key={i}><td>{date(r.start)}</td><td>{label(r.sport)} · {r.game}</td><td>{r.pick}</td><td>{pct(r.prob)}</td><td>{r.priceVerified?num(r.odds,2):'—'}</td><td>{label(r.veto||r.decision)}</td><td>{label(r.reason||r.result)}</td></tr>)}</tbody></table></div>
+      {rows.length>10&&<div className="pm-head"><button disabled={!page} onClick={()=>setPage(page-1)}>Anterior</button>{page+1} / {Math.ceil(rows.length/10)}<button disabled={(page+1)*10>=rows.length} onClick={()=>setPage(page+1)}>Siguiente</button></div>}
+    </div>
+    {h&&<div className="pm-box"><div className="pm-head"><h3>Cobertura del último escaneo global</h3><small>{date(h.observedAt)} CDMX</small></div>
+    <div className="pm-grid">{Object.entries(h.coverage).map(([k,c])=><Metric key={k} title={label(k)} value={c.schedule===null?'Error':c.eligible+' / '+c.upcoming} note="Partidos aptos / próximos"/>)}</div>
+    {h.xg?.status!=='available'&&<p className="pm-note">Fútbol sin xG utilizable en este escaneo.</p>}{h.scheduleWarnings?.map(w=><p key={w}>{w}</p>)}</div>}
+  </section>;
+}

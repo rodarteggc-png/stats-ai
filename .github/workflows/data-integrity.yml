@@ -18,6 +18,6 @@ jobs:
         with:
           node-version: '22'
       - name: Probar ausencias y trazabilidad
-        run: node --test scripts/dataIntegrity.test.mjs scripts/sportEvidence.test.mjs scripts/monitor.test.mjs scripts/teamXg.test.mjs
+        run: node --test scripts/dataIntegrity.test.mjs scripts/sportEvidence.test.mjs scripts/monitor.test.mjs scripts/teamXg.test.mjs scripts/performance.test.mjs
       - name: Contrastar con fuentes deportivas reales
         run: npm run verify:real

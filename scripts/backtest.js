@@ -10,6 +10,10 @@ const round = n => Number(n.toFixed(4));
 
 export function priceExclusion(row) {
   if (row.source !== 'telegram_alert') return 'notOriginal';
+  return quoteExclusion(row);
+}
+
+export function quoteExclusion(row) {
   if (!(instant(row.timestamp) < instant(row.gameDate))) return 'notPrematch';
   if (!['market', 'espn', 'propline'].includes(row.oddsSource)) return 'unverifiedOdds';
   if (!(Number.isFinite(row.placedOdds) && row.placedOdds > 1)) return 'invalidOdds';

@@ -1,3 +1,4 @@
+import Performance from "./Performance.jsx";
 import { getGameWeather } from './services/weatherService.js';
 import { prepareSlate } from './services/sportEvidence.js';
 import { enrichMatchWithInjuries } from './services/sleeperService.js';
@@ -52,7 +53,7 @@ function buildSystemPrompt() {
 }
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState("simulador");
+  const [activeTab, setActiveTab] = useState(window.location.hash === "#inteligencia" ? "inteligencia" : "simulador");
   const [activeSport, setActiveSport] = useState("futbol"); 
   const [footballLeague, setFootballLeague] = useState("nfl"); // "nfl" | "ncaaf"
   const [ncaafFilter, setNcaafFilter] = useState("top25"); // "top25" | "all"
@@ -2273,8 +2274,9 @@ export default function App() {
               onClick={() => setActiveTab("historial")} 
               className={`action-tab-btn ${activeTab === "historial" ? "active" : ""}`}
             >
-              Historial y Rendimiento ({history.length || 1})
+              Historial y Rendimiento ({history.length})
             </button>
+            <button onClick={() => setActiveTab("inteligencia")} className={`action-tab-btn ${activeTab === "inteligencia" ? "active" : ""}`}>Inteligencia</button>
             {activeSport === 'nfl' && (
               <button 
                 onClick={() => { setActiveTab("nflweeks"); if (!nflWeekData) loadNflWeek(); }} 
@@ -2286,6 +2288,7 @@ export default function App() {
           </div>
         </div>
 
+        {activeTab === "inteligencia" && <Performance />}
         {/* TAB RADAR DE OPORTUNIDADES */}
         {activeTab === "radar" && (
           <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
