@@ -1571,8 +1571,8 @@ export default function App() {
         // derivada del xG (sin fusión 70/30); si no, se usa la
         // proyección y la fuente lo dice (ver xg-batch-flujo-2026-12-06.md).
         const xgTable = loadTeamXgTable();
-        const homeRealCorners = getTeamCorners(xgTable, matchData.home.name);
-        const awayRealCorners = getTeamCorners(xgTable, matchData.away.name);
+        const homeRealCorners = getTeamCorners(xgTable, matchData.home.name, matchData.league);
+        const awayRealCorners = getTeamCorners(xgTable, matchData.away.name, matchData.league);
         const homeCornersAvg = homeRealCorners ? homeRealCorners.avg : matchData.home.cornersAvg;
         const awayCornersAvg = awayRealCorners ? awayRealCorners.avg : matchData.away.cornersAvg;
         const cornersSource = { home: homeRealCorners ? 'real' : 'xg', away: awayRealCorners ? 'real' : 'xg' };

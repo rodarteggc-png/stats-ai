@@ -83,7 +83,8 @@ export function missingEvidence(m, kind, now = Date.now()) {
   if (kind === 'soccer') {
     if (!m.teamXg || isTeamXgStale(m.teamXg, now) || ![m.teamXg.home,m.teamXg.away].every(
       x => x?.n >= TEAM_XG_MIN_N && Number.isFinite(x.xgFor) && x.xgFor > 0)) reasons.push('xg');
-    if (!teams.every(t => t.formEvidence)) reasons.push('rest');
+    // Sin tabla no se consulta el descanso. No atribuir un fallo a esa fuente.
+    if (m.teamXg && !teams.every(t => t.formEvidence)) reasons.push('rest');
   }
   if (kind === 'mlb') {
     if (!teams.every(t => t.pitcher?.id && t.pitcher.name && t.pitcher.whip > 0)

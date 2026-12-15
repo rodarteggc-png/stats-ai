@@ -21,7 +21,7 @@
 //   (sin fusión 70/30). Solo si nCorners >= 3; si no, proyección xG.
 // - Se excluyen tablas sin fecha, futuras o con antigüedad mayor de 48 h.
 import teamXgData from '../../data/team_xg.json' with { type: 'json' };
-import { normalizeTeamName } from './history.js';
+import { teamKey } from './teamKey.js';
 
 export const TEAM_XG_STALE_MS = 48 * 60 * 60 * 1000; // 48 h
 export const TEAM_XG_MIN_N = 3;
@@ -47,9 +47,9 @@ export function loadTeamXgTable() {
 }
 
 /** Entrada de un equipo por nombre (normalizado) o null. */
-export function getTeamXgEntry(table, teamName) {
+export function getTeamXgEntry(table, teamName, league) {
   if (!table || !teamName) return null;
-  const key = normalizeTeamName(teamName);
+  const key = teamKey(teamName, league);
   if (!key) return null;
   const entry = table.teams?.[key];
   if (!entry || typeof entry !== 'object') return null;
@@ -57,8 +57,8 @@ export function getTeamXgEntry(table, teamName) {
 }
 
 /** xG real de un equipo ({ xgFor, n } o null si no hay dato publicable). */
-export function getTeamXg(table, teamName) {
-  const entry = getTeamXgEntry(table, teamName);
+export function getTeamXg(table, teamName, league) {
+  const entry = getTeamXgEntry(table, teamName, league);
   if (!entry) return null;
   if (typeof entry.xgFor !== 'number' || !Number.isFinite(entry.xgFor)) return null;
   if (!Number.isInteger(entry.n) || entry.n < TEAM_XG_MIN_N) return null;
@@ -66,8 +66,8 @@ export function getTeamXg(table, teamName) {
 }
 
 /** Córners reales de un equipo ({ avg, n } o null si no hay dato publicable). */
-export function getTeamCorners(table, teamName) {
-  const entry = getTeamXgEntry(table, teamName);
+export function getTeamCorners(table, teamName, league) {
+  const entry = getTeamXgEntry(table, teamName, league);
   if (!entry) return null;
   if (typeof entry.cornersFor !== 'number' || !Number.isFinite(entry.cornersFor)) return null;
   if (!Number.isInteger(entry.nCorners) || entry.nCorners < TEAM_XG_MIN_N) return null;
@@ -92,19 +92,20 @@ export function isTeamXgStale(table, nowMs = Date.now()) {
 export function fuseTeamXgIntoMatches(soccerMatches, table) {
   if (!table || !Array.isArray(soccerMatches)) return { appliedTeams: 0, stale: false };
   const stale = isTeamXgStale(table);
+  if (stale) return { appliedTeams:0, stale };
   let appliedTeams = 0;
   for (const m of soccerMatches) {
     try {
-      const hX = parseFloat(m.home?.xG) || 1.35;
-      const aX = parseFloat(m.away?.xG) || 1.05;
-      const homeReal = getTeamXg(table, m.home?.name);
-      const awayReal = getTeamXg(table, m.away?.name);
+      const hX = parseFloat(m.home?.xG);
+      const aX = parseFloat(m.away?.xG);
+      const homeReal = getTeamXg(table, m.home?.name, m.league);
+      const awayReal = getTeamXg(table, m.away?.name, m.league);
       if (homeReal) {
-        m.home.xG = Number((hX * 0.70 + homeReal.xgFor * 0.30).toFixed(2));
+        m.home.xG = !Number.isFinite(hX) ? homeReal.xgFor : Number((hX * 0.70 + homeReal.xgFor * 0.30).toFixed(2));
         appliedTeams += 1;
       }
       if (awayReal) {
-        m.away.xG = Number((aX * 0.70 + awayReal.xgFor * 0.30).toFixed(2));
+        m.away.xG = !Number.isFinite(aX) ? awayReal.xgFor : Number((aX * 0.70 + awayReal.xgFor * 0.30).toFixed(2));
         appliedTeams += 1;
       }
       m.teamXg = {

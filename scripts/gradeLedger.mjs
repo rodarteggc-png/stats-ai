@@ -286,7 +286,7 @@ export async function gradePendingPicks({ inputRows, strict = false, fetchImpl =
         && ((normalizeTeamName(home) === normalizeTeamName(g.home) && normalizeTeamName(away) === normalizeTeamName(g.away))
           || (normalizeTeamName(home) === normalizeTeamName(g.away) && normalizeTeamName(away) === normalizeTeamName(g.home))));
       candidates = [...new Map(exact.map(g => [g.eventId, g])).values()];
-      if (candidates.length !== 1) candidates = [];
+      if (candidates.length !== 1 || new Set(exact.map(g=>g.score)).size !== 1) candidates = [];
     }
     const game = findGame(candidates, home, away);
     if (!game) {

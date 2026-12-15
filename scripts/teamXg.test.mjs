@@ -362,8 +362,8 @@ test('runBatch: liga femenil resuelve con female=true (nunca el varonil)', async
   assert.ok(client._resolveCalls().some((c) => c.name === 'Alavés' && c.female === true), 'Alavés debe resolverse como femenil');
   assert.ok(client._resolveCalls().some((c) => c.name === 'Valencia' && c.female === true), 'Valencia debe resolverse como femenil');
   const map = JSON.parse(readFileSync(mapPath, 'utf8'));
-  assert.equal(map.alaves.apiFootballId, 17168);
-  assert.equal(map.valencia.apiFootballId, 1909);
+  assert.equal(map['w:alaves'].apiFootballId, 17168);
+  assert.equal(map['w:valencia'].apiFootballId, 1909);
 });
 
 test('runBatch: llave suspendida → skip exit 0, sin escribir archivo', async () => {
@@ -417,4 +417,42 @@ test('ingiere finales de ayer sin partidos hoy y deduplica sin inflar cobertura'
   assert.equal(teams.sevilla.n,1);
   assert.equal(teams.malaga.fixtures[0].xgFor,0);
   assert.equal(teams.malaga.xgFor,null);
+});
+
+test('el historial diario acumula 3 fechas, preserva el cero y publica solo con datos suficientes',async()=>{
+  const dir=mkdtempSync(join(tmpdir(),'daily-xg-'));
+  const outPath=join(dir,'history.json'), publishPath=join(dir,'active.json');
+  for (let day=1;day<=3;day++) {
+    const dateStr='2026-12-0'+day, date=dateStr+'T16:00:00Z';
+    const finished={...match('Sevilla','Málaga',date),isCompleted:true};
+    const fx={fixtureId:day,date,statusShort:'FT',homeTeamId:1,awayTeamId:2,homeTeamName:'Sevilla',awayTeamName:'Málaga'};
+    const client=mockClientImpl({listsByDate:{[dateStr]:[fx]},statsByFixture:statsFor(day,1,2,day,day-1,0,3)});
+    const opts={client,outPath,publishPath,dateStr,writeLog:false,fetchFn:async()=>({ok:true}),
+      fetchSchedule:async(_,range)=>range==='ayer'?[]:[finished,match('Sevilla','Málaga',dateStr+'T21:00:00Z')]};
+    const {stats}=await runBatch(opts);
+    assert.equal(stats.pushRecommended,day===3);
+    assert.equal(existsSync(publishPath),day===3);
+    const history=JSON.parse(readFileSync(outPath));
+    assert.equal(history.teams.sevilla.n,day);
+    assert.equal(history.teams.sevilla.xgFor,day===3?2:null);
+    assert.equal(history.teams.malaga.fixtures.at(-1).xgFor,0);
+    assert.equal(history.teams.sevilla.fixtures[0].opponentId,2);
+    assert.equal(history.teams.sevilla.fixtures[0].provider,'api-sports');
+    const before=client.requestsUsed;
+    await runBatch(opts);
+    assert.equal(client.requestsUsed-before,3);
+    assert.deepEqual(client._resolveCalls(),[]);
+  }
+  const active=JSON.parse(readFileSync(publishPath));
+  assert.equal(getTeamXg(active,'Sevilla','LaLiga').xgFor,2);
+  assert.equal(getTeamXg(active,'Sevilla','Liga F (España Femenil)'),null);
+  assert.equal(getTeamCorners(active,'Sevilla',"UEFA Women's Champions League"),null);
+  assert.equal(getTeamCorners(active,'Sevilla','LaLiga').avg,0);
+});
+
+test('datos inválidos o dos estadísticas del mismo equipo no sustituyen ausencias',()=>{
+  const a={teamId:1,xg:-1,corners:0},b={teamId:2,xg:1,corners:1.5};
+  assert.equal(extractFixtureValues([a,b],1,2).homeXg,null);
+  assert.equal(extractFixtureValues([a,b],1,2).homeCorners,null);
+  assert.equal(extractFixtureValues([a,a,b],1,2),null);
 });

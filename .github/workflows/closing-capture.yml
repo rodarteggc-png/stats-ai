@@ -6,9 +6,20 @@ on:
   schedule:
     - cron: '*/15 * * * *'
   workflow_dispatch:
+    inputs:
+      origin:
+        description: Origen declarado por el proceso que solicita la captura
+        type: choice
+        options: [unspecified, external-ai, validation]
+        default: unspecified
+      force_scan:
+        description: Solicitar escaneo completo sin esperar 150 minutos
+        type: boolean
+        default: false
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: closing-capture
@@ -16,6 +27,7 @@ concurrency:
 
 jobs:
   capture:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -39,12 +51,27 @@ jobs:
           fi
           node scripts/auditSync.mjs --apply
 
+      - name: Comprobar hora de publicación de pares anteriores
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/publicationProof.mjs
+
       - name: Vigilar fuentes y evaluar candidatos sin despachos
         id: monitor
         continue-on-error: true
-        run: npm run monitor -- --apply
+        env:
+          CAPTURE_ORIGIN: ${{ inputs.origin }}
+          FORCE_SCAN: ${{ inputs.force_scan }}
+        run: |
+          if [ "$FORCE_SCAN" = "true" ]; then
+            npm run monitor -- --apply --force
+          else
+            npm run monitor -- --apply
+          fi
 
       - name: Capturar cierres experimentales
+        id: paper
+        continue-on-error: true
         run: node scripts/captureClosingOdds.mjs --paper --window-mins 90
 
       - name: Actualizar informe solo si cambió el registro
@@ -57,7 +84,7 @@ jobs:
             git add data/record.json public/record.json
           fi
           if [ -f data/shadow_health.jsonl ]; then git add data/shadow_health.jsonl; fi
-          for f in data/shadow_picks.jsonl data/shadow_results.jsonl data/shadow_prices.jsonl data/shadow_confirmations.jsonl; do
+          for f in data/shadow_publications.jsonl data/shadow_picks.jsonl data/shadow_results.jsonl data/shadow_prices.jsonl data/shadow_confirmations.jsonl; do
             if [ -f "$f" ]; then git add "$f"; fi
           done
           for f in data/paper_ledger.jsonl data/paper_closing_ledger.jsonl; do
@@ -74,9 +101,29 @@ jobs:
           git commit -m "data: auditoría, cierres y salud de fuentes"
           git push
 
+      - name: Acumular xG una vez por día sin bloquear el guardado de pronósticos
+        id: xg
+        continue-on-error: true
+        timeout-minutes: 6
+        run: npm run xg:daily
+
+      - name: Guardar avance de fútbol incluso con cobertura insuficiente
+        run: |
+          if [ -f data/team_xg_history.json ]; then git add data/team_xg_history.json data/team_xg.json; fi
+          if git diff --cached --quiet; then exit 0; fi
+          node scripts/performance.mjs
+          git add public/performance.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "data: acumular observaciones verificadas de fútbol"
+          git push
+
       - name: Comparar calibración experimental sin modificar alertas
         run: node scripts/calibrationShadow.mjs --summary
 
+      - name: Comparativa prospectiva
+        run: npm run compare
+
       - name: Señalar una sincronización incompleta
-        if: steps.audit.outcome == 'failure' || steps.monitor.outcome == 'failure'
+        if: steps.audit.outcome == 'failure' || steps.monitor.outcome == 'failure' || steps.xg.outcome == 'failure' || steps.paper.outcome == 'failure'
         run: exit 1

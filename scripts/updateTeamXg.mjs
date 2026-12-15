@@ -51,7 +51,7 @@ import { readFileSync, writeFileSync, mkdirSync, appendFileSync, existsSync } fr
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fetchDailySchedule, SOCCER_COVERAGE_LEAGUES } from '../src/services/sportsApi.js';
-import { normalizeTeamName } from '../src/services/history.js';
+import { teamKey, FEMALE_LEAGUE_CODES } from '../src/services/teamKey.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = join(__dirname, '..');
@@ -75,10 +75,14 @@ export const TIER_1_LEAGUE_CODES = new Set([
 // Ligas femeniles: sus equipos se resuelven con sufijo " W" (convención
 // API-Football). Sin él, la búsqueda devuelve el varonil — dato del
 // equipo equivocado. Códigos ESPN de SOCCER_COVERAGE_LEAGUES.
-export const FEMALE_LEAGUE_CODES = new Set([
-  'esp.w.1', 'eng.w.1', 'mex.w.1', 'usa.nwsl', 'uefa.wchampions',
-]);
+export { FEMALE_LEAGUE_CODES };
 
+// Equivalencias verificadas en la misma pareja y horario de ESPN y API-Football.
+// No resolver por coincidencias parciales (filiales, homónimos y categorías).
+const aliases = new Map([
+  [47, 'tottenham hotspur'], [217, 'braga'], [2945,'al hazem'],
+  [2933,'al qadsiah'], [2929,'al ahli'],
+]);
 
 export class RateLimitedError extends Error {
   constructor(message = 'rate_limited') { super(message); this.name = 'RateLimitedError'; }
@@ -118,11 +122,12 @@ export function extractFixtureValues(teams, homeTeamId, awayTeamId) {
   if (!Array.isArray(teams)) return null;
   const home = teams.find((t) => t.teamId === homeTeamId) || null;
   const away = teams.find((t) => t.teamId === awayTeamId) || null;
-  if (!home || !away) return null;
-  const homeXg = typeof home.xg === 'number' ? home.xg : null;
-  const awayXg = typeof away.xg === 'number' ? away.xg : null;
-  const homeCorners = typeof home.corners === 'number' ? home.corners : null;
-  const awayCorners = typeof away.corners === 'number' ? away.corners : null;
+  if (!home || !away || homeTeamId===awayTeamId ||
+      teams.filter(t=>t.teamId===homeTeamId || t.teamId===awayTeamId).length!==2) return null;
+  const homeXg = Number.isFinite(home.xg) && home.xg >= 0 ? home.xg : null;
+  const awayXg = Number.isFinite(away.xg) && away.xg >= 0 ? away.xg : null;
+  const homeCorners = Number.isInteger(home.corners) && home.corners >= 0 ? home.corners : null;
+  const awayCorners = Number.isInteger(away.corners) && away.corners >= 0 ? away.corners : null;
   return {
     homeXg: homeXg !== null && awayXg !== null ? homeXg : null,
     awayXg: homeXg !== null && awayXg !== null ? awayXg : null,
@@ -203,7 +208,7 @@ export function buildUniverse(matches, startMs, endMs) {
     for (const side of [m?.home, m?.away]) {
       const name = side?.name;
       if (!name) continue;
-      const normalized = normalizeTeamName(name);
+      const normalized = teamKey(name, m.league);
       if (!normalized || byKey.has(normalized)) continue;
       byKey.set(normalized, {
         name,
@@ -335,6 +340,8 @@ export async function runBatch({
   fetchSchedule = fetchDailySchedule,
   fetchFn = globalThis.fetch,
   writeLog = true,
+  // En un clon efímero, outPath guarda el progreso y publishPath solo la tabla apta.
+  publishPath = null,
 } = {}) {
   const startedAt = Date.now();
   const season = Number(dateStr.slice(0, 4));
@@ -401,6 +408,7 @@ export async function runBatch({
   if (!espnAlive && schedToday.length === 0 && schedYesterday.length === 0) {
     return finish({ exitCode: 1, reason: 'ERROR ESPN caído (sin universo)', stats: emptyStats(requestsUsed) });
   }
+  const missingBoards = (schedToday.missingBoards?.length ?? 0) + (schedYesterday.missingBoards?.length ?? 0);
   const universe = buildUniverse(schedToday, windowStartMs, windowEndMs);
   logLine(`[batch] universo: ${universe.length} equipos [09:30 ${dateStr}, 09:30 ${addDaysStr(dateStr, 1)})`);
   // También recoger los partidos terminados aunque los equipos descansen hoy.
@@ -413,7 +421,8 @@ export async function runBatch({
   }
 
   // Paso 2 — mapa de IDs.
-  const map = readJsonFile(mapPath, {});
+  const checkpoint = Boolean(publishPath);
+  const map = checkpoint ? {} : readJsonFile(mapPath, {});
   const todayIso = new Date().toISOString().slice(0, 10);
   let mapChanged = false;
   const teamIdByNormalized = new Map();
@@ -422,12 +431,12 @@ export async function runBatch({
     if (entry?.apiFootballId) teamIdByNormalized.set(u.normalized, entry.apiFootballId);
   }
   for (const u of universe) {
-    if (teamIdByNormalized.has(u.normalized)) continue;
+    if (checkpoint || teamIdByNormalized.has(u.normalized)) continue;
     const entry = map[u.normalized];
     if (entry?.unmapped && entry.retryAfter && entry.retryAfter > todayIso) continue; // reintento a 7 días
     if (requestsUsed >= budget - 3) { logLine(`[batch] sin presupuesto para resolver ${u.name}`); break; }
     try {
-      const female = FEMALE_LEAGUE_CODES.has(u.leagueCode);
+      const female = u.normalized.startsWith('w:');
       const res = await xgClient.resolveTeam(u.name, female);
       countReq();
       if (Number.isInteger(res.teamId)) {
@@ -451,6 +460,9 @@ export async function runBatch({
 
   // Estado previo (acumulativo).
   const prevTable = readJsonFile(outPath, null);
+  if (checkpoint && existsSync(outPath) && (!prevTable?.teams || prevTable.schemaVersion !== 1)) {
+    throw new Error('Historial xG inválido. No se sobrescribe.');
+  }
   const prevTeams = (prevTable && typeof prevTable.teams === 'object' && prevTable.teams) || {};
   const prevGeneratedAt = prevTable?.generatedAtUtc || null;
   const prevAgeH = prevGeneratedAt ? (Date.now() - Date.parse(prevGeneratedAt)) / 3600000 : Infinity;
@@ -464,6 +476,8 @@ export async function runBatch({
 
   // Paso 3a — incremental: fixtures nuevos de equipos con historia.
   const newRecordsByTeam = new Map(); // normalized -> record[]
+  let completedLists = 0, missingStats = 0, statsErrors = 0;
+  const observedAt = new Map();
   const fixtureStatsCache = new Map(); // fixtureId -> teams[] (respuesta recortada)
   const addRecord = (normalized, record) => {
     if (!newRecordsByTeam.has(normalized)) newRecordsByTeam.set(normalized, []);
@@ -474,6 +488,7 @@ export async function runBatch({
     const res = await xgClient.stats(fixture.fixtureId);
     countReq();
     const teams = Array.isArray(res.teams) ? res.teams : [];
+    observedAt.set(fixture.fixtureId, res.observedAt ?? new Date().toISOString());
     fixtureStatsCache.set(fixture.fixtureId, teams);
     return teams;
   };
@@ -487,11 +502,13 @@ export async function runBatch({
       teams = await fetchStatsForFixture(fixture);
     }
     const values = extractFixtureValues(teams, fixture.homeTeamId, fixture.awayTeamId);
-    if (!values) return true;
+    if (!values || (values.homeXg === null && values.homeCorners === null)) { missingStats++; return true; }
     for (const { teamId, record } of fixtureToTeamRecords(fixture, values)) {
       if (!teamIdsInvolved.has(teamId)) continue;
       const normalized = [...teamIdByNormalized.entries()].find(([, id]) => id === teamId)?.[0];
-      if (normalized) addRecord(normalized, record);
+      if (normalized) addRecord(normalized, { ...record, provider:'api-sports', teamId,
+        opponentId:teamId === fixture.homeTeamId ? fixture.awayTeamId : fixture.homeTeamId,
+        leagueId:fixture.leagueId ?? null, observedAt:observedAt.get(fixture.fixtureId) ?? new Date().toISOString() });
     }
     return true;
   };
@@ -527,11 +544,13 @@ export async function runBatch({
       }
       countReq();
       // Mapa gratis desde la lista: id + nombre de cada equipo visto.
+      if (!Array.isArray(list?.fixtures)) continue;
+      completedLists++;
       let mapDirty = false;
-      for (const fx of (list.fixtures || [])) {
+      for (const fx of checkpoint ? [] : list.fixtures) {
         for (const [teamId, teamName] of [[fx.homeTeamId, fx.homeTeamName], [fx.awayTeamId, fx.awayTeamName]]) {
           if (!Number.isInteger(teamId) || !teamName) continue;
-          const key = normalizeTeamName(teamName);
+          const key = teamKey(teamName, fx.leagueName);
           if (!key || map[key]?.apiFootballId) continue;
           map[key] = { apiFootballId: teamId, league: null, lastSeen: todayIso };
           mapDirty = true;
@@ -547,15 +566,22 @@ export async function runBatch({
             fx.homeTeamId === fx.awayTeamId) continue;
         const pairs = finished.filter(m => Date.parse(m.gameDate) === Date.parse(fx.date) &&
           ['home','away'].every(side => {
-            const key = normalizeTeamName(m[side].name);
+            const key = teamKey(m[side].name, m.league);
             const id = fx[side+'TeamId'];
             const mapped = teamIdByNormalized.get(key) ?? map[key]?.apiFootballId;
-            return key && (mapped ? mapped === id : key === normalizeTeamName(fx[side+'TeamName']));
+            const actual = teamKey(fx[side+'TeamName'], fx.leagueName);
+            if (checkpoint) return key && (!mapped || mapped === id) &&
+              (key === actual || aliases.get(id) === key);
+            return key && (mapped ? mapped === id : key === actual);
           }));
         if (pairs.length !== 1) continue;
+        if (checkpoint && ['home','away'].some(side => {
+          const previous = prevTeams[teamKey(pairs[0][side].name,pairs[0].league)]?.apiFootballId;
+          return previous && previous !== fx[side+'TeamId'];
+        })) continue;
         for (const side of ['home','away']) {
           const name = pairs[0][side].name;
-          const normalized = normalizeTeamName(name);
+          const normalized = teamKey(name, pairs[0].league);
           const id = fx[side+'TeamId'];
           if (prevTeams[normalized]?.apiFootballId && prevTeams[normalized].apiFootballId !== id) continue;
           if (!tracked.has(normalized)) tracked.set(normalized,{name,normalized});
@@ -580,6 +606,7 @@ export async function runBatch({
           seenIds.add(fx.fixtureId);
         } catch (err) {
           if (err instanceof RateLimitedError || err instanceof SuspendedError) throw err;
+          statsErrors++;
           logLine(`[batch] stats ${fx.fixtureId} falló (${err.message}); queda pendiente`);
         }
       }
@@ -627,14 +654,15 @@ export async function runBatch({
     // El denominador solo incluye la jornada actual. El histórico sigue en nextTeams.
     for (const {normalized} of universe) {
       const t = nextTeams[normalized];
-      if (t.xgFor !== null) teamsWithData += 1;
+      if (Number.isFinite(t.xgFor) && t.xgFor > 0) teamsWithData += 1;
       if (t.cornersFor !== null) teamsWithCorners += 1;
     }
     const teamsRequested = universe.length;
     const coveragePct = teamsRequested > 0 ? Math.round((teamsWithData / teamsRequested) * 100) : null;
-    const pushRecommended = coveragePct !== null && coveragePct >= 50;
+    const pushRecommended = teamsRequested > 0 && teamsWithData * 2 >= teamsRequested &&
+      (!checkpoint || (exitCode === 0 && !missingBoards && !statsErrors && completedLists === datesToCheck.length));
     const stats = {
-      teamsRequested, trackedTeams:tracked.size, teamsUpdated, teamsWithData, teamsWithCorners,
+      completedLists, missingStats, missingBoards, statsErrors, teamsRequested, trackedTeams:tracked.size, teamsUpdated, teamsWithData, teamsWithCorners,
       teamsBackfilled, requestsUsed, requestsBudget: budget, coveragePct, pushRecommended,
     };
     const now = new Date();
@@ -647,11 +675,16 @@ export async function runBatch({
       teams: nextTeams,
       stats,
     };
-    // El archivo se escribe SIEMPRE: es el estado de acumulación y de
-    // dedup (sin él, la próxima corrida re-descargaría los mismos
-    // fixtures). El gate de cobertura ≥50% vive en el CRON, que decide
-    // el push (spec §1.5); aquí solo se reporta pushRecommended.
+    if (checkpoint) {
+      table.collectionDate = dateStr;
+      table.provider = 'api-sports';
+      // Guardar únicamente evidencia observada, nunca equipos vacíos futuros.
+      for (const [key,team] of Object.entries(table.teams)) if (!team.fixtures?.length) delete table.teams[key];
+      if (completedLists < datesToCheck.length || statsErrors) exitCode = 1;
+      if (missingBoards) logLine('::warning::Calendario parcial. Se conserva la tabla operativa.');
+    }
     writeJsonFile(outPath, table);
+    if (checkpoint && pushRecommended) writeJsonFile(publishPath, table);
     logLine(`[batch] agregado: updated=${teamsUpdated} withData=${teamsWithData} withCorners=${teamsWithCorners} backfilled=${teamsBackfilled} cobertura=${coveragePct}% req=${requestsUsed}/${budget} push=${pushRecommended ? 'SÍ' : 'NO (acumulando)'}`);
     return finish({ exitCode, reason: `OK: archivo escrito (cobertura ${coveragePct}%, push ${pushRecommended ? 'recomendado' : 'no recomendado'})${stopNote ? ` — ${stopNote}` : ''}`, stats });
   }
@@ -678,7 +711,8 @@ function parseArgs(argv) {
   const out = { _: [] };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === '--dry-run') out.dryRun = true;
+    if (a === '--daily') out.daily = true;
+    else if (a === '--dry-run') out.dryRun = true;
     else if (a === '--base-url') out.baseUrl = argv[++i];
     else if (a === '--log') out.logPath = argv[++i];
     else if (a === '--out') out.outPath = argv[++i];
@@ -714,7 +748,19 @@ async function main() {
     }, null, 2));
     process.exit(0);
   }
+  if (args.daily) {
+    args.outPath = join(REPO_ROOT, 'data', 'team_xg_history.json');
+    args.publishPath = join(REPO_ROOT, 'data', 'team_xg.json');
+    const today = cdmxTodayStr();
+    if (readJsonFile(args.outPath, null)?.collectionDate === today ||
+        Date.now() < Date.parse(today+'T14:00:00Z')) {
+      console.log('xG diario ya registrado o pendiente de las 08:00 CDMX');
+      return;
+    }
+  }
   const result = await runBatch({
+    publishPath: args.publishPath,
+    writeLog: !args.daily,
     baseUrl: args.baseUrl,
     outPath: args.outPath,
     mapPath: args.mapPath,
@@ -722,6 +768,13 @@ async function main() {
     dateStr: args.dateStr,
   });
   console.log(JSON.stringify({ op: 'run', ...result }, null, 2));
+  // Si no hay cupo o cartelera, evitar repetir consultas cada 15 minutos.
+  if (args.daily && !result.stats.requestsBudget) {
+    const old = readJsonFile(args.outPath, null);
+    if (!old && existsSync(args.outPath)) throw new Error('Historial xG ilegible');
+    writeJsonFile(args.outPath, {...(old ?? {schemaVersion:1,teams:{}}),
+      collectionDate:cdmxTodayStr(), lastAttempt:{at:new Date().toISOString(),status:result.exitCode?'error':'skipped'}});
+  }
   process.exit(result.exitCode);
 }
 

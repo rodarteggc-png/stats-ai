@@ -113,6 +113,8 @@ export function buildPaperEntry(pick = {}, opts = {}) {
     // E2 (2026-11-16): tier y proveedor de la cuota, para que el registro
     // paper no mezcle picks sharp con picks ESPN.
     oddsProvider: pick.oddsProvider || null,
+    evOfferedPct: placedOdds && Number.isFinite(pick.evOfferedPct) ? pick.evOfferedPct : null,
+    marketEdgePp: placedOdds && Number.isFinite(pick.marketEdgePp) ? pick.marketEdgePp : null,
     evNoVig: Boolean(pick.evNoVig),
     fairOdds: pick.fairOdds || null,
     ratingsSource: pick.ratingsSource || null,

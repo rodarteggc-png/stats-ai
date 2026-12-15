@@ -436,12 +436,16 @@ test('C4: dry-run clásico no registra en el ledger ni espeja LEDGER al canal', 
   // El mock usa el formato plano sin provider; parseEspnNbaOdds usa el
   // default 'DraftKings' (en vivo ESPN siempre trae provider Draft Kings).
   assert.equal(result.toSend[0].oddsProvider, 'DraftKings');
-  // E3: el EV del pick ESPN se mide contra la cuota justa sin vig.
+  // La cuota justa queda como referencia separada del EV ofrecido.
   // Mock ML -105/+115 (1.95/2.15): removeVig → home sin vig 52.44% →
   // fairOdds 1.91. (El mock es underround —1.95/2.15 suman 0.978— así que la
   // cuota justa queda POR DEBAJO del precio retail; en vivo DK siempre es
   // overround y fairOdds > odds.)
-  assert.equal(result.toSend[0].evNoVig, true);
+  const [pick] = result.toSend;
+  assert.equal(pick.evNoVig, false);
+  assert.equal(pick.evPct, (parseFloat(pick.prob)/100 * Number(pick.odds) - 1)*100);
+  assert.equal(pick.evOfferedPct, pick.evPct);
+  assert.ok(Number.isFinite(pick.marketEdgePp));
   assert.equal(result.toSend[0].fairOdds, 1.91);
   // El ledger en disco no cambia...
   assert.deepEqual(snapshotFile(ledgerFile), ledgerBefore);

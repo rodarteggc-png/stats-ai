@@ -43,7 +43,7 @@ import { getRefereeProfile } from '../src/services/refereeService.js';
 import { analyzeLineMovement } from '../src/services/lineMovementService.js';
 import { calculateKellyStake } from '../src/utils/kelly.js';
 import { evaluateBankroll, trimSlateToExposure, BANKROLL } from '../src/utils/bankroll.js';
-import { removeVig, noVigFromSingleSide, expectedValuePct, edgePp, deriveDoubleChanceMarket, isModelOutlier, getConfidenceTier } from '../src/utils/marketMath.js';
+import { removeVig, expectedValuePct, edgePp, deriveDoubleChanceMarket, isModelOutlier, getConfidenceTier } from '../src/utils/marketMath.js';
 
 // Umbral mínimo de Valor Esperado real (p·cuota − 1) para publicar una selección
 const MIN_EV_PCT = 2.0;
@@ -418,6 +418,8 @@ export function buildLedgerEntry(pick, effectiveStake = null) {
     // un tier fabricado; el espejo de Telegram lleva los mismos valores.
     oddsSource: pick.oddsSource || null,
     oddsProvider: pick.oddsProvider || null,
+    evOfferedPct: pick.evOfferedPct ?? null,
+    marketEdgePp: pick.marketEdgePp ?? null,
     evNoVig: Boolean(pick.evNoVig),
     fairOdds: pick.fairOdds || null,
     stakeUnits: observedStake(effectiveStake),
@@ -1799,11 +1801,21 @@ export function resolveOddsProvenance(opp) {
   markRealPrice(m.market?.hasRealOdds);
 }
 
+// Sin una distribución de reembolsos no hay EV binario para líneas
+// enteras, cuartos asiáticos ni líneas ausentes en totales y hándicaps.
+export function offeredEV(opp, probPct) {
+  if (!hasRealPrice(opp)) return null;
+  const market = parsePickMarket(opp.pick, opp.type, opp.market);
+  if (['total','spread'].includes(market.kind) && Math.abs(market.line % 1) !== 0.5) return null;
+  const ev = expectedValuePct(probPct, parseValidDecimalOdds(opp.odds));
+  return Number.isFinite(ev) ? ev : null;
+}
+
 /**
  * E3 (2026-11-16): probabilidad sin vig del lado apostado para precios 'espn'.
  * Usa removeVig con AMBOS lados del mercado cuando existen (spread home/away,
  * over/under, ML home/away, 1X2 home/draw/away); si falta un lado, devuelve
- * NaN y el llamador estima con noVigFromSingleSide. Devuelve prob 0-100 o NaN.
+ * NaN. El precio de un lado por sí solo no determina el margen.
  */
 export function espnNoVigProb(opp) {
   const m = opp.match || {};
@@ -1833,9 +1845,10 @@ export function espnNoVigProb(opp) {
   if (isTotal) {
     if (over && under) { prices = [over, under]; sideIdx = isOver ? 0 : 1; }
   } else if (isMl) {
-    if (/empate|draw/i.test(opp.pick || '') && homeMl && drawMl && awayMl) {
+    if (drawMl || /1x2|empate|draw/i.test(`${opp.pick} ${opp.type}`)) {
+      if (!(homeMl && drawMl && awayMl)) return NaN;
       prices = [homeMl, drawMl, awayMl];
-      sideIdx = 1;
+      sideIdx = /empate|draw/i.test(opp.pick) ? 1 : isHomeSide ? 0 : 2;
     } else if (homeMl && awayMl) {
       prices = [homeMl, awayMl];
       sideIdx = isHomeSide ? 0 : 1;
@@ -1844,7 +1857,7 @@ export function espnNoVigProb(opp) {
     prices = [spreadHome, spreadAway];
     sideIdx = isHomeSide ? 0 : 1;
   }
-  if (!prices) return NaN;
+  if (!prices || (opp.odds != null && prices[sideIdx] !== Number(opp.odds))) return NaN;
   const nv = removeVig(prices);
   if (!nv || !Number.isFinite(nv.probs[sideIdx])) return NaN;
   return nv.probs[sideIdx] * 100;
@@ -1914,11 +1927,12 @@ export function classifyOpportunity(opp = {}) {
   // P3a (2026-11-16): el piso de EV aplica a TODOS, incluidas las Bases de
   // Confianza. Antes una Base a 65% @1.25 (EV -18.75%) saltaba este filtro;
   // su certeza no compensa apostar con EV negativo.
+  if (opp.evPct === null) return deny('ev_unavailable', 'No hay EV verificable para esta línea');
   if (!(opp.evPct >= MIN_EV_PCT)) return deny('ev_below_min', `EV ${opp.evPct ?? '?'}% < ${MIN_EV_PCT}%`);
 
   // P2 (2026-11-16): el modelo no puede discrepar del mercado más de 12 pp.
   // El campo ya se calculaba (MAX_MODEL_MARKET_GAP_PP) y ninguna línea lo leía.
-  if (opp.marketOutlier) return deny('market_outlier', `Modelo ${parseFloat(opp.prob) || '?'}% vs mercado sin vig: brecha > ${MAX_MODEL_MARKET_GAP_PP} pp`);
+  if (opp.marketOutlier) return deny('market_outlier', `Modelo ${parseFloat(opp.prob) || '?'}% vs referencia de mercado: brecha > ${MAX_MODEL_MARKET_GAP_PP} pp`);
 
   if (!consensusLabel(opp.consensus?.votesPassed) || opp.consensus.votesPassed < 2) {
     const detail = opp.consensus?.badgeText || opp.consensus?.vote1Reason || opp.consensus?.vote3Reason || opp.consensus?.keyPlayerOutReason || 'Menos de 2 de 3 votos del Tribunal';
@@ -3390,35 +3404,25 @@ export function buildOpportunitiesAndTopSlate({
     opp.rawProb = opp.prob;
     opp.prob = `${calibrated}%`;
 
-    // E3 (2026-11-16): probabilidad sin vig del mercado. Para 'espn' se calcula
-    // con AMBOS lados vía removeVig (espnNoVigProb); si falta un lado, se estima
-    // con noVigFromSingleSide. El forEach prefiere marketNoVigProb si el builder
-    // ya lo puso (p. ej. totales de fútbol).
-    const espnNv = opp.oddsSource === 'espn' ? espnNoVigProb(opp) : NaN;
-    const marketNoVig = Number.isFinite(opp.marketNoVigProb)
-      ? opp.marketNoVigProb
-      : (opp.oddsSource === 'espn'
-        ? (Number.isFinite(espnNv) ? espnNv : noVigFromSingleSide(opp.odds) * 100)
-        : (opp.oddsSource === 'market' || opp.oddsSource === 'assumed' ? noVigFromSingleSide(opp.odds) * 100 : NaN));
-    opp.marketOutlier = !isPlayerIndividualProp(opp) && isModelOutlier(calibrated, marketNoVig, MAX_MODEL_MARKET_GAP_PP);
-
-    // El edge debe medirse con la probabilidad CALIBRADA contra la cuota real (sin pisos artificiales).
-    // E3: para precios 'espn', el EV se mide contra la cuota JUSTA sin vig
-    // (1/probSinVig), no contra el precio retail con vig: es la ventaja contra
-    // la valoración del mercado, no el pago realizable. Se registra fairOdds
-    // y evNoVig para que el ledger lo distinga de un EV sharp.
-    let evOdds = opp.odds;
-    if (opp.oddsSource === 'espn' && Number.isFinite(marketNoVig) && marketNoVig > 0 && marketNoVig < 100) {
-      evOdds = Number((100 / marketNoVig).toFixed(2));
-      opp.fairOdds = evOdds;
-      opp.evNoVig = true;
-    }
-    const honestEdge = edgePp(calibrated, evOdds);
-    opp.evPct = expectedValuePct(calibrated, evOdds);
+    // El precio sin margen solo sirve para comparar probabilidades. El pago
+    // por acertar es la cuota ofrecida. Nunca usar una cuota teórica para aprobar.
+    const marketNoVig = Number.isFinite(opp.marketNoVigProb) ? opp.marketNoVigProb
+      : opp.oddsSource === 'espn' ? espnNoVigProb(opp) : NaN;
+    const paired = marketNoVig > 0 && marketNoVig < 100;
+    // Con un solo lado se conoce únicamente la probabilidad implícita.
+    // Aplicar el mismo límite de riesgo sin inventar el margen de la casa.
+    const guard = paired ? marketNoVig : 100 / Number(opp.odds);
+    opp.marketOutlier = !isPlayerIndividualProp(opp) && isModelOutlier(calibrated, guard, MAX_MODEL_MARKET_GAP_PP);
+    opp.marketEdgePp = paired ? calibrated - marketNoVig : null;
+    opp.fairOdds = paired ? Number((100 / marketNoVig).toFixed(2)) : null;
+    opp.evNoVig = false;
+    opp.evPct = opp.evOfferedPct = offeredEV(opp, calibrated);
+    const honestEdge = edgePp(calibrated, opp.odds);
     opp.edgeContext = opp.edgeStr;
     if (Number.isFinite(honestEdge)) {
       opp.edgeVal = Number(honestEdge.toFixed(2));
-      opp.edgeStr = `Edge ${honestEdge >= 0 ? '+' : ''}${honestEdge.toFixed(1)} pp | EV ${opp.evPct >= 0 ? '+' : ''}${opp.evPct.toFixed(1)}%`;
+      const evText = opp.evPct === null ? 'sin estimar' : `${opp.evPct >= 0 ? '+' : ''}${opp.evPct.toFixed(1)}%`;
+      opp.edgeStr = `Edge ${honestEdge >= 0 ? '+' : ''}${honestEdge.toFixed(1)} pp | EV ${evText}`;
     }
 
     opp.consensus = evaluateEnsembleConsensus({
@@ -3435,10 +3439,7 @@ export function buildOpportunitiesAndTopSlate({
 
     opp.confidence = getConfidenceTier({
       probPct: calibrated,
-      // E3: para 'espn' el tier se calcula con la cuota justa sin vig (evOdds),
-      // igual que evPct; el Tier A sigue fuera de alcance para 'espn' porque
-      // getConfidenceTier solo lo da con precio sharp ('market'/'derived').
-      odds: evOdds,
+      odds: opp.evPct === null ? null : opp.odds,
       votesPassed: opp.consensus?.votesPassed || 0,
       oddsSource: opp.oddsSource
     });
@@ -5127,6 +5128,8 @@ export async function runAlertEngine(options = {}) {
             ratingsSource: pick.ratingsSource || null,
             oddsSource: pick.oddsSource || null,
             oddsProvider: pick.oddsProvider || null,
+            evOfferedPct: pick.evOfferedPct ?? null,
+            marketEdgePp: pick.marketEdgePp ?? null,
             evNoVig: Boolean(pick.evNoVig),
             fairOdds: pick.fairOdds || null,
             stakeUnits: effectiveStake,
@@ -5306,7 +5309,7 @@ export async function runAlertEngine(options = {}) {
       // E2 (2026-11-16): el tier se muestra siempre. 'espn' es precio real de
       // ESPN/DraftKings (segundo nivel, no sharp); 'market' es Pinnacle/Bet365.
       ...(pick.oddsSource === 'espn'
-        ? [`💰 *Cuota ESPN (2º nivel):* \`${pick.odds}\` (${pick.oddsProvider || 'DraftKings'})`, `  _Precio real de ESPN, no de Pinnacle. EV medido sin vig._`, ``]
+        ? [`💰 *Cuota ESPN (2º nivel):* \`${pick.odds}\` (${pick.oddsProvider || 'DraftKings'})`, `  _EV calculado con la cuota disponible en ESPN._`, ``]
         : [`💰 *Cuota de Mercado:* \`${pick.odds}\`${pick.sharpBookmaker ? ` (${pick.sharpBookmaker}${pick.isPinnacle ? ' Sharp' : ''})` : ''}`]),
       `📈 *Ventaja Cuantitativa:* *${pick.edgeStr}*`,
       ``,
@@ -5352,6 +5355,8 @@ export async function runAlertEngine(options = {}) {
         ratingsSource: pick.ratingsSource || null,
         oddsSource: pick.oddsSource || null,
         oddsProvider: pick.oddsProvider || null,
+        evOfferedPct: pick.evOfferedPct ?? null,
+        marketEdgePp: pick.marketEdgePp ?? null,
         evNoVig: Boolean(pick.evNoVig),
         fairOdds: pick.fairOdds || null,
         stakeUnits: effectiveStake,

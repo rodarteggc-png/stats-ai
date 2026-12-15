@@ -105,7 +105,7 @@ export function formatFutureMultiSport(report) {
       `*${index + 1}. ${safeText(pick.game)}* (${safeText(pick.sport)})`,
       `${safeText(pick.pick)} @ *${Number(pick.odds).toFixed(2)}*${pick.oddsSource === 'espn' ? ' (ESPN 2º nivel)' : ''}`,
       `Probabilidad calibrada: *${capDisplayedProb(parseFloat(pick.prob)).toFixed(1)}%* | EV estimado: ${Number(pick.evPct).toFixed(1)}% | Consenso: ${pick.consensus.votesPassed}/3`,
-      ...(pick.oddsSource === 'espn' ? ['Cuota ESPN (2º nivel): precio de DraftKings, no Pinnacle. EV medido sin vig.'] : []),
+      ...(pick.oddsSource === 'espn' ? ['Precio de DraftKings (no Pinnacle) vía ESPN (2º nivel). EV calculado con el precio ofrecido.'] : []),
       `Inicio: ${safeText(pick.gameDate)} | Casa: ${safeText(pick.oddsSource === 'espn' ? (pick.oddsProvider || 'DraftKings') : pick.match?.market?.sharpBookmaker)}`,
       `Cuota actualizada: ${safeText(pick.match?.market?.updatedAt)}`,
       pick.previous ? `Primera observacion: ${pick.previous.odds.toFixed(2)} (${safeText(pick.previous.at)}); cambio ${((Number(pick.odds) / pick.previous.odds - 1) * 100).toFixed(1)}%.` : 'Sin observacion previa de esta seleccion.',
@@ -130,7 +130,7 @@ export function formatFutureMultiSport(report) {
     `Red: ${report.usage.requests}/60 peticiones. API-Football: ${report.usage.apiFootball?.requests ?? 0}/30; saldo ${report.usage.apiFootball?.remaining ?? '?'}; reserva observada 10.`,
     `The Odds API: ${report.usage.oddsCalls} peticiones; creditos reportados ${report.usage.oddsCredits} (si el proveedor informa consumo). Cada peticion puede costar varios creditos.`,
     'Cobertura parcial: hasta 6 partidos de futbol y 4 por cada otro deporte. Datos faltantes y mercados sin precio se omiten; en futbol a 48h se aceptan cuotas actualizadas en las ultimas 12 h (las de hoy exigen 15 min).',
-    'Cuotas ESPN (2º nivel): precio de DraftKings, no Pinnacle; su EV se mide sin vig y no es el pago realizable.',
+    'Las cuotas de ESPN se identifican como segundo nivel. El EV usa el precio ofrecido.',
     'Son candidatos, no picks oficiales: no se publican al canal, no se registran en el ledger y requieren revisar alineaciones y cuotas cerca del inicio.',
     'No se confirma RLM, no se garantiza acierto y no se aumenta el limite contratado ni se compra cuota adicional.'
   );

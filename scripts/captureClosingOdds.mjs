@@ -254,9 +254,10 @@ export function extractClosing(pick, espnOdds, homeName, awayName) {
     const closing = americanToDecimal(side?.close?.odds);
     const open = americanToDecimal(side?.open?.odds);
     if (!closing) return { ok: false, reason: 'ESPN sin cuota de cierre para el total', ...base };
-    const oppositeOdds = parseLineNumber(other?.close?.line) === closeLine ? americanToDecimal(other?.close?.odds) : null;
+    const oppositeLine = parseLineNumber(other?.close?.line);
+    const oppositeOdds = oppositeLine === closeLine ? americanToDecimal(other?.close?.odds) : null;
     const dv = devigDecimal(closing, [oppositeOdds].filter(Boolean));
-    return { ok: true, oppositeOdds, lineMoved: false, openLine, closingLine: closeLine, openOdds: open, closingOdds: closing, closingOddsNoVig: dv.noVig, vigFactor: dv.vigFactor, clvPct: clvPct(placed, closing), ...base };
+    return { ok: true, oppositeLine, oppositeOdds, market:mkt.market, period:'full_game', lineMoved: false, openLine, closingLine: closeLine, openOdds: open, closingOdds: closing, closingOddsNoVig: dv.noVig, vigFactor: dv.vigFactor, clvPct: clvPct(placed, closing), ...base };
   }
 
   if (mkt.market === 'spread') {
@@ -273,9 +274,10 @@ export function extractClosing(pick, espnOdds, homeName, awayName) {
     const closing = americanToDecimal(ps?.close?.odds);
     const open = americanToDecimal(ps?.open?.odds);
     if (!closing) return { ok: false, reason: 'ESPN sin cuota de cierre para el spread', ...base };
-    const oppositeOdds = parseLineNumber(other?.close?.line) === -closeLine ? americanToDecimal(other?.close?.odds) : null;
+    const oppositeLine = parseLineNumber(other?.close?.line);
+    const oppositeOdds = oppositeLine === -closeLine ? americanToDecimal(other?.close?.odds) : null;
     const dv = devigDecimal(closing, [oppositeOdds].filter(Boolean));
-    return { ok: true, oppositeOdds, lineMoved: false, openLine, closingLine: closeLine, openOdds: open, closingOdds: closing, closingOddsNoVig: dv.noVig, vigFactor: dv.vigFactor, clvPct: clvPct(placed, closing), ...base };
+    return { ok: true, oppositeLine, oppositeOdds, market:mkt.market, period:'full_game', lineMoved: false, openLine, closingLine: closeLine, openOdds: open, closingOdds: closing, closingOddsNoVig: dv.noVig, vigFactor: dv.vigFactor, clvPct: clvPct(placed, closing), ...base };
   }
 
   // moneyline / 1X2
@@ -615,7 +617,8 @@ export async function captureForPick(pick, fetchFn = globalThis.fetch, cache = n
     game: pick.game, gameDate: pick.gameDate, pick: pick.pick,
     placedOdds: Number(pick.placedOdds || pick.odds),
     openOdds: ext.openOdds ?? null, openLine: ext.openLine ?? null,
-    oppositeOdds: ext.oppositeOdds ?? null,
+    period:ext.period ?? null, market:ext.market ?? null,
+    oppositeLine:ext.oppositeLine ?? null, oppositeOdds: ext.oppositeOdds ?? null,
     closingLine: ext.closingLine ?? null, closingOdds: ext.closingOdds ?? null,
     closingOddsNoVig: ext.closingOddsNoVig ?? null, vigFactor: ext.vigFactor ?? null,
     clvPct: ext.clvPct ?? null, beatClosingLine: ext.clvPct !== null ? ext.clvPct > 0 : null,

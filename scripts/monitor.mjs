@@ -1,5 +1,7 @@
 // Observaciones prospectivas. No se importan en el récord ni se envían al bot.
 import fs from 'node:fs';
+import {execFileSync} from 'node:child_process';
+import {challenger,spec} from '../src/utils/challenger.js';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
@@ -11,6 +13,16 @@ import { evidenceExclusion } from './backtest.js';
 import { fresh } from '../src/services/sportEvidence.js';
 import { isTeamXgStale, isValidTeamXgTable, TEAM_XG_MIN_N } from '../src/services/teamXgTable.js';
 
+function revision() {
+  if (process.env.GITHUB_SHA) return process.env.GITHUB_SHA;
+  try {
+    if (execFileSync('git',['status','--porcelain','--','src','scripts','experiments']).length) return null;
+    return execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
+  } catch { return null; }
+}
+const run = {revision:revision(),runId:process.env.GITHUB_RUN_ID ?? null,attempt:process.env.GITHUB_RUN_ATTEMPT ?? null,
+  trigger:process.env.GITHUB_EVENT_NAME ?? 'local',
+  initiator:['external-ai','validation'].includes(process.env.CAPTURE_ORIGIN) ? process.env.CAPTURE_ORIGIN : 'unspecified'};
 const minute = 60000;
 const iso = ms => new Date(ms).toISOString();
 function counts(values) {
@@ -42,7 +54,7 @@ export function observe(opp, now) {
   const id = createHash('sha256').update(JSON.stringify(key)).digest('hex');
   return {row:{...row, id, candidateId:opp.id, timestamp:iso(now), origin:'shadow', source:'shadow',
     decision:opp.vetoReason ? 'rejected' : 'approved', veto:opp.vetoReason ?? null,
-    revision:process.env.GITHUB_SHA ?? null}};
+    ...run}};
 }
 
 export function report(rows, results) {
@@ -71,7 +83,7 @@ export function report(rows, results) {
 }
 
 export async function monitor({dir=dataDir, apply=false, clock=Date.now, fetchImpl=fetch,
-  scan=runAlertEngine, force=false, capture=captureForPick, grade=gradePendingPicks}={}) {
+  scan=runAlertEngine, predict=challenger, force=false, capture=captureForPick, grade=gradePendingPicks}={}) {
   const read = name => readJsonLines(path.join(dir,'shadow_'+name+'.jsonl'));
   const append = (name,items) => {
     if (apply && items.length) fs.appendFileSync(path.join(dir,'shadow_'+name+'.jsonl'),
@@ -116,7 +128,7 @@ export async function monitor({dir=dataDir, apply=false, clock=Date.now, fetchIm
   }));
   append('results',added);
   results.push(...added);
-  const summary={retried:missing.length,confirmations:confirmations.length,due:due.length,quotes:quotes.length,graded:added.length,pendingReview:skipped.length};
+  const summary={...run,checkedAt:iso(now),lastScan:history.at(-1)?.observedAt ?? null,retried:missing.length,confirmations:confirmations.length,due:due.length,quotes:quotes.length,graded:added.length,pendingReview:skipped.length};
   if (force || !fresh(history.at(-1)?.observedAt,now,150*minute)) {
     const slate=await scan({monitorOnly:true,dateRange:'hoy_y_manana',maxHoursAhead:24});
     const decisions=[...slate.approvedOpps,...slate.vetoedOpps];
@@ -131,13 +143,22 @@ export async function monitor({dir=dataDir, apply=false, clock=Date.now, fetchIm
       row.priceObservation=q.ok ? q.record : null;
       row.unavailable=q.ok ? null : q.reason ?? 'unavailable';
       row.priceCheck=evidenceExclusion(row) ?? 'matched';
+      const predictedAt=iso(clock());
+      try {
+        row.challenger=predict(row,predictedAt,evidenceExclusion(row));
+      } catch {
+        row.challenger={experimentId:spec.id,baselineVersion:spec.baselineVersion,revision:row.revision,
+          predictedAt,period:null,pA:row.prob/100,pMarket:null,pB:null,reason:'challengerFailed'};
+        console.warn('::warning::Error del competidor. Se conserva la decisión A',row.id);
+      }
       entries.push(row);
     }
     append('picks',entries);
     rows.push(...entries);
     const file=path.join(dir,'team_xg.json');
     const xg=xgHealth(fs.existsSync(file) ? JSON.parse(fs.readFileSync(file,'utf8')) : null,clock());
-    summary.health={observedAt:iso(clock()),coverage:slate.coverage,scheduleWarnings:slate.scheduleWarnings,
+    summary.lastScan=iso(clock());
+    summary.health={...run,observedAt:summary.lastScan,challenger:counts(entries.map(r=>r.challenger.reason ?? 'predicted')),coverage:slate.coverage,scheduleWarnings:slate.scheduleWarnings,
       xg,skippedCups:slate.skippedCups,excluded:slate.excluded,
       reasons:counts(slate.excluded.flatMap(m=>m.reasons)),omitted:counts(omitted),
       candidates:decisions.length,approved:slate.approvedOpps.length,vetoes:counts(slate.vetoedOpps.map(o=>o.vetoReason)),

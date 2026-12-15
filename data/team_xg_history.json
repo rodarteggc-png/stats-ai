@@ -1,0 +1,403 @@
+{
+  "schemaVersion": 1,
+  "season": 2026,
+  "generatedAt": "2026-12-15T15:43:31.514-06:00",
+  "generatedAtUtc": "2026-12-15T21:43:31.514Z",
+  "windowN": 5,
+  "teams": {
+    "atalanta": {
+      "name": "Atalanta",
+      "apiFootballId": 499,
+      "xgFor": null,
+      "xgAgainst": null,
+      "n": 1,
+      "cornersFor": null,
+      "cornersAgainst": null,
+      "nCorners": 1,
+      "fixtures": [
+        {
+          "fixtureId": 1550227,
+          "date": "2026-12-14T17:30:00+00:00",
+          "opponent": "Genoa",
+          "xgFor": 2.53,
+          "xgAgainst": 0.98,
+          "cornersFor": 5,
+          "cornersAgainst": 3,
+          "provider": "api-sports",
+          "teamId": 499,
+          "opponentId": 495,
+          "leagueId": 135,
+          "observedAt": "2026-12-15T21:40:40.185Z"
+        }
+      ],
+      "lastFixtureDate": "2026-12-14T17:30:00+00:00"
+    },
+    "genoa": {
+      "name": "Genoa",
+      "apiFootballId": 495,
+      "xgFor": null,
+      "xgAgainst": null,
+      "n": 1,
+      "cornersFor": null,
+      "cornersAgainst": null,
+      "nCorners": 1,
+      "fixtures": [
+        {
+          "fixtureId": 1550227,
+          "date": "2026-12-14T17:30:00+00:00",
+          "opponent": "Atalanta",
+          "xgFor": 0.98,
+          "xgAgainst": 2.53,
+          "cornersFor": 3,
+          "cornersAgainst": 5,
+          "provider": "api-sports",
+          "teamId": 495,
+          "opponentId": 499,
+          "leagueId": 135,
+          "observedAt": "2026-12-15T21:40:40.185Z"
+        }
+      ],
+      "lastFixtureDate": "2026-12-14T17:30:00+00:00"
+    },
+    "juventus": {
+      "name": "Juventus",
+      "apiFootballId": 496,
+      "xgFor": null,
+      "xgAgainst": null,
+      "n": 1,
+      "cornersFor": null,
+      "cornersAgainst": null,
+      "nCorners": 1,
+      "fixtures": [
+        {
+          "fixtureId": 1550231,
+          "date": "2026-12-14T19:45:00+00:00",
+          "opponent": "Monza",
+          "xgFor": 1.57,
+          "xgAgainst": 0.22,
+          "cornersFor": 3,
+          "cornersAgainst": 2,
+          "provider": "api-sports",
+          "teamId": 496,
+          "opponentId": 1579,
+          "leagueId": 135,
+          "observedAt": "2026-12-15T21:40:46.208Z"
+        }
+      ],
+      "lastFixtureDate": "2026-12-14T19:45:00+00:00"
+    },
+    "monza": {
+      "name": "Monza",
+      "apiFootballId": 1579,
+      "xgFor": null,
+      "xgAgainst": null,
+      "n": 1,
+      "cornersFor": null,
+      "cornersAgainst": null,
+      "nCorners": 1,
+      "fixtures": [
+        {
+          "fixtureId": 1550231,
+          "date": "2026-12-14T19:45:00+00:00",
+          "opponent": "Juventus",
+          "xgFor": 0.22,
+          "xgAgainst": 1.57,
+          "cornersFor": 2,
+          "cornersAgainst": 3,
+          "provider": "api-sports",
+          "teamId": 1579,
+          "opponentId": 496,
+          "leagueId": 135,
+          "observedAt": "2026-12-15T21:40:46.208Z"
+        }
+      ],
+      "lastFixtureDate": "2026-12-14T19:45:00+00:00"
+    },
+    "hull city": {
+      "name": "Hull City",
+      "apiFootballId": 64,
+      "xgFor": null,
+      "xgAgainst": null,
+      "n": 1,
+      "cornersFor": null,
+      "cornersAgainst": null,
+      "nCorners": 1,
+      "fixtures": [
+        {
+          "fixtureId": 1557512,
+          "date": "2026-12-14T20:00:00+00:00",
+          "opponent": "Tottenham",
+          "xgFor": 1.41,
+          "xgAgainst": 1.65,
+          "cornersFor": 5,
+          "cornersAgainst": 12,
+          "provider": "api-sports",
+          "teamId": 64,
+          "opponentId": 47,
+          "leagueId": 39,
+          "observedAt": "2026-12-15T21:40:52.169Z"
+        }
+      ],
+      "lastFixtureDate": "2026-12-14T20:00:00+00:00"
+    },
+    "tottenham hotspur": {
+      "name": "Tottenham Hotspur",
+      "apiFootballId": 47,
+      "xgFor": null,
+      "xgAgainst": null,
+      "n": 1,
+      "cornersFor": null,
+      "cornersAgainst": null,
+      "nCorners": 1,
+      "fixtures": [
+        {
+          "fixtureId": 1557512,
+          "date": "2026-12-14T20:00:00+00:00",
+          "opponent": "Hull City",
+          "xgFor": 1.65,
+          "xgAgainst": 1.41,
+          "cornersFor": 12,
+          "cornersAgainst": 5,
+          "provider": "api-sports",
+          "teamId": 47,
+          "opponentId": 64,
+          "leagueId": 39,
+          "observedAt": "2026-12-15T21:40:52.169Z"
+        }
+      ],
+      "lastFixtureDate": "2026-12-14T20:00:00+00:00"
+    },
+    "espanyol": {
+      "name": "Espanyol",
+      "apiFootballId": 540,
+      "xgFor": null,
+      "xgAgainst": null,
+      "n": 1,
+      "cornersFor": null,
+      "cornersAgainst": null,
+      "nCorners": 1,
+      "fixtures": [
+        {
+          "fixtureId": 1570487,
+          "date": "2026-12-14T20:00:00+00:00",
+          "opponent": "Celta Vigo",
+          "xgFor": 2.67,
+          "xgAgainst": 1.29,
+          "cornersFor": 11,
+          "cornersAgainst": 7,
+          "provider": "api-sports",
+          "teamId": 540,
+          "opponentId": 538,
+          "leagueId": 140,
+          "observedAt": "2026-12-15T21:40:58.177Z"
+        }
+      ],
+      "lastFixtureDate": "2026-12-14T20:00:00+00:00"
+    },
+    "celta vigo": {
+      "name": "Celta Vigo",
+      "apiFootballId": 538,
+      "xgFor": null,
+      "xgAgainst": null,
+      "n": 1,
+      "cornersFor": null,
+      "cornersAgainst": null,
+      "nCorners": 1,
+      "fixtures": [
+        {
+          "fixtureId": 1570487,
+          "date": "2026-12-14T20:00:00+00:00",
+          "opponent": "Espanyol",
+          "xgFor": 1.29,
+          "xgAgainst": 2.67,
+          "cornersFor": 7,
+          "cornersAgainst": 11,
+          "provider": "api-sports",
+          "teamId": 538,
+          "opponentId": 540,
+          "leagueId": 140,
+          "observedAt": "2026-12-15T21:40:58.177Z"
+        }
+      ],
+      "lastFixtureDate": "2026-12-14T20:00:00+00:00"
+    },
+    "benfica": {
+      "name": "Benfica",
+      "apiFootballId": 211,
+      "xgFor": null,
+      "xgAgainst": null,
+      "n": 1,
+      "cornersFor": null,
+      "cornersAgainst": null,
+      "nCorners": 1,
+      "fixtures": [
+        {
+          "fixtureId": 1575564,
+          "date": "2026-12-14T20:15:00+00:00",
+          "opponent": "SC Braga",
+          "xgFor": 4.33,
+          "xgAgainst": 0.49,
+          "cornersFor": 8,
+          "cornersAgainst": 4,
+          "provider": "api-sports",
+          "teamId": 211,
+          "opponentId": 217,
+          "leagueId": 94,
+          "observedAt": "2026-12-15T21:41:04.218Z"
+        }
+      ],
+      "lastFixtureDate": "2026-12-14T20:15:00+00:00"
+    },
+    "braga": {
+      "name": "Braga",
+      "apiFootballId": 217,
+      "xgFor": null,
+      "xgAgainst": null,
+      "n": 1,
+      "cornersFor": null,
+      "cornersAgainst": null,
+      "nCorners": 1,
+      "fixtures": [
+        {
+          "fixtureId": 1575564,
+          "date": "2026-12-14T20:15:00+00:00",
+          "opponent": "Benfica",
+          "xgFor": 0.49,
+          "xgAgainst": 4.33,
+          "cornersFor": 4,
+          "cornersAgainst": 8,
+          "provider": "api-sports",
+          "teamId": 217,
+          "opponentId": 211,
+          "leagueId": 94,
+          "observedAt": "2026-12-15T21:41:04.218Z"
+        }
+      ],
+      "lastFixtureDate": "2026-12-14T20:15:00+00:00"
+    },
+    "al hazem": {
+      "name": "Al Hazem",
+      "apiFootballId": 2945,
+      "xgFor": null,
+      "xgAgainst": null,
+      "n": 1,
+      "cornersFor": null,
+      "cornersAgainst": null,
+      "nCorners": 1,
+      "fixtures": [
+        {
+          "fixtureId": 1603110,
+          "date": "2026-12-15T14:50:00+00:00",
+          "opponent": "Al-Qadisiyah FC",
+          "xgFor": 1.2,
+          "xgAgainst": 3.86,
+          "cornersFor": 3,
+          "cornersAgainst": 7,
+          "provider": "api-sports",
+          "teamId": 2945,
+          "opponentId": 2933,
+          "leagueId": 307,
+          "observedAt": "2026-12-15T21:41:16.192Z"
+        }
+      ],
+      "lastFixtureDate": "2026-12-15T14:50:00+00:00"
+    },
+    "al qadsiah": {
+      "name": "Al Qadsiah",
+      "apiFootballId": 2933,
+      "xgFor": null,
+      "xgAgainst": null,
+      "n": 1,
+      "cornersFor": null,
+      "cornersAgainst": null,
+      "nCorners": 1,
+      "fixtures": [
+        {
+          "fixtureId": 1603110,
+          "date": "2026-12-15T14:50:00+00:00",
+          "opponent": "Al-Hazm",
+          "xgFor": 3.86,
+          "xgAgainst": 1.2,
+          "cornersFor": 7,
+          "cornersAgainst": 3,
+          "provider": "api-sports",
+          "teamId": 2933,
+          "opponentId": 2945,
+          "leagueId": 307,
+          "observedAt": "2026-12-15T21:41:16.192Z"
+        }
+      ],
+      "lastFixtureDate": "2026-12-15T14:50:00+00:00"
+    },
+    "al ahli": {
+      "name": "Al Ahli",
+      "apiFootballId": 2929,
+      "xgFor": null,
+      "xgAgainst": null,
+      "n": 1,
+      "cornersFor": null,
+      "cornersAgainst": null,
+      "nCorners": 1,
+      "fixtures": [
+        {
+          "fixtureId": 1603107,
+          "date": "2026-12-15T17:00:00+00:00",
+          "opponent": "Al-Ettifaq",
+          "xgFor": 4.6,
+          "xgAgainst": 0.73,
+          "cornersFor": 7,
+          "cornersAgainst": 1,
+          "provider": "api-sports",
+          "teamId": 2929,
+          "opponentId": 2934,
+          "leagueId": 307,
+          "observedAt": "2026-12-15T21:41:22.176Z"
+        }
+      ],
+      "lastFixtureDate": "2026-12-15T17:00:00+00:00"
+    },
+    "al ettifaq": {
+      "name": "Al Ettifaq",
+      "apiFootballId": 2934,
+      "xgFor": null,
+      "xgAgainst": null,
+      "n": 1,
+      "cornersFor": null,
+      "cornersAgainst": null,
+      "nCorners": 1,
+      "fixtures": [
+        {
+          "fixtureId": 1603107,
+          "date": "2026-12-15T17:00:00+00:00",
+          "opponent": "Al-Ahli Jeddah",
+          "xgFor": 0.73,
+          "xgAgainst": 4.6,
+          "cornersFor": 1,
+          "cornersAgainst": 7,
+          "provider": "api-sports",
+          "teamId": 2934,
+          "opponentId": 2929,
+          "leagueId": 307,
+          "observedAt": "2026-12-15T21:41:22.176Z"
+        }
+      ],
+      "lastFixtureDate": "2026-12-15T17:00:00+00:00"
+    }
+  },
+  "stats": {
+    "completedLists": 2,
+    "missingStats": 1,
+    "teamsRequested": 6,
+    "trackedTeams": 22,
+    "teamsUpdated": 0,
+    "teamsWithData": 0,
+    "teamsWithCorners": 0,
+    "teamsBackfilled": 0,
+    "requestsUsed": 3,
+    "requestsBudget": 60,
+    "coveragePct": 0,
+    "pushRecommended": false
+  },
+  "collectionDate": "2026-12-15",
+  "provider": "api-sports"
+}

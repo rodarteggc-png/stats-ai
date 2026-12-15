@@ -32,6 +32,7 @@ test('Se excluyen cuotas de otra hora, eventos duplicados, identidades incompati
 test('Una tabla estática, vencida o unilateral no habilita fútbol', async () => {
   const m = {...match(), leagueCode:'eng.1', id:'soccer-1'};
   m.home.xG = 1.35;
+  assert.ok(!missingEvidence(m,'soccer',now).includes('rest'));
   assert.ok(missingEvidence(m,'soccer',now).includes('xg'));
   m.teamXg = { generatedAt:iso(0), home:{n:3,xgFor:1.1} };
   assert.ok(missingEvidence(m,'soccer',now).includes('xg'));

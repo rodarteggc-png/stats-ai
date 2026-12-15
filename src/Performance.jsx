@@ -1,10 +1,15 @@
 import {useEffect,useState} from 'react';
-import {summarize} from './utils/performance.js';
+import {spec} from './utils/challenger.js';
+import {summarize,compare} from './utils/performance.js';
 import './performance.css';
 
 const names={nba:'NBA',nfl:'NFL',ncaaf:'NCAAF',mlb:'MLB',soccer:'Fútbol',total:'Total',spread:'Hándicap',moneyline:'Ganador',unknown:'Sin clasificar',
   approved:'Aprobados',rejected:'Descartados',official:'Oficial',burned_odds:'Cuota deteriorada',consensus_votes:'Sin consenso',ev_below_min:'Valor esperado bajo',
   notOriginal:'Sin alerta original',unverifiedOdds:'Cuota sin procedencia',missingPriceEvidence:'Sin segunda observación válida',pending:'Pendiente',
+  ev_unavailable:'EV no verificable',outsideWindow:'Fuera de ventana',missingRevision:'Falta versión de código',
+  missingOpposite:'Falta la línea o cuota contraria',unsupportedMarket:'Mercado o periodo excluido',
+  invalidPrediction:'Predicción inconsistente',missingPublication:'Publicación por comprobar',latePublication:'Publicación tardía',
+  scoreMismatch:'Marcador inconsistente',duplicateDecision:'Decisión duplicada',challengerFailed:'Error de B',
   differentQuote:'Cuota o línea distinta',invalidPriceTime:'Precio fuera de ventana',wrongEvent:'Evento distinto',unverifiedResult:'Resultado sin verificar',
   notPrematch:'Sin registro previo',invalidOdds:'Cuota inválida',invalidProbability:'Probabilidad inválida',WON:'Acierto',LOST:'Fallo',PUSH:'Reembolso'};
 const label=k=>names[k]??k?.replaceAll('_',' ')??'—';
@@ -14,6 +19,27 @@ const date=t=>Number.isFinite(Date.parse(t))?new Date(t).toLocaleString('es-MX',
 const unique=(rows,k)=>[...new Set(rows.map(r=>r[k]).filter(Boolean))];
 function Metric({title,value,note}) {
   return <div className="pm-card"><small>{title}</small><strong>{value}</strong><small>{note}</small></div>;
+}
+function Comparison({rows}) {
+  const c=compare(rows);
+  return <div className="pm-box">
+    <div className="pm-head"><h3>Comparativa A/B</h3><small>{spec.id} · 16 dic 2026 – 31 ene 2027 UTC</small></div>
+    <p>A usa la probabilidad calibrada. B promedia A y el mercado sin margen. Ambos se fijan antes del partido.</p>
+    <div className="pm-controls">
+      <small>{c.candidates} candidatos nuevos</small><small>{c.predictions} pronósticos B</small>
+      <small>{c.abstentions} abstenciones</small><small>{c.n} pares evaluados · {c.events} partidos</small>
+      <small>Cobertura {pct(c.coveragePct)}</small>
+    </div>
+    <div className="pm-grid">
+      {['A','B','market'].map(k=><Metric key={k} title={'Brier '+(k==='market'?'mercado':k)}
+        value={num(c[k],4)} note={'Brecha '+num(c.gapPp[k],1,' pp')}/>)}
+      <Metric title="Diferencia B − A" value={num(c.delta,4)}
+        note={c.interval?'IC 95% ['+c.interval.map(v=>num(v,4)).join(', ')+']':'Intervalo desde 2 partidos'}/>
+    </div>
+    {!c.n && <p className="pm-note">Sin evidencia comparativa. Solo cuentan pares publicados antes del inicio con marcador verificado.</p>}
+    <div className="pm-controls">{Object.entries(c.reasons).map(([reason,n])=><small key={reason}>{label(reason)} · {n}</small>)}</div>
+    <small>Una diferencia negativa indica menor error de B en la muestra. El análisis es descriptivo y agrupa las selecciones de cada partido. El modelo oficial sigue sin cambios por este ensayo.</small>
+  </div>;
 }
 export default function Performance(){
   const [data,setData]=useState(null);
@@ -35,7 +61,7 @@ export default function Performance(){
   const s=summarize(rows);
   const key=shadow?'decision':'sport';
   const keys=shadow?['approved','rejected']:unique(rows,key);
-  const fields={reason:'Estado',sport:'Deportes',market:'Mercados',...(shadow?{decision:'Decisiones',veto:'Motivos de descarte'}:{})};
+  const fields={reason:'Estado',sport:'Deportes',market:'Mercados',...(shadow?{decision:'Decisiones',veto:'Motivos de descarte',experiment:'Experimento'}:{})};
   return <section className="pm" id="inteligencia">
     <div className="pm-head"><div><small>ANÁLISIS DE PREDICCIONES</small><h2>Inteligencia</h2></div>
       <div className="pm-switch">{['shadow','official'].map(m=><button key={m} aria-pressed={mode===m} onClick={()=>{setMode(m);setFilters({});setPage(0)}}>{m==='shadow'?'Experimental':'Registro oficial'} · {data[m].length}</button>)}</div>
@@ -61,6 +87,7 @@ export default function Performance(){
       <div className="pm-grid">{[['Original',s.raw],['Calibrado',s.calibrated],['Mercado sin margen',s.market]].map(([t,v])=><Metric key={t} title={t} value={num(v,3)}/>)}</div>
       <small>Se comparan los mismos totales y hándicaps de media unidad con ambas cuotas observadas. Varias selecciones del mismo partido pueden estar correlacionadas.</small>
     </div>
+    {shadow&&<Comparison rows={rows}/>}
     <div className="pm-box"><h3>Registro de decisiones</h3>
       <div className="pm-controls">{unique(rows,'reason').map(v=><small key={v}>{label(v)} · {rows.filter(r=>r.reason===v).length}</small>)}</div>
       <div className="pm-scroll"><table><thead><tr>{['Inicio CDMX','Partido','Selección','Prob.','Cuota','Decisión','Estado'].map(t=><th key={t}>{t}</th>)}</tr></thead>
@@ -69,6 +96,8 @@ export default function Performance(){
     </div>
     {h&&<div className="pm-box"><div className="pm-head"><h3>Cobertura del último escaneo global</h3><small>{date(h.observedAt)} CDMX</small></div>
     <div className="pm-grid">{Object.entries(h.coverage).map(([k,c])=><Metric key={k} title={label(k)} value={c.schedule===null?'Error':c.eligible+' / '+c.upcoming} note="Partidos aptos / próximos"/>)}</div>
-    {h.xg?.status!=='available'&&<p className="pm-note">Fútbol sin xG utilizable en este escaneo.</p>}{h.scheduleWarnings?.map(w=><p key={w}>{w}</p>)}</div>}
+    {h.xg?.status!=='available'&&<p className="pm-note">Fútbol sin xG utilizable en este escaneo.</p>}
+    {data.accumulation&&<p>Historial de xG del {date(data.accumulation.at)} CDMX · {data.accumulation.events} partidos · {data.accumulation.ready} de {data.accumulation.teams} equipos con al menos tres observaciones. La publicación requiere cubrir la mitad de los equipos de la jornada.</p>}
+    {h.scheduleWarnings?.map(w=><p key={w}>{w}</p>)}</div>}
   </section>;
 }
