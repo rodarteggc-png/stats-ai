@@ -1,6 +1,8 @@
 # Prioridades del motor antes del ensayo A/B
 
-Corte del 15 de diciembre de 2026 a las 21:31 UTC. Revisión de datos [d195749](https://github.com/rodarteggc-png/stats-ai/commit/d195749). [Captura manual verificada](https://github.com/rodarteggc-png/stats-ai/actions/runs/49652287155). El análisis es prospectivo. Los partidos todavía no habían comenzado.
+Corte del 15 de diciembre de 2026 a las 21:31 UTC. Revisión de datos [d195749](https://github.com/rodarteggc-png/stats-ai/commit/d195749). [Captura verificada](https://github.com/rodarteggc-png/stats-ai/actions/runs/49652287155). El análisis es prospectivo. Los partidos todavía no habían comenzado.
+
+> Este documento conserva el diagnóstico anterior a la [fase 10](FASE_10.md). Desde `9139166` se usa la cuota ofrecida, se acumula xG por separado y se registra el competidor en las decisiones nuevas. Consulta el [protocolo vigente del vigilante](../MONITOREO.md).
 
 ## 1. Separar precisión del modelo y valor económico
 
@@ -53,7 +55,7 @@ JS
 
 ## 2. Garantizar continuidad y cobertura
 
-1. **Captura.** El flujo figuraba activo con intervalo de 15 minutos. Las cuatro ejecuciones registradas eran manuales. Comprobar con `gh run list -w closing-capture.yml --event schedule`. Registrar un latido por ejecución incluso sin cambios. Detectar dos intervalos perdidos desde un servicio independiente. Verificar al menos un ciclo completo de precio previo, última cotización y resultado. Un escaneo de candidatos cada 150 minutos y la captura de cierres son tareas distintas.
+1. **Captura.** El flujo figuraba activo con intervalo de 15 minutos. Las cuatro ejecuciones registradas usaron `workflow_dispatch`. El responsable confirmó que la IA de vigilancia inicia capturas. El tipo de evento por sí solo no distingue al iniciador. Comprobar con `gh run list -w closing-capture.yml --event schedule`. Registrar un latido por ejecución incluso sin cambios. Detectar dos intervalos perdidos desde un servicio independiente. Verificar al menos un ciclo completo de precio previo, última cotización y resultado. Un escaneo de candidatos cada 150 minutos y la captura de cierres son tareas distintas.
 2. **Telegram.** El registro de la ejecución indica que solo se procesaron archivos locales. Comprobar la variable de Actions `AUDIT_SYNC_TELEGRAM` y la disponibilidad del secreto en el entorno autorizado. Verificar la importación de una publicación real sin duplicados. No enviar alertas de prueba ni imprimir credenciales.
 3. **Fútbol.** Cero de 17 encuentros próximos aptos. La tabla publicada de xG está vacía y vencida. Revisar la persistencia del proceso externo entre días, los IDs y la cobertura por liga. Comprobar tres observaciones válidas por equipo y lote vigente. El motivo de descanso puede aparecer porque el escaneo omite consultar el calendario cuando falta xG. Evitar contar ambas razones como fallas independientes.
 4. **Proveedores.** Dos lecturas de ESPN/DraftKings corroboran un precio de la misma casa. Incorporar otra fuente autorizada para contraste por evento, mercado, periodo, selección, línea y hora. Distinguir variación normal entre casas de un error de identidad. Medir cobertura, antigüedad y fallos por proveedor antes de atribuirle ventaja.

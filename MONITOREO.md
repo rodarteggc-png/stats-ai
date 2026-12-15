@@ -1,24 +1,44 @@
-# Seguimiento prospectivo
+# Operación de la IA que vigila Stats AI
 
-[Guía de fase 10 para cualquier IA](docs/FASE_10.md) · Consulta del panel actual y protocolo propuesto para el modelo competidor.
+La vigilancia en tiempo real puede iniciar el flujo de GitHub. El evento `workflow_dispatch` indica el mecanismo de inicio. Por sí solo no identifica a una persona o una IA. La etiqueta opcional `origin=external-ai` permite que la IA se identifique en las próximas ejecuciones. Las invocaciones anteriores siguen funcionando.
 
-`npm run monitor` consulta datos reales y resume sin escribir. En un clon persistente, ejecutar `npm run monitor -- --apply` cada 15 minutos, con una sola ejecución simultánea. Añadir `--force` para solicitar un escaneo aunque hayan pasado menos de 150 minutos. Requiere Node 22 reciente o posterior.
+## Rutina del vigilante
 
-El escaneo independiente toma hasta 24 horas de calendario disponible. El motor omite la memoria de Telegram, los ajustes de auditoría del turno y el despacho. Una aprobación experimental no acredita publicación ni ejecución de una apuesta. Los descartes previos a tener una cuota real solo alimentan el diagnóstico de cobertura. Los cinco vetos y parámetros del modelo siguen vigentes.
+Trabaja en un clon actualizado de `rodarteggc-png/stats-ai` con Node 22.12 o posterior y GitHub CLI autenticado. Usa un único flujo para escribir datos en `main`. Conserva el horario de la vigilancia externa y evita lanzar dos capturas simultáneas. GitHub tiene una programación nominal cada 15 minutos que puede sufrir retrasos.
 
-## Archivos acumulativos en data
+1. Consulta `npm run monitor:status`. El comando no modifica datos. Si `active=true`, espera la ejecución en curso. Si `overdue=true`, han pasado al menos 30 minutos sin éxito o faltan ejecuciones exitosas en las últimas 50. El código de salida es 2 en ese caso. Un error de acceso a GitHub requiere revisar la conexión.
+2. Cuando corresponda una captura y no haya otra en curso, ejecuta el siguiente comando desde el clon. Evita repetirlo inmediatamente si GitHub ya completó la captura de ese intervalo.
 
-- `shadow_health.jsonl` resume calendario, exclusiones, proveedores, disponibilidad de xG y motivos de veto. Un calendario nulo indica error y cero indica que el calendario devuelto está vacío. Las causas pueden coincidir en un mismo evento.
-- `shadow_picks.jsonl` conserva la primera decisión por evento, mercado, selección y línea. `shadow_confirmations.jsonl` permite completar una lectura ausente dentro de 15 minutos, sin sustituir discrepancias.
-- `shadow_prices.jsonl` registra observaciones dentro de los 90 minutos previos al inicio. La última disponible puede distar del cierre oficial.
-- `shadow_results.jsonl` registra finales de ESPN. Los mercados que requieren otra liquidación quedan pendientes.
+```bash
+gh workflow run closing-capture.yml --ref main -f origin=external-ai
+gh run list -w closing-capture.yml -b main -L 5
+```
 
-El informe compara aprobados y vetados con resultado ganado o perdido y cuota corroborada de ESPN/DraftKings. Dos lecturas del mismo proveedor no son dos casas independientes. Una línea distinta, otra casa, falta de confirmación, empate reembolsado o evento dudoso quedan fuera de la puntuación de Brier. Cero observaciones da una métrica nula. Los registros experimentales no afectan al histórico, al saldo ni a Telegram.
+3. Identifica la ejecución por hora, rama y evento. Sustituye RUN_ID por su número y usa `gh run watch RUN_ID --exit-status`. Si falla, revisa `gh run view RUN_ID --log-failed` y comprueba si guardó datos parciales antes de reintentar. No publiques credenciales ni respuestas completas de proveedores.
+4. Cada ejecución revisa precios pendientes, cierres de los últimos 90 minutos y resultados. El escaneo de nuevas selecciones usa una ventana de hasta 24 horas y se repite después de 150 minutos. Si hace falta comprobar una actualización de la cartelera, añade `-f force_scan=true` al comando de captura. Conserva la primera decisión. El resumen de cada ejecución incluye `checkedAt` y `lastScan` aunque no haya cambios para guardar.
+5. Tras una captura, actualiza el clon limpio con `git pull --ff-only` y consulta `npm run compare`. La [guía de fase 10](docs/FASE_10.md) explica las métricas y cómo informar exclusiones. Para consultar sin capturar, basta con actualizar el clon y ejecutar el resumen.
 
-## Automatización
+La cuota, el cierre y el marcador se almacenan por separado. Una selección experimental nunca implica una apuesta realizada. El monitor no envía a Telegram, no usa la memoria de alertas y no modifica el récord. La auditoría independiente de publicaciones oficiales solo lee Telegram si se habilitó `AUDIT_SYNC_TELEGRAM` y se configuró el secreto correspondiente. No actives esa opción para probar A/B.
 
-`closing-capture` tiene un intervalo nominal de 15 minutos. GitHub puede retrasarlo. Solo se importan publicaciones confirmadas si está habilitado `AUDIT_SYNC_TELEGRAM` y está configurado el secreto de Telegram. El resumen de salud, los candidatos aprobados y rechazados, las comprobaciones de precio y sus resultados quedan en archivos públicos separados del récord oficial. No representan alertas. No guardar datos privados en esos archivos.
+## Archivos públicos
 
-La comparación de Brier usa exactamente los mismos registros para la probabilidad original, la calibrada y la del mercado. Menor es mejor. Requiere las dos cuotas de un mercado binario con líneas complementarias en la misma observación. No se reconstruye el lado opuesto de observaciones antiguas. Evaluar sobre jornadas futuras sin ajustar los parámetros con la muestra de evaluación. Varias selecciones de un partido pueden estar correlacionadas.
+| Archivo en data | Contenido |
+| --- | --- |
+| shadow_health.jsonl | Escaneo global, cobertura y causas de exclusión. Un calendario nulo indica error. Cero indica un calendario vacío. |
+| shadow_picks.jsonl | Primera decisión por evento, mercado, selección y línea. Las nuevas filas llevan revisión, origen declarado y pronóstico B o motivo de abstención. |
+| shadow_confirmations.jsonl | Reintento de una lectura ausente dentro de 15 minutos. Nunca reemplaza una discrepancia ni crea B. |
+| shadow_publications.jsonl | Hora límite de publicación según el paso de GitHub que hizo push. Se obtiene en una ejecución posterior para las filas con B. |
+| shadow_prices.jsonl | Cotizaciones observadas hasta 90 minutos antes del inicio. La última puede diferir del cierre de la casa. |
+| shadow_results.jsonl | Marcador final y liquidación verificables en ESPN. Los mercados con otra liquidación quedan pendientes. |
+| team_xg_history.json | Historial móvil de xG y córners reales por equipo, con identificadores, fecha del partido y hora de observación. |
+| team_xg.json | Tabla apta para el motor, separada de la acumulación. |
 
-El proceso externo de xG debe conservar su tabla entre corridas incluso con cobertura insuficiente. Ahora incluye partidos terminados de la jornada anterior que coinciden en ambos equipos y hora. El umbral de publicación se calcula sobre la próxima jornada. Si esta está vacía, la cobertura queda sin definir. La ausencia de archivo actualizado en GitHub no revela el contenido del almacenamiento del proceso externo.
+## Fútbol
+
+El mismo flujo ejecuta `npm run xg:daily` después de guardar las predicciones. El primer intento desde las 08:00 CDMX marca el día de recolección. Consulta los finales de ayer y hoy. Para conservar una observación se exigen pareja, categoría, orientación y hora coincidentes en ESPN y API-Sports, estadísticas por ID y valores válidos de ambos equipos. Se conservan los ceros. No se rellenan huecos. Revisa `collectionDate`, `lastAttempt`, `stats`, `generatedAtUtc` y alertas del flujo. El contador de solicitudes corresponde a las llamadas del lote, sin incluir respuestas reutilizadas de una consulta anterior.
+
+Se promedian hasta cinco partidos por estadística con un mínimo de tres. La tabla operativa exige cobertura de al menos la mitad de los equipos de la próxima jornada, calendarios completos y un lote correcto. Si la jornada está vacía la cobertura queda indefinida. El motor exige una tabla vigente de hasta 48 horas y datos utilizables para ambos equipos. Una interrupción puede perder fechas por la ventana del plan de API-Sports. No ejecutes un segundo recolector sobre los mismos archivos. El modo anterior `xg:batch` escribe directamente en su destino y se reserva para copias de trabajo aisladas.
+
+## Diagnóstico local
+
+`npm run monitor -- --force` consulta fuentes en modo de lectura. No uses `--apply` en un clon que compite con el flujo. Los pares locales carecen de comprobante de publicación de GitHub. Los resultados sintéticos solo se usan en pruebas aisladas.
