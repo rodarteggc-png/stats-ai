@@ -20,10 +20,10 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: '22'
 
@@ -39,6 +39,11 @@ jobs:
           fi
           node scripts/auditSync.mjs --apply
 
+      - name: Vigilar fuentes y evaluar candidatos sin despachos
+        id: monitor
+        continue-on-error: true
+        run: npm run monitor -- --apply
+
       - name: Capturar cierres experimentales
         run: node scripts/captureClosingOdds.mjs --paper --window-mins 90
 
@@ -51,6 +56,14 @@ jobs:
             node scripts/ledgerReport.mjs
             git add data/record.json public/record.json
           fi
+          if [ -f data/shadow_health.jsonl ]; then git add data/shadow_health.jsonl; fi
+          if [ "${{ vars.PUBLIC_SHADOW == 'true' }}" = "true" ]; then
+            for f in data/shadow_picks.jsonl data/shadow_results.jsonl data/shadow_prices.jsonl; do
+              if [ -f "$f" ]; then git add -f "$f"; fi
+            done
+          else
+            echo "::notice::Solo se guarda la salud de fuentes. El registro privado requiere un directorio persistente."
+          fi
           for f in data/paper_ledger.jsonl data/paper_closing_ledger.jsonl; do
             if [ -f "$f" ]; then git add "$f"; fi
           done
@@ -60,12 +73,12 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "chore(cierre): cuotas de cierre ESPN capturadas"
+          git commit -m "data: auditoría, cierres y salud de fuentes"
           git push
 
       - name: Comparar calibración experimental sin modificar alertas
         run: node scripts/calibrationShadow.mjs --summary
 
       - name: Señalar una sincronización incompleta
-        if: steps.audit.outcome == 'failure'
+        if: steps.audit.outcome == 'failure' || steps.monitor.outcome == 'failure'
         run: exit 1
