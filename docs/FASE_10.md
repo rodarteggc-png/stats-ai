@@ -1,5 +1,7 @@
 # Fase 10 · Guía reproducible para comparar modelos
 
+[Auditoría de precios, cobertura y prioridades de validación](AUDITORIA_MOTOR.md)
+
 **Estado al redactar la guía, con base en `61488fa`**
 
 La fase 9 está operativa. La fase 10 es un diseño pendiente de implementación. Antes de trabajar, lee [AGENTS.md](../AGENTS.md) y [MONITOREO.md](../MONITOREO.md). Comprueba el estado de la rama y los archivos reales. Si solo te piden consultar resultados, realiza únicamente la sección 1. Para implementar, sigue las secciones 2 a 6 y actualiza este estado con el commit y la fecha de activación.
