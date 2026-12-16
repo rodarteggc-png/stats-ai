@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "season": 2026,
-  "generatedAt": "2026-12-15T15:43:31.514-06:00",
-  "generatedAtUtc": "2026-12-15T21:43:31.514Z",
+  "generatedAt": "2026-12-16T12:58:41.975-06:00",
+  "generatedAtUtc": "2026-12-16T18:58:41.975Z",
   "windowN": 5,
   "teams": {
     "atalanta": {
@@ -382,22 +382,132 @@
         }
       ],
       "lastFixtureDate": "2026-12-15T17:00:00+00:00"
+    },
+    "al fateh": {
+      "name": "Al Fateh",
+      "apiFootballId": 2931,
+      "xgFor": null,
+      "xgAgainst": null,
+      "n": 1,
+      "cornersFor": null,
+      "cornersAgainst": null,
+      "nCorners": 1,
+      "fixtures": [
+        {
+          "fixtureId": 1603108,
+          "date": "2026-12-16T14:30:00+00:00",
+          "opponent": "Al Kholood",
+          "xgFor": 1.02,
+          "xgAgainst": 1.94,
+          "cornersFor": 7,
+          "cornersAgainst": 9,
+          "provider": "api-sports",
+          "teamId": 2931,
+          "opponentId": 10509,
+          "leagueId": 307,
+          "observedAt": "2026-12-16T18:58:41.974Z"
+        }
+      ],
+      "lastFixtureDate": "2026-12-16T14:30:00+00:00"
+    },
+    "al kholood": {
+      "name": "Al Kholood",
+      "apiFootballId": 10509,
+      "xgFor": null,
+      "xgAgainst": null,
+      "n": 1,
+      "cornersFor": null,
+      "cornersAgainst": null,
+      "nCorners": 1,
+      "fixtures": [
+        {
+          "fixtureId": 1603108,
+          "date": "2026-12-16T14:30:00+00:00",
+          "opponent": "Al-Fateh",
+          "xgFor": 1.94,
+          "xgAgainst": 1.02,
+          "cornersFor": 9,
+          "cornersAgainst": 7,
+          "provider": "api-sports",
+          "teamId": 10509,
+          "opponentId": 2931,
+          "leagueId": 307,
+          "observedAt": "2026-12-16T18:58:41.974Z"
+        }
+      ],
+      "lastFixtureDate": "2026-12-16T14:30:00+00:00"
+    },
+    "al fayha": {
+      "name": "Al Fayha",
+      "apiFootballId": 2944,
+      "xgFor": null,
+      "xgAgainst": null,
+      "n": 1,
+      "cornersFor": null,
+      "cornersAgainst": null,
+      "nCorners": 1,
+      "fixtures": [
+        {
+          "fixtureId": 1603109,
+          "date": "2026-12-16T16:00:00+00:00",
+          "opponent": "Al-Nassr",
+          "xgFor": 1.79,
+          "xgAgainst": 2.65,
+          "cornersFor": 2,
+          "cornersAgainst": 17,
+          "provider": "api-sports",
+          "teamId": 2944,
+          "opponentId": 2939,
+          "leagueId": 307,
+          "observedAt": "2026-12-16T18:58:36.305Z"
+        }
+      ],
+      "lastFixtureDate": "2026-12-16T16:00:00+00:00"
+    },
+    "al nassr": {
+      "name": "Al Nassr",
+      "apiFootballId": 2939,
+      "xgFor": null,
+      "xgAgainst": null,
+      "n": 1,
+      "cornersFor": null,
+      "cornersAgainst": null,
+      "nCorners": 1,
+      "fixtures": [
+        {
+          "fixtureId": 1603109,
+          "date": "2026-12-16T16:00:00+00:00",
+          "opponent": "Al-Fayha",
+          "xgFor": 2.65,
+          "xgAgainst": 1.79,
+          "cornersFor": 17,
+          "cornersAgainst": 2,
+          "provider": "api-sports",
+          "teamId": 2939,
+          "opponentId": 2944,
+          "leagueId": 307,
+          "observedAt": "2026-12-16T18:58:36.305Z"
+        }
+      ],
+      "lastFixtureDate": "2026-12-16T16:00:00+00:00"
     }
   },
   "stats": {
     "completedLists": 2,
-    "missingStats": 1,
-    "teamsRequested": 6,
-    "trackedTeams": 22,
+    "missingStats": 0,
+    "missingBoards": 0,
+    "statsErrors": 0,
+    "teamsRequested": 30,
+    "trackedTeams": 38,
     "teamsUpdated": 0,
     "teamsWithData": 0,
     "teamsWithCorners": 0,
     "teamsBackfilled": 0,
-    "requestsUsed": 3,
+    "requestsUsed": 5,
     "requestsBudget": 60,
     "coveragePct": 0,
     "pushRecommended": false
   },
-  "collectionDate": "2026-12-15",
+  "collectionDate": "2026-12-16",
   "provider": "api-sports"
 }
