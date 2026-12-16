@@ -13355,10 +13355,9 @@
     "lastSeen": "2026-12-10"
   },
   "al fayha": {
-    "apiFootballId": null,
-    "unmapped": true,
-    "retryAfter": "2026-12-17",
-    "lastSeen": "2026-12-10"
+    "apiFootballId": 2944,
+    "league": null,
+    "lastSeen": "2026-12-16"
   },
   "anderlecht": {
     "apiFootballId": 554,
@@ -13644,10 +13643,9 @@
     "lastSeen": "2026-12-10"
   },
   "al fateh": {
-    "apiFootballId": null,
-    "unmapped": true,
-    "retryAfter": "2026-12-17",
-    "lastSeen": "2026-12-10"
+    "apiFootballId": 2931,
+    "league": null,
+    "lastSeen": "2026-12-16"
   },
   "al hilal": {
     "apiFootballId": 8097,
@@ -15035,5 +15033,609 @@
     "apiFootballId": 18694,
     "league": null,
     "lastSeen": "2026-12-15"
+  },
+  "hb k ge": {
+    "apiFootballId": null,
+    "unmapped": true,
+    "retryAfter": "2026-12-23",
+    "lastSeen": "2026-12-16"
+  },
+  "ol lyonnes": {
+    "apiFootballId": null,
+    "unmapped": true,
+    "retryAfter": "2026-12-23",
+    "lastSeen": "2026-12-16"
+  },
+  "bk hacken": {
+    "apiFootballId": null,
+    "unmapped": true,
+    "retryAfter": "2026-12-23",
+    "lastSeen": "2026-12-16"
+  },
+  "roma": {
+    "apiFootballId": 1892,
+    "league": "uefa.wchampions",
+    "lastSeen": "2026-12-16"
+  },
+  "servette": {
+    "apiFootballId": null,
+    "unmapped": true,
+    "retryAfter": "2026-12-23",
+    "lastSeen": "2026-12-16"
+  },
+  "paris fc": {
+    "apiFootballId": 1676,
+    "league": "uefa.wchampions",
+    "lastSeen": "2026-12-16"
+  },
+  "kober": {
+    "apiFootballId": 5555,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "al fajr": {
+    "apiFootballId": 27316,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "como u20": {
+    "apiFootballId": 27904,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "simal": {
+    "apiFootballId": 25273,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "lee man warriors u22": {
+    "apiFootballId": 28703,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "nam dinh": {
+    "apiFootballId": 3674,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "bac ninh": {
+    "apiFootballId": 26601,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "inter kashi": {
+    "apiFootballId": 22595,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "murang a seal": {
+    "apiFootballId": 19486,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "mara sugar": {
+    "apiFootballId": 19483,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "shabana": {
+    "apiFootballId": 19489,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "southern district u22": {
+    "apiFootballId": 28706,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "fanja": {
+    "apiFootballId": 7506,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "internazionale u20": {
+    "apiFootballId": 24734,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "alexandros florinas": {
+    "apiFootballId": 28417,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "welwalo adigrat uni": {
+    "apiFootballId": 4125,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "tp mazembe": {
+    "apiFootballId": 6435,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "university of fort hare w": {
+    "apiFootballId": 28362,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "hungry lions": {
+    "apiFootballId": 10561,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "lerumo lions": {
+    "apiFootballId": 25526,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "midlands wanderers": {
+    "apiFootballId": 26397,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "highbury": {
+    "apiFootballId": 24758,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "the bees": {
+    "apiFootballId": 25529,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "orbit college": {
+    "apiFootballId": 10582,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "sc delhi": {
+    "apiFootballId": 26963,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "vianense": {
+    "apiFootballId": 4809,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "c bray l": {
+    "apiFootballId": 22789,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "doqarah": {
+    "apiFootballId": 22188,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "mjees": {
+    "apiFootballId": 5331,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "loznica": {
+    "apiFootballId": 12323,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "metalac gm": {
+    "apiFootballId": 2647,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "santa clara u19": {
+    "apiFootballId": 26301,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "polokwane city": {
+    "apiFootballId": 2693,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "golden arrows": {
+    "apiFootballId": 2690,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "interclube": {
+    "apiFootballId": 4920,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "al hilal omdurman ii": {
+    "apiFootballId": 27328,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "al rabita alsaleem": {
+    "apiFootballId": 28741,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "parma u20": {
+    "apiFootballId": 26437,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "fiorentina u20": {
+    "apiFootballId": 24731,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "bologna u20": {
+    "apiFootballId": 24726,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "vipers": {
+    "apiFootballId": 8114,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "digenis ypsonas": {
+    "apiFootballId": 3424,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "asil lysi": {
+    "apiFootballId": 3405,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "nouakchott academie": {
+    "apiFootballId": 26812,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "nouakchott king s": {
+    "apiFootballId": 16172,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "badalona ii": {
+    "apiFootballId": 20262,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "gvvv veenendaal": {
+    "apiFootballId": 1261,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "ghazl el mehalla": {
+    "apiFootballId": 13819,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "maritimo": {
+    "apiFootballId": 214,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "fortuna dusseldorf ii": {
+    "apiFootballId": 9369,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "sf baumberg": {
+    "apiFootballId": 12844,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "beerschot va": {
+    "apiFootballId": 263,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "club brugge ii": {
+    "apiFootballId": 14130,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "olympic charleroi": {
+    "apiFootballId": 6221,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "aston villa w": {
+    "apiFootballId": 14219,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "sheffield united w": {
+    "apiFootballId": 15407,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "birmingham city w": {
+    "apiFootballId": 1845,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "nottingham forest w": {
+    "apiFootballId": 15450,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "burnley w": {
+    "apiFootballId": 15439,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "liverpool w": {
+    "apiFootballId": 1847,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "crystal palace w": {
+    "apiFootballId": 15409,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "wolverhampton w": {
+    "apiFootballId": 15433,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "ipswich town w": {
+    "apiFootballId": 15422,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "tottenham hotspur w": {
+    "apiFootballId": 4899,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "leicester city fc w": {
+    "apiFootballId": 15404,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "charlton athletic w": {
+    "apiFootballId": 15402,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "london city lionesses w": {
+    "apiFootballId": 15406,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "bristol city w": {
+    "apiFootballId": 1846,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "newcastle united w": {
+    "apiFootballId": 15515,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "manchester united w": {
+    "apiFootballId": 4898,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "southampton w": {
+    "apiFootballId": 15454,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "brighton w": {
+    "apiFootballId": 1857,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "sunderland w": {
+    "apiFootballId": 1848,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "everton w": {
+    "apiFootballId": 1855,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "watford w": {
+    "apiFootballId": 15457,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "west ham w": {
+    "apiFootballId": 1856,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "real sociedad ii": {
+    "apiFootballId": 9585,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "tottenham hotspur u21": {
+    "apiFootballId": 7202,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "manchester united u21": {
+    "apiFootballId": 7198,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "hoek": {
+    "apiFootballId": 1276,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "tona": {
+    "apiFootballId": 20264,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "girona ii": {
+    "apiFootballId": 15343,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "cerdanyola del valles": {
+    "apiFootballId": 9670,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "coleraine fc": {
+    "apiFootballId": 669,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "carrick rangers": {
+    "apiFootballId": 5350,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "limavady united": {
+    "apiFootballId": 11114,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "chemal": {
+    "apiFootballId": 20469,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "tevragh zeine": {
+    "apiFootballId": 15521,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "roma w": {
+    "apiFootballId": 1892,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "bayern munich w": {
+    "apiFootballId": 1860,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "inter milano w": {
+    "apiFootballId": 7533,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "arsenal w": {
+    "apiFootballId": 1850,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "sl benfica w": {
+    "apiFootballId": 15495,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "oh leuven w": {
+    "apiFootballId": 1790,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "chelsea w": {
+    "apiFootballId": 1853,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "manchester city w": {
+    "apiFootballId": 1854,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "lyon w": {
+    "apiFootballId": 1674,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "hacken w": {
+    "apiFootballId": 16483,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "paris saint germain w": {
+    "apiFootballId": 1667,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "juventus w": {
+    "apiFootballId": 1886,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "servette chenois w": {
+    "apiFootballId": 15548,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "paris fc w": {
+    "apiFootballId": 1676,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "bournemouth": {
+    "apiFootballId": 35,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "deportivo la coruna": {
+    "apiFootballId": 544,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "sant andreu": {
+    "apiFootballId": 5277,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "chapelton": {
+    "apiFootballId": 20597,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "dunbeholden": {
+    "apiFootballId": 3438,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "central": {
+    "apiFootballId": 8005,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "carnbee mt  pleasant": {
+    "apiFootballId": 28732,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "atletico san luis": {
+    "apiFootballId": 2314,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "atlante fc": {
+    "apiFootballId": 2312,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "coruripe": {
+    "apiFootballId": 7825,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "sergipe": {
+    "apiFootballId": 2224,
+    "league": null,
+    "lastSeen": "2026-12-16"
+  },
+  "mineros potosi": {
+    "apiFootballId": 28293,
+    "league": null,
+    "lastSeen": "2026-12-16"
   }
 }
