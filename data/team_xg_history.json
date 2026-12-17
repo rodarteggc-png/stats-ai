@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "season": 2026,
-  "generatedAt": "2026-12-16T12:58:41.975-06:00",
-  "generatedAtUtc": "2026-12-16T18:58:41.975Z",
+  "generatedAt": "2026-12-17T08:14:00.350-06:00",
+  "generatedAtUtc": "2026-12-17T14:14:00.350Z",
   "windowN": 5,
   "teams": {
     "atalanta": {
@@ -490,6 +490,384 @@
         }
       ],
       "lastFixtureDate": "2026-12-16T16:00:00+00:00"
+    },
+    "castellon": {
+      "name": "Castellón",
+      "apiFootballId": 5254,
+      "xgFor": null,
+      "xgAgainst": null,
+      "n": 0,
+      "cornersFor": null,
+      "cornersAgainst": null,
+      "nCorners": 1,
+      "fixtures": [
+        {
+          "fixtureId": 1654366,
+          "date": "2026-12-16T18:00:00+00:00",
+          "opponent": "Albacete",
+          "xgFor": null,
+          "xgAgainst": null,
+          "cornersFor": 6,
+          "cornersAgainst": 8,
+          "provider": "api-sports",
+          "teamId": 5254,
+          "opponentId": 722,
+          "leagueId": 143,
+          "observedAt": "2026-12-17T14:13:48.344Z"
+        }
+      ],
+      "lastFixtureDate": "2026-12-16T18:00:00+00:00"
+    },
+    "albacete": {
+      "name": "Albacete",
+      "apiFootballId": 722,
+      "xgFor": null,
+      "xgAgainst": null,
+      "n": 0,
+      "cornersFor": null,
+      "cornersAgainst": null,
+      "nCorners": 1,
+      "fixtures": [
+        {
+          "fixtureId": 1654366,
+          "date": "2026-12-16T18:00:00+00:00",
+          "opponent": "Castellón",
+          "xgFor": null,
+          "xgAgainst": null,
+          "cornersFor": 8,
+          "cornersAgainst": 6,
+          "provider": "api-sports",
+          "teamId": 722,
+          "opponentId": 5254,
+          "leagueId": 143,
+          "observedAt": "2026-12-17T14:13:48.344Z"
+        }
+      ],
+      "lastFixtureDate": "2026-12-16T18:00:00+00:00"
+    },
+    "girona": {
+      "name": "Girona",
+      "apiFootballId": 547,
+      "xgFor": null,
+      "xgAgainst": null,
+      "n": 0,
+      "cornersFor": null,
+      "cornersAgainst": null,
+      "nCorners": 1,
+      "fixtures": [
+        {
+          "fixtureId": 1654367,
+          "date": "2026-12-16T18:00:00+00:00",
+          "opponent": "Alaves",
+          "xgFor": null,
+          "xgAgainst": null,
+          "cornersFor": 3,
+          "cornersAgainst": 0,
+          "provider": "api-sports",
+          "teamId": 547,
+          "opponentId": 542,
+          "leagueId": 143,
+          "observedAt": "2026-12-17T14:13:54.337Z"
+        }
+      ],
+      "lastFixtureDate": "2026-12-16T18:00:00+00:00"
+    },
+    "alaves": {
+      "name": "Alavés",
+      "apiFootballId": 542,
+      "xgFor": null,
+      "xgAgainst": null,
+      "n": 0,
+      "cornersFor": null,
+      "cornersAgainst": null,
+      "nCorners": 1,
+      "fixtures": [
+        {
+          "fixtureId": 1654367,
+          "date": "2026-12-16T18:00:00+00:00",
+          "opponent": "Girona",
+          "xgFor": null,
+          "xgAgainst": null,
+          "cornersFor": 0,
+          "cornersAgainst": 3,
+          "provider": "api-sports",
+          "teamId": 542,
+          "opponentId": 547,
+          "leagueId": 143,
+          "observedAt": "2026-12-17T14:13:54.337Z"
+        }
+      ],
+      "lastFixtureDate": "2026-12-16T18:00:00+00:00"
+    },
+    "w:roma": {
+      "name": "Roma",
+      "apiFootballId": 1892,
+      "xgFor": null,
+      "xgAgainst": null,
+      "n": 0,
+      "cornersFor": null,
+      "cornersAgainst": null,
+      "nCorners": 1,
+      "fixtures": [
+        {
+          "fixtureId": 1638290,
+          "date": "2026-12-16T20:00:00+00:00",
+          "opponent": "Real Madrid W",
+          "xgFor": null,
+          "xgAgainst": null,
+          "cornersFor": 4,
+          "cornersAgainst": 6,
+          "provider": "api-sports",
+          "teamId": 1892,
+          "opponentId": 15224,
+          "leagueId": 525,
+          "observedAt": "2026-12-17T14:13:18.866Z"
+        }
+      ],
+      "lastFixtureDate": "2026-12-16T20:00:00+00:00"
+    },
+    "w:real madrid": {
+      "name": "Real Madrid",
+      "apiFootballId": 15224,
+      "xgFor": null,
+      "xgAgainst": null,
+      "n": 0,
+      "cornersFor": null,
+      "cornersAgainst": null,
+      "nCorners": 1,
+      "fixtures": [
+        {
+          "fixtureId": 1638290,
+          "date": "2026-12-16T20:00:00+00:00",
+          "opponent": "Roma W",
+          "xgFor": null,
+          "xgAgainst": null,
+          "cornersFor": 6,
+          "cornersAgainst": 4,
+          "provider": "api-sports",
+          "teamId": 15224,
+          "opponentId": 1892,
+          "leagueId": 525,
+          "observedAt": "2026-12-17T14:13:18.866Z"
+        }
+      ],
+      "lastFixtureDate": "2026-12-16T20:00:00+00:00"
+    },
+    "w:bayern munich": {
+      "name": "Bayern Munich",
+      "apiFootballId": 1860,
+      "xgFor": null,
+      "xgAgainst": null,
+      "n": 0,
+      "cornersFor": null,
+      "cornersAgainst": null,
+      "nCorners": 1,
+      "fixtures": [
+        {
+          "fixtureId": 1638298,
+          "date": "2026-12-16T20:00:00+00:00",
+          "opponent": "Barcelona W",
+          "xgFor": null,
+          "xgAgainst": null,
+          "cornersFor": 2,
+          "cornersAgainst": 11,
+          "provider": "api-sports",
+          "teamId": 1860,
+          "opponentId": 1918,
+          "leagueId": 525,
+          "observedAt": "2026-12-17T14:13:24.443Z"
+        }
+      ],
+      "lastFixtureDate": "2026-12-16T20:00:00+00:00"
+    },
+    "w:barcelona": {
+      "name": "Barcelona",
+      "apiFootballId": 1918,
+      "xgFor": null,
+      "xgAgainst": null,
+      "n": 0,
+      "cornersFor": null,
+      "cornersAgainst": null,
+      "nCorners": 1,
+      "fixtures": [
+        {
+          "fixtureId": 1638298,
+          "date": "2026-12-16T20:00:00+00:00",
+          "opponent": "Bayern Munich W",
+          "xgFor": null,
+          "xgAgainst": null,
+          "cornersFor": 11,
+          "cornersAgainst": 2,
+          "provider": "api-sports",
+          "teamId": 1918,
+          "opponentId": 1860,
+          "leagueId": 525,
+          "observedAt": "2026-12-17T14:13:24.443Z"
+        }
+      ],
+      "lastFixtureDate": "2026-12-16T20:00:00+00:00"
+    },
+    "w:oh leuven": {
+      "name": "OH Leuven",
+      "apiFootballId": 1790,
+      "xgFor": null,
+      "xgAgainst": null,
+      "n": 0,
+      "cornersFor": null,
+      "cornersAgainst": null,
+      "nCorners": 1,
+      "fixtures": [
+        {
+          "fixtureId": 1638316,
+          "date": "2026-12-16T20:00:00+00:00",
+          "opponent": "Chelsea W",
+          "xgFor": null,
+          "xgAgainst": null,
+          "cornersFor": 4,
+          "cornersAgainst": 5,
+          "provider": "api-sports",
+          "teamId": 1790,
+          "opponentId": 1853,
+          "leagueId": 525,
+          "observedAt": "2026-12-17T14:13:30.344Z"
+        }
+      ],
+      "lastFixtureDate": "2026-12-16T20:00:00+00:00"
+    },
+    "w:chelsea": {
+      "name": "Chelsea",
+      "apiFootballId": 1853,
+      "xgFor": null,
+      "xgAgainst": null,
+      "n": 0,
+      "cornersFor": null,
+      "cornersAgainst": null,
+      "nCorners": 1,
+      "fixtures": [
+        {
+          "fixtureId": 1638316,
+          "date": "2026-12-16T20:00:00+00:00",
+          "opponent": "OH Leuven W",
+          "xgFor": null,
+          "xgAgainst": null,
+          "cornersFor": 5,
+          "cornersAgainst": 4,
+          "provider": "api-sports",
+          "teamId": 1853,
+          "opponentId": 1790,
+          "leagueId": 525,
+          "observedAt": "2026-12-17T14:13:30.344Z"
+        }
+      ],
+      "lastFixtureDate": "2026-12-16T20:00:00+00:00"
+    },
+    "w:paris saint germain": {
+      "name": "Paris Saint-Germain",
+      "apiFootballId": 1667,
+      "xgFor": null,
+      "xgAgainst": null,
+      "n": 0,
+      "cornersFor": null,
+      "cornersAgainst": null,
+      "nCorners": 1,
+      "fixtures": [
+        {
+          "fixtureId": 1638329,
+          "date": "2026-12-16T20:00:00+00:00",
+          "opponent": "Juventus W",
+          "xgFor": null,
+          "xgAgainst": null,
+          "cornersFor": 5,
+          "cornersAgainst": 6,
+          "provider": "api-sports",
+          "teamId": 1667,
+          "opponentId": 1886,
+          "leagueId": 525,
+          "observedAt": "2026-12-17T14:13:36.364Z"
+        }
+      ],
+      "lastFixtureDate": "2026-12-16T20:00:00+00:00"
+    },
+    "w:juventus": {
+      "name": "Juventus",
+      "apiFootballId": 1886,
+      "xgFor": null,
+      "xgAgainst": null,
+      "n": 0,
+      "cornersFor": null,
+      "cornersAgainst": null,
+      "nCorners": 1,
+      "fixtures": [
+        {
+          "fixtureId": 1638329,
+          "date": "2026-12-16T20:00:00+00:00",
+          "opponent": "Paris Saint Germain W",
+          "xgFor": null,
+          "xgAgainst": null,
+          "cornersFor": 6,
+          "cornersAgainst": 5,
+          "provider": "api-sports",
+          "teamId": 1886,
+          "opponentId": 1667,
+          "leagueId": 525,
+          "observedAt": "2026-12-17T14:13:36.364Z"
+        }
+      ],
+      "lastFixtureDate": "2026-12-16T20:00:00+00:00"
+    },
+    "psv eindhoven": {
+      "name": "PSV Eindhoven",
+      "apiFootballId": 197,
+      "xgFor": null,
+      "xgAgainst": null,
+      "n": 0,
+      "cornersFor": null,
+      "cornersAgainst": null,
+      "nCorners": 1,
+      "fixtures": [
+        {
+          "fixtureId": 1648198,
+          "date": "2026-12-16T20:00:00+00:00",
+          "opponent": "Vitesse",
+          "xgFor": null,
+          "xgAgainst": null,
+          "cornersFor": 9,
+          "cornersAgainst": 0,
+          "provider": "api-sports",
+          "teamId": 197,
+          "opponentId": 200,
+          "leagueId": 90,
+          "observedAt": "2026-12-17T14:13:42.352Z"
+        }
+      ],
+      "lastFixtureDate": "2026-12-16T20:00:00+00:00"
+    },
+    "vitesse": {
+      "name": "Vitesse",
+      "apiFootballId": 200,
+      "xgFor": null,
+      "xgAgainst": null,
+      "n": 0,
+      "cornersFor": null,
+      "cornersAgainst": null,
+      "nCorners": 1,
+      "fixtures": [
+        {
+          "fixtureId": 1648198,
+          "date": "2026-12-16T20:00:00+00:00",
+          "opponent": "PSV Eindhoven",
+          "xgFor": null,
+          "xgAgainst": null,
+          "cornersFor": 0,
+          "cornersAgainst": 9,
+          "provider": "api-sports",
+          "teamId": 200,
+          "opponentId": 197,
+          "leagueId": 90,
+          "observedAt": "2026-12-17T14:13:42.352Z"
+        }
+      ],
+      "lastFixtureDate": "2026-12-16T20:00:00+00:00"
     }
   },
   "stats": {
@@ -497,17 +875,17 @@
     "missingStats": 0,
     "missingBoards": 0,
     "statsErrors": 0,
-    "teamsRequested": 30,
-    "trackedTeams": 38,
+    "teamsRequested": 48,
+    "trackedTeams": 66,
     "teamsUpdated": 0,
     "teamsWithData": 0,
     "teamsWithCorners": 0,
     "teamsBackfilled": 0,
-    "requestsUsed": 5,
+    "requestsUsed": 10,
     "requestsBudget": 60,
     "coveragePct": 0,
     "pushRecommended": false
   },
-  "collectionDate": "2026-12-16",
+  "collectionDate": "2026-12-17",
   "provider": "api-sports"
 }
