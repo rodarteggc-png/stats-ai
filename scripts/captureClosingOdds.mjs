@@ -1,3 +1,4 @@
+import {espnBook,decimal,espnSelection,teamLabel,sameEvent} from '../src/utils/espnEvidence.js';
 import { parsePickMarket } from '../src/utils/pickMarket.js';
 // scripts/captureClosingOdds.mjs
 // Captura de cuota de cierre con ESPN (DraftKings), GRATIS, sin llave ni cuota.
@@ -75,10 +76,8 @@ export function namesMatch(a, b) {
 }
 
 export function americanToDecimal(odds) {
-  const n = Number(odds);
-  if (!Number.isFinite(n) || n === 0) return null;
-  if (n > 0) return Number((1 + n / 100).toFixed(3));
-  return Number((1 + 100 / Math.abs(n)).toFixed(3));
+  const value=decimal(odds);
+  return value===null ? null : Number(value.toFixed(3));
 }
 
 export function parseLineNumber(s) {
@@ -217,7 +216,7 @@ function pickMarket(pick) {
 }
 
 function sideOfPick(pick, homeName, awayName) {
-  const team = parsePickMarket(pick.pick, pick.type, pick.market).team;
+  const team = teamLabel(parsePickMarket(pick.pick, pick.type, pick.market).team,pick.evidence?.sport);
   if (team) {
     if (normalizeName(team) === normalizeName(homeName)) return 'home';
     if (normalizeName(team) === normalizeName(awayName)) return 'away';
@@ -296,7 +295,7 @@ export function extractClosing(pick, espnOdds, homeName, awayName) {
 // ---------------------------------------------------------------------------
 // Búsqueda del partido en ESPN + obtención de cuotas
 // ---------------------------------------------------------------------------
-export async function fetchEspnOdds(pick, fetchFn = globalThis.fetch, cache = new Map()) {
+export async function fetchEspnOdds(pick, fetchFn = globalThis.fetch, cache = new Map(), clock = Date.now) {
   const mapping = espnLeagueFor(pick);
   if (!mapping) return { ok: false, reason: `Liga sin mapeo ESPN: ${pick.league || pick.sport}` };
   const [homeName, awayName] = String(pick.game || '').split(' vs ').map(s => s.trim());
@@ -307,19 +306,38 @@ export async function fetchEspnOdds(pick, fetchFn = globalThis.fetch, cache = ne
   // Scoreboard del día UTC y del día anterior (los partidos de las 18:00 CST
   // son 00:00Z del día siguiente; ESPN los lista en la fecha ET anterior).
   const days = [...new Set([yyyymmdd(new Date(gameDateMs)), yyyymmdd(new Date(gameDateMs - 86400000))])];
-  let events = [];
+  let events = [], failed=false;
   for (const day of days) {
     const key = `${mapping.sport}/${mapping.league}/${day}`;
     if (!cache.has(key)) {
       const url = `${ESPN_BASE}/${mapping.sport}/${mapping.league}/scoreboard?dates=${day}&limit=100${mapping.league === 'college-football' ? '&groups=80' : ''}`;
-      try { cache.set(key, (await espnJson(url, fetchFn)).events || []); }
-      catch { cache.set(key, []); }
+      try {
+        const board=await espnJson(url, fetchFn);
+        const league=board.leagues?.[0]?.slug;
+        const valid=(!league || league===mapping.league) && Array.isArray(board.events);
+        // Mantener la hora de la respuesta aunque se reutilice para varios mercados.
+        const receivedAt=new Date(clock()).toISOString();
+        cache.set(key,valid ? board.events.map(event=>({event,receivedAt})) : null);
+      }
+      catch { cache.set(key, null); }
     }
-    events = events.concat(cache.get(key));
+    if (!cache.get(key)) failed=true;
+    else events = events.concat(cache.get(key));
   }
+  const received=new Map(events.map(item=>[item.event,item.receivedAt]));
+  events=events.map(item=>item.event);
   const expected = pick.evidence?.espnEventId;
   if (expected) events = events.filter(e=>e.id === expected);
-  const ev = findEvent(events, homeName, awayName, gameDateMs);
+  if (!events.length && failed) return {ok:false,reason:'Calendario ESPN no disponible'};
+  if (expected && events.length>1) {
+    const signatures=events.map(e=>{
+      const comp=e.competitions?.[0], {home,away}=competitorsOf(comp);
+      return JSON.stringify([e.date,comp?.status?.type?.state,home?.id,away?.id,home?.displayName,away?.displayName,comp?.odds]);
+    });
+    if (new Set(signatures).size>1) return {ok:false,reason:'Observaciones contradictorias de ESPN'};
+  }
+  const sport=pick.evidence?.sport;
+  const ev = findEvent(events, teamLabel(homeName,sport), teamLabel(awayName,sport), gameDateMs);
   if (pick.origin === 'shadow' && (!expected || Date.parse(ev?.date) !== gameDateMs))
     return {ok:false,reason:'Evento sin confirmar'};
   if (!ev) return { ok: false, reason: `Partido no encontrado en ESPN (${mapping.league}, ${String(pick.gameDate).slice(0, 10)})` };
@@ -331,15 +349,16 @@ export async function fetchEspnOdds(pick, fetchFn = globalThis.fetch, cache = ne
     const url = `${ESPN_BASE}/soccer/${mapping.league}/summary?event=${ev.id}`;
     try {
       const summary = await espnJson(url, fetchFn);
+      if (summary.header?.id && summary.header.id!==ev.id) return {ok:false,reason:'Resumen de otro partido'};
       const odds = (summary.odds || []).find(o => /^draft\s?kings$/i.test(o?.provider?.name));
       if (!odds) return { event: ev, ok: false, reason: 'Resumen ESPN sin cuotas para este partido' };
-      return { ok: true, odds, event: ev };
+      return { ok: true, odds, event: ev, receivedAt:new Date(clock()).toISOString() };
     } catch (e) { return { ok: false, reason: `Resumen ESPN falló: ${e.message}` }; }
   }
   const oddsArr = ev.competitions?.[0]?.odds || [];
   const odds = oddsArr.find(o => /^draft\s?kings$/i.test(o?.provider?.name));
   if (!odds) return { event: ev, ok: false, reason: 'Scoreboard ESPN sin cuotas para este partido' };
-  return { ok: true, odds, event: ev };
+  return { ok: true, odds, event: ev, receivedAt:received.get(ev) };
 }
 
 // ---------------------------------------------------------------------------
@@ -580,7 +599,7 @@ export function reconcileStoredClosures(localRows, storedRecords, { ledgerIdByPi
     const market = pickMarket(row);
     const moved = rec.lineMoved || (market.line != null && market.line !== rec.closingLine);
     fields.clvPct = moved ? null : clvPct(Number(row.placedOdds ?? row.odds), fields.closingOdds);
-    fields.beatClosingLine = fields.clvPct == null ? null : fields.clvPct > 0;
+    fields.beatClosingLine = fields.clvPct == null ? null : Number(row.placedOdds ?? row.odds) > fields.closingOdds;
     return { ...row, ...fields };
   });
   return { rows, attached };
@@ -597,22 +616,53 @@ export function duePicks(rows, nowMs, windowMins) {
 }
 
 export async function captureForPick(pick, fetchFn = globalThis.fetch, cache = new Map(), clock = Date.now, onEvent = null) {
-  const fetched = await fetchEspnOdds(pick, fetchFn, cache);
+  const fetched = await fetchEspnOdds(pick, fetchFn, cache, clock);
   if (fetched.event && onEvent) onEvent(fetched.event);
   if (!fetched.ok) return { id: pick.id, ok: false, reason: fetched.reason };
   const comp = fetched.event.competitions[0];
   const { home, away } = competitorsOf(comp);
+  const identity={
+    eventId:fetched.event.id, espnLeague:espnLeagueFor(pick).league,
+    teamIds:[home.id ?? null,away.id ?? null],
+    observedGame:[home.displayName || home.name, away.displayName || away.name].join(' vs ')
+  };
+  if ((pick.origin==='shadow' || pick.evidence?.espnLeague) && !sameEvent(pick,identity))
+    return {ok:false,reason:'Identidad de equipos sin confirmar'};
   const provider = fetched.odds.provider?.name;
   if (!/^draft\s?kings$/i.test(provider || '')) return {ok:false, reason:'Proveedor de cierre distinto'};
   // Los lados de la cuota pertenecen a la orientación de ESPN.
   const ext = extractClosing(pick, fetched.odds, home.displayName || home.name, away.displayName || away.name);
   if (!ext.ok) return { id: pick.id, ok: false, reason: ext.reason };
-  const capturedAt = new Date(clock()).toISOString();
+  const book=espnBook(fetched.odds,true);
+  const point=espnSelection(pick,book,identity.observedGame);
+  if (!ext.lineMoved && Object.hasOwn(pick,'espnPrice') && !point)
+    return {ok:false,reason:'Sin línea y precio originales para la selección'};
+  if (point && !ext.lineMoved) {
+    const {market,side,american}=point;
+    const other=book[market][({over:'under',under:'over',home:'away',away:'home'})[side]];
+    ext.market=market;
+    ext.period='full_game';
+    ext.side=side;
+    ext.closingAmerican=american;
+    ext.closingOdds=decimal(american);
+    ext.oppositeAmerican=ext.oppositeOdds && other?.line===ext.oppositeLine ? other.american : null;
+    ext.oppositeOdds=decimal(ext.oppositeAmerican);
+    const others=market==='moneyline'
+      ? ['home','away',...(book.moneyline.draw || /1x2/i.test(pick.pick+' '+pick.type)?['draw']:[])]
+        .filter(s=>s!==side).map(s=>decimal(book.moneyline[s]?.american))
+      : [ext.oppositeOdds];
+    const dv=others.every(Boolean) ? devigDecimal(ext.closingOdds,others) : null;
+    ext.closingOddsNoVig=dv?.noVig ?? null;
+    ext.vigFactor=dv?.vigFactor ?? null;
+    ext.clvPct=clvPct(pick.placedOdds ?? pick.odds,ext.closingOdds);
+  }
+  const capturedAt = fetched.receivedAt;
+  if (Date.parse(capturedAt)<Date.parse(pick.timestamp)) return {ok:false,reason:'Lectura anterior a la decisión'};
   if (!(Date.parse(capturedAt) < Math.min(Date.parse(pick.gameDate), Date.parse(fetched.event.date || comp.date)))) return { ok: false, reason: 'Inicio alcanzado' };
   const record = {
-    observedGame: [home.displayName || home.name, away.displayName || away.name].join(' vs '),
+    ...identity, side:ext.side ?? null, closingAmerican:ext.closingAmerican ?? null, oppositeAmerican:ext.oppositeAmerican ?? null,
     observedKickoff: fetched.event.date || comp.date,
-    pickId: pick.id, eventId: fetched.event.id, provider: provider || null, capturedAt, source: 'espn_draftkings',
+    pickId: pick.id, provider: provider || null, capturedAt, source: 'espn_draftkings',
     origin: pick.origin || 'ledger',
     game: pick.game, gameDate: pick.gameDate, pick: pick.pick,
     placedOdds: Number(pick.placedOdds || pick.odds),
@@ -621,7 +671,7 @@ export async function captureForPick(pick, fetchFn = globalThis.fetch, cache = n
     oppositeLine:ext.oppositeLine ?? null, oppositeOdds: ext.oppositeOdds ?? null,
     closingLine: ext.closingLine ?? null, closingOdds: ext.closingOdds ?? null,
     closingOddsNoVig: ext.closingOddsNoVig ?? null, vigFactor: ext.vigFactor ?? null,
-    clvPct: ext.clvPct ?? null, beatClosingLine: ext.clvPct !== null ? ext.clvPct > 0 : null,
+    clvPct: ext.clvPct ?? null, beatClosingLine: ext.clvPct != null ? Number(pick.placedOdds ?? pick.odds)>ext.closingOdds : null,
     lineMoved: Boolean(ext.lineMoved), reason: ext.reason || null,
     lineMovement: ext.lineMovement || null,
   };

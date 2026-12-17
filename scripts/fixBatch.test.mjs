@@ -433,8 +433,7 @@ test('C4: dry-run clásico no registra en el ledger ni espeja LEDGER al canal', 
   assert.match(result.toSend[0].id, /^nba-ml-h-/);
   assert.equal(result.toSend[0].ratingsSource, 'live');
   assert.equal(result.toSend[0].oddsSource, 'espn');
-  // El mock usa el formato plano sin provider; parseEspnNbaOdds usa el
-  // default 'DraftKings' (en vivo ESPN siempre trae provider Draft Kings).
+  // El formato plano trae identificador de proveedor y ambos momios.
   assert.equal(result.toSend[0].oddsProvider, 'DraftKings');
   // La cuota justa queda como referencia separada del EV ofrecido.
   // Mock ML -105/+115 (1.95/2.15): removeVig → home sin vig 52.44% →
@@ -443,7 +442,8 @@ test('C4: dry-run clásico no registra en el ledger ni espeja LEDGER al canal', 
   // overround y fairOdds > odds.)
   const [pick] = result.toSend;
   assert.equal(pick.evNoVig, false);
-  assert.equal(pick.evPct, (parseFloat(pick.prob)/100 * Number(pick.odds) - 1)*100);
+  assert.equal(pick.espnPrice.american,-105);
+  assert.equal(pick.evPct, (parseFloat(pick.prob)/100 * (1+100/105) - 1)*100);
   assert.equal(pick.evOfferedPct, pick.evPct);
   assert.ok(Number.isFinite(pick.marketEdgePp));
   assert.equal(result.toSend[0].fairOdds, 1.91);

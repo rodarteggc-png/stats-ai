@@ -1,3 +1,4 @@
+import {entryPrice,decimal} from '../src/utils/espnEvidence.js';
 import { prepareSlate, fresh } from '../src/services/sportEvidence.js';
 import { observedNumber, observedOdds, observedStake, probabilityPct, consensusLabel, settledProfit } from '../src/utils/observations.js';
 import { parsePickMarket } from '../src/utils/pickMarket.js';
@@ -389,6 +390,12 @@ export async function flushLedgerMirrors() {
   return Promise.allSettled([...pendingLedgerMirrors]);
 }
 
+function offeredPrice(pick) {
+  if (pick.espnPrice === undefined) return parseValidDecimalOdds(pick.odds);
+  const value = decimal(pick.espnPrice?.american);
+  return value && [value,Number(value.toFixed(2))].includes(Number(pick.odds)) ? parseValidDecimalOdds(value) : null;
+}
+
 export function buildLedgerEntry(pick, effectiveStake = null) {
   const market = parsePickMarket(pick.pick, pick.type, pick.market);
   return {
@@ -406,7 +413,8 @@ export function buildLedgerEntry(pick, effectiveStake = null) {
     selection: market.team ?? market.side ?? market.value ?? null,
     tier: pick.isTopJoya ? 'TIER_1_VIP' : (pick.isWhalePick ? 'TIER_1_ESTELAR' : 'TIER_2_ACTION'),
     type: pick.type || 'Apuesta',
-    placedOdds: parseValidDecimalOdds(pick.odds),
+    placedOdds: offeredPrice(pick),
+    ...(pick.espnPrice !== undefined ? {espnPrice:pick.espnPrice} : {}),
     closingOdds: null,
     clvPct: null,
     prob: probabilityPct(pick.prob),
@@ -1807,7 +1815,7 @@ export function offeredEV(opp, probPct) {
   if (!hasRealPrice(opp)) return null;
   const market = parsePickMarket(opp.pick, opp.type, opp.market);
   if (['total','spread'].includes(market.kind) && Math.abs(market.line % 1) !== 0.5) return null;
-  const ev = expectedValuePct(probPct, parseValidDecimalOdds(opp.odds));
+  const ev = expectedValuePct(probPct, offeredPrice(opp));
   return Number.isFinite(ev) ? ev : null;
 }
 
@@ -1818,6 +1826,15 @@ export function offeredEV(opp, probPct) {
  * NaN. El precio de un lado por sí solo no determina el margen.
  */
 export function espnNoVigProb(opp) {
+  if (opp.espnPrice) {
+    const {market,side,line}=opp.espnPrice;
+    const book=opp.match.espnBook[market];
+    const three=market==='moneyline' && (book.draw || /1x2/i.test(opp.pick+' '+opp.type));
+    const sides=market==='total'?['over','under']:three?['home','draw','away']:['home','away'];
+    if (sides.some(s=>book[s]?.line!==(market==='spread' && s!==side ? -line : line))) return NaN;
+    const prices=sides.map(s=>decimal(book[s].american));
+    return removeVig(prices)?.probs[sides.indexOf(side)] * 100;
+  }
   const m = opp.match || {};
   const pickLower = (opp.pick || '').toLowerCase();
   const homeLower = (m.home?.name || '').toLowerCase();
@@ -1880,7 +1897,7 @@ export function classifyOpportunity(opp = {}) {
   if (opp.match?.isPostponed) return deny('postponed', 'Partido pospuesto');
 
   // Validación de cuota numérica mínima (piso en 1.10 para permitir cuotas de mercado reales)
-  const oddsNum = parseValidDecimalOdds(opp.odds);
+  const oddsNum = offeredPrice(opp);
   if (oddsNum === null) return deny('odds_invalid', `Cuota ${opp.odds}`);
 
   // C3 (2026-11-16): la cuota inventada por el modelo ('model') o el precio
@@ -3389,6 +3406,10 @@ export function buildOpportunitiesAndTopSlate({
   rawOpportunities.forEach(opp => {
     opp.isToday = isMatchTodayInCdmx(opp.gameDate);
     resolveOddsProvenance(opp);
+    if (opp.oddsSource==='espn' && Object.hasOwn(opp.match ?? {},'espnBook') &&
+        ['moneyline','total','spread'].includes(parsePickMarket(opp.pick,opp.type,opp.market).kind)) {
+      opp.espnPrice=entryPrice(opp);
+    }
     // R7 (2026-11-24): procedencia sharp DESPUÉS del tier final, no antes:
     // solo un precio 'market' lleva sharpBook/isPinnacle (ver attachSharpBookmaker).
     attachSharpBookmaker(opp);
@@ -3411,13 +3432,13 @@ export function buildOpportunitiesAndTopSlate({
     const paired = marketNoVig > 0 && marketNoVig < 100;
     // Con un solo lado se conoce únicamente la probabilidad implícita.
     // Aplicar el mismo límite de riesgo sin inventar el margen de la casa.
-    const guard = paired ? marketNoVig : 100 / Number(opp.odds);
+    const guard = paired ? marketNoVig : 100 / (offeredPrice(opp) ?? NaN);
     opp.marketOutlier = !isPlayerIndividualProp(opp) && isModelOutlier(calibrated, guard, MAX_MODEL_MARKET_GAP_PP);
     opp.marketEdgePp = paired ? calibrated - marketNoVig : null;
     opp.fairOdds = paired ? Number((100 / marketNoVig).toFixed(2)) : null;
     opp.evNoVig = false;
     opp.evPct = opp.evOfferedPct = offeredEV(opp, calibrated);
-    const honestEdge = edgePp(calibrated, opp.odds);
+    const honestEdge = edgePp(calibrated, offeredPrice(opp));
     opp.edgeContext = opp.edgeStr;
     if (Number.isFinite(honestEdge)) {
       opp.edgeVal = Number(honestEdge.toFixed(2));
@@ -3439,7 +3460,7 @@ export function buildOpportunitiesAndTopSlate({
 
     opp.confidence = getConfidenceTier({
       probPct: calibrated,
-      odds: opp.evPct === null ? null : opp.odds,
+      odds: opp.evPct === null ? null : offeredPrice(opp),
       votesPassed: opp.consensus?.votesPassed || 0,
       oddsSource: opp.oddsSource
     });
@@ -4779,7 +4800,7 @@ export async function runAlertEngine(options = {}) {
     console.warn('Aviso enriqueciendo PropLine:', err.message);
   }
 
-  const { eligible, excluded } = await prepareSlate({
+  const { eligible, excluded, sources } = await prepareSlate({
     soccer: enrichedSoccer, mlb: enrichedMlb, nfl: enrichedNfl, ncaaf: enrichedNcaaf, nba: enrichedNba
   });
   if (excluded.length) console.log('Exclusiones por evidencia deportiva', JSON.stringify(excluded));
@@ -4824,7 +4845,7 @@ export async function runAlertEngine(options = {}) {
       coverage.soccer.missingBoards = soccerRaw.missingBoards;
       scheduleWarnings.push('Fútbol: calendarios incompletos');
     }
-    return { sentCount:0, coverage, scheduleWarnings, excluded, approvedOpps, vetoedOpps, topSlate,
+    return { sentCount:0, coverage, sources, scheduleWarnings, excluded, approvedOpps, vetoedOpps, topSlate,
       skippedCups: soccerRaw.skippedNoStats?.length ?? 0 };
   }
 
@@ -5124,7 +5145,8 @@ export async function runAlertEngine(options = {}) {
             pick: pick.pick,
             prob: pick.prob,
             rawProb: pick.rawProb,
-            odds: pick.odds,
+            odds: offeredPrice(pick),
+            espnPrice:pick.espnPrice,
             ratingsSource: pick.ratingsSource || null,
             oddsSource: pick.oddsSource || null,
             oddsProvider: pick.oddsProvider || null,
@@ -5351,7 +5373,8 @@ export async function runAlertEngine(options = {}) {
         pick: pick.pick,
         prob: pick.prob,
         rawProb: pick.rawProb,
-        odds: pick.odds,
+        odds: offeredPrice(pick),
+        espnPrice:pick.espnPrice,
         ratingsSource: pick.ratingsSource || null,
         oddsSource: pick.oddsSource || null,
         oddsProvider: pick.oddsProvider || null,

@@ -77,7 +77,8 @@ test('auditoría automática de publicación, cierre, liquidación e idempotenci
   const pick = rows.find(r=>r.id === 'a');
   assert.equal(pick.result,'WON');
   assert.equal(pick.pnlUnits,0.91);
-  assert.equal(pick.clvPct,0.1);
+  assert.equal(pick.closingOdds,1+100/110);
+  assert.equal(pick.clvPct,0);
   assert.equal(runBacktest([pick]).included,1);
   assert.equal(runBacktest([{...pick, placedOdds:2}]).included,0);
   assert.equal(runBacktest([{...pick, resultEventId:'otro'}]).included,0);

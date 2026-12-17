@@ -1,3 +1,4 @@
+import {espnBook,decimal} from '../utils/espnEvidence.js';
 import { fetchLiveMlbTeamStats, fetchPitcherKStats } from './mlbObserved.js';
 import { observedNumber, observedOdds } from '../utils/observations.js';
 import { confirmedLineups } from './confirmedLineups.js';
@@ -173,10 +174,7 @@ function getDateRanges(dateRange) {
 }
 
 function americanToDecimal(american) {
-  const val = observedNumber(american);
-  if (!Number.isInteger(val) || Math.abs(val) < 100) return null;
-  if (val > 0) return ((val / 100) + 1).toFixed(2);
-  return ((100 / Math.abs(val)) + 1).toFixed(2);
+  return decimal(american)?.toFixed(2) ?? null;
 }
 
 /**
@@ -775,6 +773,8 @@ async function fetchRealMlbSchedule(dateRange) {
         return {
           id: `mlb-${g.gamePk}`,
           espnEventId: matchedEspnEv?.id ?? null,
+          espnBook:espnBook(espnOddsObj),
+          espnTeamIds:['home','away'].map(side=>matchedEspnEv?.competitions?.[0]?.competitors?.find(c=>c.homeAway===side)?.team?.id ?? null),
           venue: g.venue ?? null,
           sport: 'mlb',
           league: 'Major League Baseball (MLB)',
@@ -1368,6 +1368,7 @@ async function fetchRealSoccerSchedule(dateRange) {
 
       games.push({
         id: `soccer-${ev.id}`,
+        espnBook:espnBook(odds),
         leagueCode,
         sport: 'futbol',
         league: leagueName,
@@ -2120,6 +2121,7 @@ export async function fetchNflWeekSchedule(weekNumber = null, options = {}) {
 
     return {
       id: `nfl-${ev.id}`,
+      espnBook:espnBook(odds),
       gameDate: ev.date,
       seasonYear: data.season?.year ?? null,
       venue: comp.venue ?? null,
@@ -2403,6 +2405,7 @@ export async function fetchNcaafWeekSchedule(options = {}) {
 
     return {
       id: `ncaaf-${ev.id}`,
+      espnBook:espnBook(odds),
       sport: 'ncaaf',
       isCollege: true,
       homeRank,

@@ -1,3 +1,4 @@
+import {sameEvent,samePrice,teamLabel,decimal} from './espnEvidence.js';
 import spec from '../../experiments/market50-v1.json' with {type:'json'};
 import {parsePickMarket} from './pickMarket.js';
 
@@ -28,7 +29,7 @@ export function challenger(row, predictedAt, priceReason) {
       || !book(row.oddsProvider) || !book(q.provider) || q.source!==spec.provider || row.oddsSource!=='espn')
     return skip(priceReason || 'missingPriceEvidence');
   if (!row.evidence?.espnEventId || row.evidence.espnEventId!==q.eventId || q.pickId!==row.id
-      || q.observedGame!==row.game || time(q.observedKickoff)!==start) return skip('wrongEvent');
+      || !sameEvent(row,q) || time(q.observedKickoff)!==start) return skip('wrongEvent');
   const observed=time(q.capturedAt), decided=time(row.timestamp);
   if (!(decided<=observed && observed-decided<=900000 && observed<=time(predictedAt)
       && time(predictedAt)<start && [row.oddsFetchedAt,row.evidence.observedAt].every(
@@ -37,13 +38,13 @@ export function challenger(row, predictedAt, priceReason) {
   const teams = row.game.split(' vs ');
   if (q.period!==spec.period || q.market!==row.market || m.kind!==row.market || m.line!==row.line
       || (m.side ?? m.team)!==row.selection || teams.length!==2 || teams[0]===teams[1]
-      || (m.kind==='spread' && !teams.includes(m.team))
+      || (m.kind==='spread' && !teams.map(t=>teamLabel(t,row.evidence.sport)).includes(teamLabel(m.team,row.evidence.sport)))
       || (m.kind==='total' && !/^(over|under)\s/i.test(row.pick))
       || /\b(half|quarters?|[1-4]q|q[1-4]|[12]h|periodo|parcial|cuarto|mitad|tiempo|inning|set|team total)\b/i.test(row.pick+' '+row.type))
     return skip('unsupportedMarket');
   if (q.lineMoved!==false || q.pick!==row.pick || q.closingLine!==row.line ||
-      q.closingOdds.toFixed(2)!==row.placedOdds.toFixed(2)) return skip('differentQuote');
-  if (!price(q.oppositeOdds) || q.oppositeLine!==(row.market==='spread' ? -row.line : row.line))
+      !samePrice(row,q)) return skip('differentQuote');
+  if (!price(q.oppositeOdds) || (Object.hasOwn(row,'espnPrice') && decimal(q.oppositeAmerican)!==q.oppositeOdds) || q.oppositeLine!==(row.market==='spread' ? -row.line : row.line))
     return skip('missingOpposite');
   const pMarket = q.oppositeOdds/(q.closingOdds+q.oppositeOdds);
   return {...result,pMarket,pB:(result.pA+pMarket)/2};

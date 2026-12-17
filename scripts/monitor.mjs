@@ -1,3 +1,5 @@
+import {teamLabel} from '../src/utils/espnEvidence.js';
+import {finalEvidence} from './shadowFinal.mjs';
 // Observaciones prospectivas. No se importan en el récord ni se envían al bot.
 import fs from 'node:fs';
 import {execFileSync} from 'node:child_process';
@@ -41,6 +43,12 @@ export function xgHealth(table, now) {
     teams:teams.length, usable:stale ? 0 : usable.length };
 }
 
+function decisionId(row) {
+  const selection=teamLabel(row.selection ?? row.pick,row.evidence?.sport);
+  const key=[row.evidence?.eventId,row.market,selection,row.line,row.market==='prop'?row.pick:null];
+  return createHash('sha256').update(JSON.stringify(key)).digest('hex');
+}
+
 export function observe(opp, now) {
   const row = buildLedgerEntry(opp);
   const ev = row.evidence;
@@ -50,8 +58,7 @@ export function observe(opp, now) {
     return {error:'price'};
   if (!(row.prob > 0 && row.prob < 100)) return {error:'probability'};
   // Una sola decisión por evento, mercado, línea y selección. Nunca elegir a posteriori la mejor cuota.
-  const key = [ev.eventId,row.market,row.selection ?? row.pick,row.line,row.market === 'prop' ? row.pick : null];
-  const id = createHash('sha256').update(JSON.stringify(key)).digest('hex');
+  const id = decisionId(row);
   return {row:{...row, id, candidateId:opp.id, timestamp:iso(now), origin:'shadow', source:'shadow',
     decision:opp.vetoReason ? 'rejected' : 'approved', veto:opp.vetoReason ?? null,
     ...run}};
@@ -99,17 +106,33 @@ export async function monitor({dir=dataDir, apply=false, clock=Date.now, fetchIm
       row.priceCheck=evidenceExclusion(row) ?? 'matched';
     }
   }
-  const known=new Set(rows.map(r=>r.id));
+  const known=new Set(rows.flatMap(r=>[r.id,decisionId(r)]));
   const settled=new Set(results.map(r=>r.pickId));
   const pending=rows.filter(r=>!settled.has(r.id));
   const now=clock();
   // El cierre es prioritario. Solo observaciones previas, nunca una cuota reconstruida.
   const due=duePicks(pending,now,90);
   const quotes=[], cache=new Map(), confirmations=[];
+  // Medir cada petición HTTP real una vez, también cuando la respuesta sirve para varias filas.
+  const requests={};
+  const measured=key=>async (...args)=>{
+    const stat=requests[key] ??= {requests:0,responses:0,failed:0,maxMs:0};
+    const start=performance.now();
+    stat.requests++;
+    try {
+      const response=await fetchImpl(...args);
+      if (response.ok) stat.responses++;
+      return response;
+    } finally {
+      stat.failed=stat.requests-stat.responses;
+      stat.maxMs=Math.max(stat.maxMs,Math.round(performance.now()-start));
+    }
+  };
+  const prices=measured('espnPrices');
   const missing=pending.filter(r=>!r.priceObservation && r.oddsSource==='espn'
     && fresh(r.timestamp,now,15*minute) && Date.parse(r.gameDate)>now);
   for (const row of missing) {
-    const q=await capture(row,fetchImpl,cache,clock);
+    const q=await capture(row,prices,cache,clock);
     if (!q.ok || !fresh(row.timestamp,Date.parse(q.record.capturedAt),15*minute)) continue;
     row.priceObservation=q.record;
     row.priceCheck=evidenceExclusion(row) ?? 'matched';
@@ -117,18 +140,18 @@ export async function monitor({dir=dataDir, apply=false, clock=Date.now, fetchIm
   }
   append('confirmations',confirmations);
   for (const row of due) {
-    const q=await capture(row,fetchImpl,cache,clock);
+    const q=await capture(row,prices,cache,clock);
     if (q.ok) quotes.push(q.record);
   }
   append('prices',quotes);
   const past=pending.filter(r=>Date.parse(r.gameDate)<=now);
-  const {graded,skipped}=await grade({inputRows:past,strict:true,fetchImpl});
+  const {graded,skipped}=await grade({inputRows:past,strict:true,fetchImpl:measured('espnResults')});
   const added=graded.map(({pick,game,result,score})=>({
-    pickId:pick.id,eventId:game.eventId,source:'espn',score,result,observedAt:iso(clock())
+    pickId:pick.id,...finalEvidence(pick,game),source:'espn',score,result,observedAt:iso(clock())
   }));
   append('results',added);
   results.push(...added);
-  const summary={...run,checkedAt:iso(now),lastScan:history.at(-1)?.observedAt ?? null,retried:missing.length,confirmations:confirmations.length,due:due.length,quotes:quotes.length,graded:added.length,pendingReview:skipped.length};
+  const summary={...run,requests,checkedAt:iso(now),lastScan:history.at(-1)?.observedAt ?? null,retried:missing.length,confirmations:confirmations.length,due:due.length,quotes:quotes.length,graded:added.length,pendingReview:skipped.length};
   if (force || !fresh(history.at(-1)?.observedAt,now,150*minute)) {
     const slate=await scan({monitorOnly:true,dateRange:'hoy_y_manana',maxHoursAhead:24});
     const decisions=[...slate.approvedOpps,...slate.vetoedOpps];
@@ -138,8 +161,12 @@ export async function monitor({dir=dataDir, apply=false, clock=Date.now, fetchIm
       if (error) { omitted.push(error); continue; }
       if (known.has(row.id)) continue;
       known.add(row.id);
+      entries.push(row);
+    }
+    // Fijar todo el lote antes de consultar el primer tablero compartido.
+    for (const row of entries) {
       // Segunda lectura del mismo proveedor. Una línea movida o precio distinto queda fuera.
-      const q=await capture(row,fetchImpl,checks,clock);
+      const q=await capture(row,prices,checks,clock);
       row.priceObservation=q.ok ? q.record : null;
       row.unavailable=q.ok ? null : q.reason ?? 'unavailable';
       row.priceCheck=evidenceExclusion(row) ?? 'matched';
@@ -151,14 +178,13 @@ export async function monitor({dir=dataDir, apply=false, clock=Date.now, fetchIm
           predictedAt,period:null,pA:row.prob/100,pMarket:null,pB:null,reason:'challengerFailed'};
         console.warn('::warning::Error del competidor. Se conserva la decisión A',row.id);
       }
-      entries.push(row);
     }
     append('picks',entries);
     rows.push(...entries);
     const file=path.join(dir,'team_xg.json');
     const xg=xgHealth(fs.existsSync(file) ? JSON.parse(fs.readFileSync(file,'utf8')) : null,clock());
     summary.lastScan=iso(clock());
-    summary.health={...run,observedAt:summary.lastScan,challenger:counts(entries.map(r=>r.challenger.reason ?? 'predicted')),coverage:slate.coverage,scheduleWarnings:slate.scheduleWarnings,
+    summary.health={...run,observedAt:summary.lastScan,challenger:counts(entries.map(r=>r.challenger.reason ?? 'predicted')),coverage:slate.coverage,sources:{...slate.sources,...requests},scheduleWarnings:slate.scheduleWarnings,
       xg,skippedCups:slate.skippedCups,excluded:slate.excluded,
       reasons:counts(slate.excluded.flatMap(m=>m.reasons)),omitted:counts(omitted),
       candidates:decisions.length,approved:slate.approvedOpps.length,vetoes:counts(slate.vetoedOpps.map(o=>o.vetoReason)),

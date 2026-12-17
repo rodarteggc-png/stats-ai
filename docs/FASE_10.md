@@ -69,3 +69,45 @@ npm run preview
 ```
 
 El monitor sin `--apply` consulta proveedores y no persiste. La compilación regenera `public/performance.json`. Revisa `/#inteligencia` en móvil y escritorio, filtros, muestras vacías y consistencia con `npm run compare`. Los ejemplos de pruebas aisladas nunca se exportan a los datos del ensayo. Comprueba con `git diff` que el histórico oficial sigue intacto.
+
+## 6. Calidad de datos · 10.1 a 10.4
+
+En [Inteligencia](https://stats-ai-pi.vercel.app/#inteligencia) abre **Experimental → Calidad de datos**. El bloque es global. Para reproducir la misma revisión, usa un clon actualizado de `main` y ejecuta en la raíz
+
+```bash
+git rev-parse HEAD
+npm run quality
+npm run compare
+```
+
+Los dos informes leen los archivos locales. Para consultar la copia publicada usa `public/performance.json`, claves `quality`, `health`, `accumulation` y `shadow`. Comprueba la revisión en [/api/version](https://stats-ai-pi.vercel.app/api/version). El corte `quality.asOf` es la observación persistida más reciente entre el escaneo, las decisiones, las confirmaciones, los cierres y los resultados. No representa la hora de la consulta.
+
+### 10.1. Comprobar el precio
+
+- Une `shadow_picks.jsonl` por `id` con los demás registros por `pickId`. Conserva la primera observación. Solo si está ausente, consulta la primera fila de `shadow_confirmations.jsonl`. Esta confirmación tardía nunca genera B.
+- Para las nuevas decisiones principales de ESPN se guarda `espnPrice` con mercado, lado, línea y momio americano. En la segunda lectura exige `closingAmerican` idéntico, mismo período, lado, línea, evento y proveedor. Para B comprueba también `oppositeAmerican` y la línea contraria. Las dos lecturas proceden de la misma casa. Se calcula con el decimal completo del momio y se redondea para mostrarlo.
+- La decisión de cada candidato queda fijada antes de consultar las cuotas de confirmación del lote. Si se comparte un calendario, todas sus lecturas conservan la hora de recepción. La edad se mide desde la descarga local, no desde un cambio de precio en la casa.
+- Las filas antiguas conservan la prueba decimal original. `legacyVerified` y `exact` separan ambas precisiones. Una diferencia de 0.005 con la misma línea puede deberse a dos redondeos. `possibleDoubleRound` es un diagnóstico y la fila sigue excluida. Nunca infieras el momio antiguo desde un decimal o una lectura posterior.
+
+### 10.2. Identificar el evento
+
+Contrasta liga, evento ESPN y dos IDs de equipo distintos en orden local y visitante. MLB usa IDs ESPN separados de los nativos. Solo para NCAAF se puede omitir el prefijo de clasificación como `#13` si coinciden los identificadores. Una fila histórica sin IDs en la segunda lectura sigue exigiendo el texto exacto. `rankLabel` conserva esa discrepancia. Un cambio de ranking por sí solo tampoco abre otra decisión.
+
+### 10.3. Conciliar un inicio modificado
+
+Solo el monitor experimental puede conciliar un desfase de hasta 30 minutos, en ambos sentidos. Exige un final completado, único, marcador válido, identidad verificada y cuota corroborada. La decisión, la evidencia, la confirmación y la predicción registrada deben preceder al inicio más temprano. Ante datos incompatibles se mantiene pendiente. El monitor añade a `shadow_results.jsonl` los campos `scheduledKickoff` y `observedKickoff`, equipos, liga y estado. La vista comprueba la liquidación con el marcador. Los resultados conciliados cuentan en el diagnóstico experimental y quedan fuera de los pares de `market50-v1` con motivo `reconciledKickoff`. No alteran alertas, predicciones ni el libro oficial.
+
+### 10.4. Leer la cobertura
+
+| Campo en `quality` | Interpretación |
+| --- | --- |
+| `started`, `startedEvents`, `upcoming` | Selecciones con inicio alcanzado, sus partidos únicos y selecciones futuras. |
+| `finals`, `evaluated`, `reconciled` | Resultados registrados válidos, aciertos o fallos con precio corroborado y decisiones con horario conciliado. |
+| `closingObserved`, `lineMoved`, `comparableClv` | Selecciones iniciadas con última observación en los 90 minutos previos, línea cambiada y CLV comparable. Cada selección cuenta una vez. Un cambio de línea impide comparar el precio. |
+| `sources` | Cobertura por fuente, casa y deporte entre las decisiones. Edad al decidir y demora de confirmación en segundos con tamaño de muestra, mediana y percentil 95. |
+| `contextRequests` | Peticiones, respuestas, fallos y duración máxima en ms del último escaneo completo instrumentado. Para cuotas y finales se cuentan respuestas HTTP correctas. En calendario de equipos y estadísticas se exige además JSON legible. Una respuesta puede carecer del dato buscado. `null` indica que faltaba la medición. |
+| `missingSchedules`, `missingBoards`, `xg` | Calendarios fallidos, tableros parciales de fútbol e historial de goles esperados. Córners sin xG se cuentan aparte. |
+
+En cada ejecución de **closing-capture**, consulta también `requests` en el resumen del monitor para los intentos de cuotas y resultados. Una fuente ausente de la tabla de decisiones puede carecer de candidatos. Para investigar, cruza `health.coverage`, `health.reasons` y `health.scheduleWarnings`. Sin eventos, informa muestra vacía. Sin precio o marcador observado, deja el campo pendiente y no reconstruyas.
+
+Para verificar cambios ejecuta `npm test`, `npm run verify:real` y `npm run build`. La verificación externa comprueba, entre otros casos, las dos decisiones originales de Minnesota contra Lakers (evento ESPN 401910129). Si una fuente falla, revisa el error y repite la comprobación con datos reales. No sustituyas una respuesta ausente por un valor de prueba.

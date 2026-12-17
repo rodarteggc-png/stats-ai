@@ -2,7 +2,8 @@ import { getGameWeather } from '../src/services/weatherService.js';
 // Comprobaciones reproducibles con fuentes externas. No escribe en el registro.
 import { appendFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { readLedgerRows } from './ledgerReport.mjs';
+import {espnBook,decimal} from '../src/utils/espnEvidence.js';
+import { readLedgerRows,readJsonLines,dataDir } from './ledgerReport.mjs';
 import { espnJson, extractClosing } from './captureClosingOdds.mjs';
 import { gradePendingPicks } from './gradeLedger.mjs';
 import { runBacktest } from './backtest.js';
@@ -123,13 +124,34 @@ const checks = {
     assert.equal(await observeContext(data.header,{sport:'soccer',league:'eng.1'}),null);
     return {historicalOnly:data.header.id,counts};
   },
+  async shadowFinalESPN() {
+    const inputRows=readJsonLines(dataDir+'/shadow_picks.jsonl').filter(r=>r.evidence?.espnEventId==='401910129');
+    assert.equal(inputRows.length,2);
+    const {graded}=await gradePendingPicks({inputRows,strict:true});
+    assert.equal(graded.length,inputRows.length,'Final de Minnesota sin verificar');
+    for (const {game,score,result} of graded) {
+      assert.deepEqual(game.teamIds,['16','13']);
+      assert.equal(score,'118-121');
+      assert.equal(result,'LOST');
+    }
+    return {eventId:graded[0].game.eventId,scheduled:inputRows[0].gameDate,
+      observed:graded[0].game.date,score:graded[0].score,decisions:graded.length};
+  },
   async nbaESPN() {
     const board = await espnJson(base+'/basketball/nba/scoreboard');
     const event = board.events.find(e=>e.competitions[0].status.type.state==='pre' && Date.parse(e.date)>Date.now());
     if (!event) return {status:'no_upcoming_game'};
     const context = await observeContext(event,{league:'nba',sport:'basketball'});
     assert.ok(context?.home.recent?.length && context.away.recent?.length);
-    return {eventId:event.id,observedAt:context.observedAt,teams:[context.home,context.away].map(t=>({
+    const odds=event.competitions[0].odds?.find(o=>/^draft\s?kings$/i.test(o?.provider?.name));
+    const book=espnBook(odds);
+    const total=book?.total.over;
+    if (total) {
+      const raw=odds.total.over.current?.odds ?? odds.total.over.close?.odds;
+      assert.equal(total.american,Number(raw));
+      assert.ok(decimal(total.american)>1);
+    }
+    return {eventId:event.id,observedAt:context.observedAt,total:total ?? null,teams:[context.home,context.away].map(t=>({
       name:t.name,form:t.recent.map(r=>r.result),hoursBetweenStarts:t.hoursBetweenStarts,
       injuryReports:t.injuries?.reports.length ?? null}))};
   },

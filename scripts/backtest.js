@@ -1,3 +1,4 @@
+import {sameEvent,samePrice,sameBook} from '../src/utils/espnEvidence.js';
 // Replay reproducible de decisiones publicadas. Nunca consulta datos actuales.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,14 +27,15 @@ export function quoteExclusion(row) {
 export function evidenceExclusion(row) {
   const q = row.priceObservation;
   if (!q || !q.eventId || q.source !== 'espn_draftkings' || row.oddsSource !== 'espn'
-    || !/draft\s?kings/i.test(row.oddsProvider || '') || !/draft\s?kings/i.test(q.provider || '')) return 'missingPriceEvidence';
+    || !sameBook(row.oddsProvider,'DraftKings') || !sameBook(q.provider,'DraftKings')
+    || (Object.hasOwn(row,'espnPrice') && (!row.espnPrice || q.closingAmerican==null && !q.lineMoved))) return 'missingPriceEvidence';
   const lag = instant(q.capturedAt) - instant(row.timestamp);
   if (!(lag >= 0 && lag <= 900000 && instant(q.capturedAt) < instant(row.gameDate))) return 'invalidPriceTime';
-  if (q.observedGame !== row.game || instant(q.observedKickoff) !== instant(row.gameDate)
+  if (!sameEvent(row,q) || instant(q.observedKickoff) !== instant(row.gameDate)
     || q.pickId !== row.id || q.pick !== row.pick || q.game !== row.game
     || instant(q.gameDate) !== instant(row.gameDate) || q.lineMoved
     || (row.line != null && q.closingLine !== row.line)
-    || !Number.isFinite(q.closingOdds) || q.closingOdds.toFixed(2) !== row.placedOdds.toFixed(2)) return 'differentQuote';
+    || !samePrice(row,q)) return 'differentQuote';
   if (row.status === 'CLOSED' && q.eventId !== row.resultEventId) return 'unverifiedResult';
   return null;
 }

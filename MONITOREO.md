@@ -41,4 +41,6 @@ Se promedian hasta cinco partidos por estadística con un mínimo de tres. La ta
 
 ## Diagnóstico local
 
+Usa `npm run quality` para consultar la calidad y `npm run compare` para consultar el ensayo A/B. La [guía de verificación](docs/FASE_10.md#6-calidad-de-datos--101-a-104) explica la precisión de las cuotas, los IDs, los cambios de hora y las exclusiones. Las cotizaciones ausentes siguen ausentes.
+
 `npm run monitor -- --force` consulta fuentes en modo de lectura. No uses `--apply` en un clon que compite con el flujo. Los pares locales carecen de comprobante de publicación de GitHub. Los resultados sintéticos solo se usan en pruebas aisladas.

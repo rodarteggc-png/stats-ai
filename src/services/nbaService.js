@@ -1,3 +1,4 @@
+import {espnBook,decimal} from '../utils/espnEvidence.js';
 // src/services/nbaService.js
 // SERVICIO DE DATOS Y CALENDARIO PARA NBA (BALONCESTO) - STATS-AI PRO
 // Combina ESPN Scoreboard oficial (gratuito) con cuotas institucionales de Pinnacle vía API-Sports
@@ -85,10 +86,8 @@ export async function fetchNbaStandingsMap({ fetchImpl = fetch } = {}) {
 export function parseEspnNbaOdds(oddsObj = {}) {
   const provider = oddsObj.provider?.displayName || oddsObj.provider?.name || null;
   const toDec = (am) => {
-    const n = parseFloat(am);
-    if (isNaN(n) || n === 0) return null;
-    if (n > 0) return Number((1 + (n / 100)).toFixed(2));
-    return Number((1 + (100 / Math.abs(n))).toFixed(2));
+    const value = decimal(am);
+    return value === null ? null : Number(value.toFixed(2));
   };
   // "current" no existe en vivo; el orden current→close sigue la convención de
   // extractEspnSharpMarket por si ESPN lo publica en algún momento.
@@ -169,6 +168,7 @@ export async function fetchNbaSchedule(range = 'hoy', { strict = false } = {}) {
 
       const matchObj = {
         id: `nba-${evt.id}`,
+        espnBook:espnBook(oddsObj),
         sport: 'Baloncesto',
         league: 'NBA',
         game: `${homeName} vs ${awayName}`,

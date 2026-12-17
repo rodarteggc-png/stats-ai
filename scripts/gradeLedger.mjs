@@ -24,6 +24,7 @@
 //   uefa.wchampions, esp.1, ita.1, fra.1). Una consulta por (deporte, liga, fecha).
 
 import fs from 'fs';
+import {finalEvidence,verifyFinal} from './shadowFinal.mjs';
 import { espnLeagueFor } from './captureClosingOdds.mjs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -152,7 +153,7 @@ function espnEndpointsFor(pick) {
   const prev = new Date(day.getTime() - 86400000).toISOString().slice(0, 10).replaceAll('-', '');
   const dates = [...new Set([raw.replaceAll('-', ''), prev])];
   const build = (path) => dates.map(d => ({
-    key: `${path}|${d}`,
+    key: `${path}|${d}`, league:path.split('/')[1],
     url: `https://site.api.espn.com/apis/site/v2/sports/${path}/scoreboard?dates=${d}${path === 'football/college-football' ? '&groups=80&limit=100' : ''}`,
   }));
   const mapped = espnLeagueFor(pick);
@@ -170,7 +171,9 @@ function espnEndpointsFor(pick) {
   }
 }
 
-function parseEspnEvents(data) {
+function parseEspnEvents(data,league) {
+  const espnLeague=data?.leagues?.[0]?.slug ?? league;
+  if (espnLeague!==league) return [];
   const games = [];
   for (const ev of data?.events || []) {
     const comp = ev.competitions?.[0];
@@ -183,6 +186,8 @@ function parseEspnEvents(data) {
     const as = Number(away.score);
     if (!Number.isFinite(hs) || !Number.isFinite(as)) continue;
     games.push({
+      espnLeague,teamIds:[home.team?.id ?? null,away.team?.id ?? null],
+      statusName:comp.status.type.name ?? null,
       eventId: ev.id, date: ev.date || comp.date, completed: comp.status.type.completed,
       home: home.team?.displayName || '',
       away: away.team?.displayName || '',
@@ -259,7 +264,7 @@ export async function gradePendingPicks({ inputRows, strict = false, fetchImpl =
         try {
           const res = await fetchImpl(endpoint.url, { signal: AbortSignal.timeout(8000) });
           if (!res.ok) throw new Error(`ESPN HTTP ${res.status}`);
-          cache.set(endpoint.key, parseEspnEvents(await res.json()));
+          cache.set(endpoint.key, parseEspnEvents(await res.json(),endpoint.league));
         } catch (e) {
           cache.set(endpoint.key, { __error: e.message });
         }
@@ -275,20 +280,21 @@ export async function gradePendingPicks({ inputRows, strict = false, fetchImpl =
     }
     const { home, away } = splitGame(pick.game);
     let candidates = games;
-    if (strict) {
-      // Sólo finales inequívocos del mismo horario. Una doble cartelera
-      // o un cambio de hora requieren conciliación manual.
+    if (strict && pick.origin==='shadow') {
+      const found=games.filter(g=>g.eventId===pick.evidence?.espnEventId);
+      const signatures=new Set(found.map(g=>JSON.stringify([finalEvidence(pick,g),g.score])));
+      candidates=signatures.size===1 && verifyFinal(pick,finalEvidence(pick,found[0])) ? [found[0]] : [];
+    } else if (strict) {
+      // Conservar los criterios del registro oficial.
       const exact = games.filter(g => g.completed && g.eventId
         && (!pick.evidence?.espnEventId || g.eventId === pick.evidence.espnEventId)
-        && (pick.origin !== 'shadow' || (g.eventId === pick.evidence?.espnEventId
-          && Date.parse(g.date) === Date.parse(pick.gameDate) && g.home === home && g.away === away))
         && Math.abs(Date.parse(g.date) - Date.parse(pick.gameDate)) <= 30 * 60000
         && ((normalizeTeamName(home) === normalizeTeamName(g.home) && normalizeTeamName(away) === normalizeTeamName(g.away))
           || (normalizeTeamName(home) === normalizeTeamName(g.away) && normalizeTeamName(away) === normalizeTeamName(g.home))));
       candidates = [...new Map(exact.map(g => [g.eventId, g])).values()];
       if (candidates.length !== 1 || new Set(exact.map(g=>g.score)).size !== 1) candidates = [];
     }
-    const game = findGame(candidates, home, away);
+    const game = strict && pick.origin==='shadow' ? candidates[0] : findGame(candidates, home, away);
     if (!game) {
       skipped.push({ id: pick.id, reason: `Partido no encontrado en ESPN (${pick.league}, ${String(pick.gameDate).slice(0, 10)}).` });
       continue;

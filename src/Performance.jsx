@@ -9,6 +9,10 @@ const names={nba:'NBA',nfl:'NFL',ncaaf:'NCAAF',mlb:'MLB',soccer:'Fútbol',total:
   ev_unavailable:'EV no verificable',outsideWindow:'Fuera de ventana',missingRevision:'Falta versión de código',
   missingOpposite:'Falta la línea o cuota contraria',unsupportedMarket:'Mercado o periodo excluido',
   invalidPrediction:'Predicción inconsistente',missingPublication:'Publicación por comprobar',latePublication:'Publicación tardía',
+  reconciledKickoff:'Horario conciliado fuera de A/B',possibleDoubleRound:'Posible doble redondeo',
+  rankLabel:'Ranking distinto sin IDs en segunda lectura',lineMoved:'Línea movida',
+  espnPrices:'Cuotas ESPN',espnResults:'Resultados ESPN',
+  espnSchedule:'Calendarios ESPN',espnBoxscore:'Estadísticas ESPN',mlbSchedule:'Calendarios MLB',
   scoreMismatch:'Marcador inconsistente',duplicateDecision:'Decisión duplicada',challengerFailed:'Error de B',
   differentQuote:'Cuota o línea distinta',invalidPriceTime:'Precio fuera de ventana',wrongEvent:'Evento distinto',unverifiedResult:'Resultado sin verificar',
   notPrematch:'Sin registro previo',invalidOdds:'Cuota inválida',invalidProbability:'Probabilidad inválida',WON:'Acierto',LOST:'Fallo',PUSH:'Reembolso'};
@@ -19,6 +23,30 @@ const date=t=>Number.isFinite(Date.parse(t))?new Date(t).toLocaleString('es-MX',
 const unique=(rows,k)=>[...new Set(rows.map(r=>r[k]).filter(Boolean))];
 function Metric({title,value,note}) {
   return <div className="pm-card"><small>{title}</small><strong>{value}</strong><small>{note}</small></div>;
+}
+function Quality({q}) {
+  return <div className="pm-box">
+    <div className="pm-head"><h3>Calidad de datos</h3><small>Global · {date(q.asOf)} CDMX</small></div>
+    <div className="pm-grid">
+      <Metric title="Momio original verificado" value={q.exact+' / '+q.decisions} note={q.legacyVerified+' corroboradas solo en decimal'}/>
+      <Metric title="Resultados verificados" value={q.finals+' / '+q.started} note={q.startedEvents+' partidos iniciados · '+q.upcoming+' decisiones por iniciar'}/>
+      <Metric title="Cierres observados" value={q.closingObserved+' / '+q.started} note={q.lineMoved+' con cambio de línea · '+q.comparableClv+' con CLV'}/>
+      <Metric title="Decisiones evaluables" value={q.evaluated+' / '+q.started} note={q.reconciled+' con horario conciliado fuera de A/B'}/>
+    </div>
+    {Object.keys(q.priceIssues).length>0&&<div className="pm-controls">Cuotas excluidas
+      {Object.entries(q.priceIssues).map(([k,n])=><small key={k}>{label(k)} · {n}</small>)}</div>}
+    {q.sources.length>0&&<div className="pm-scroll"><table>
+      <thead><tr><th>Fuente de cuota</th><th>Deporte</th><th>Corroboradas</th><th>Edad al decidir · p95</th><th>Confirmación · p95</th></tr></thead>
+      <tbody>{q.sources.map((g,i)=><tr key={i}><td>{g.source?.toUpperCase() || '—'} · {g.provider || '—'}</td>
+        <td>{label(g.sport)}</td><td>{g.verified} / {g.decisions}</td>
+        <td>{num(g.ageAtDecision.p95Seconds,2,' s')} · n={g.ageAtDecision.n}</td>
+        <td>{num(g.confirmationLag.p95Seconds,2,' s')} · n={g.confirmationLag.n}</td></tr>)}</tbody>
+    </table></div>}
+    <small>El percentil 95 indica el tiempo que cubre al menos el 95 % de las lecturas. La edad se mide desde la descarga. Los filtros de arriba solo afectan los paneles de predicciones.</small>
+    {q.contextRequests&&Object.keys(q.contextRequests).length>0&&<div className="pm-controls">Último escaneo
+      {Object.entries(q.contextRequests).map(([k,s])=><small key={k}>{label(k)} · {s.responses}/{s.requests} respuestas · {s.failed} fallidas</small>)}</div>}
+    {!!q.missingBoards&&<p className="pm-note">Faltan {q.missingBoards} calendarios de fútbol en el último escaneo.</p>}
+  </div>;
 }
 function Comparison({rows}) {
   const c=compare(rows);
@@ -88,16 +116,17 @@ export default function Performance(){
       <small>Se comparan los mismos totales y hándicaps de media unidad con ambas cuotas observadas. Varias selecciones del mismo partido pueden estar correlacionadas.</small>
     </div>
     {shadow&&<Comparison rows={rows}/>}
+    {shadow&&data.quality&&<Quality q={data.quality}/>}
     <div className="pm-box"><h3>Registro de decisiones</h3>
       <div className="pm-controls">{unique(rows,'reason').map(v=><small key={v}>{label(v)} · {rows.filter(r=>r.reason===v).length}</small>)}</div>
       <div className="pm-scroll"><table><thead><tr>{['Inicio CDMX','Partido','Selección','Prob.','Cuota','Decisión','Estado'].map(t=><th key={t}>{t}</th>)}</tr></thead>
-      <tbody>{rows.slice(page*10,page*10+10).map((r,i)=><tr key={i}><td>{date(r.start)}</td><td>{label(r.sport)} · {r.game}</td><td>{r.pick}</td><td>{pct(r.prob)}</td><td>{r.priceVerified?num(r.odds,2):'—'}</td><td>{label(r.veto||r.decision)}</td><td>{label(r.reason||r.result)}</td></tr>)}</tbody></table></div>
+      <tbody>{rows.slice(page*10,page*10+10).map((r,i)=><tr key={i}><td>{date(r.start)}</td><td>{label(r.sport)} · {r.game}</td><td>{r.pick}</td><td>{pct(r.prob)}</td><td>{r.priceVerified?num(r.odds,2):'—'}</td><td>{label(r.veto||r.decision)}</td><td>{label(r.reason||r.result)}{r.reconciledKickoff&&<small> · Inicio ESPN {date(r.reconciledKickoff)} CDMX</small>}</td></tr>)}</tbody></table></div>
       {rows.length>10&&<div className="pm-head"><button disabled={!page} onClick={()=>setPage(page-1)}>Anterior</button>{page+1} / {Math.ceil(rows.length/10)}<button disabled={(page+1)*10>=rows.length} onClick={()=>setPage(page+1)}>Siguiente</button></div>}
     </div>
     {h&&<div className="pm-box"><div className="pm-head"><h3>Cobertura del último escaneo global</h3><small>{date(h.observedAt)} CDMX</small></div>
     <div className="pm-grid">{Object.entries(h.coverage).map(([k,c])=><Metric key={k} title={label(k)} value={c.schedule===null?'Error':c.eligible+' / '+c.upcoming} note="Partidos aptos / próximos"/>)}</div>
     {h.xg?.status!=='available'&&<p className="pm-note">Fútbol sin xG utilizable en este escaneo.</p>}
-    {data.accumulation&&<p>Historial de xG del {date(data.accumulation.at)} CDMX · {data.accumulation.events} partidos · {data.accumulation.ready} de {data.accumulation.teams} equipos con al menos tres observaciones. La publicación requiere cubrir la mitad de los equipos de la jornada.</p>}
+    {data.accumulation&&<p>Historial de xG del {date(data.accumulation.at)} CDMX · {data.accumulation.events} partidos · {data.accumulation.ready} de {data.accumulation.teams} equipos con al menos tres observaciones. {data.accumulation.cornersOnly!=null&&<>Otros {data.accumulation.cornersOnly} equipos solo tienen córners. </>}La publicación requiere cubrir la mitad de los equipos de la jornada.</p>}
     {h.scheduleWarnings?.map(w=><p key={w}>{w}</p>)}</div>}
   </section>;
 }

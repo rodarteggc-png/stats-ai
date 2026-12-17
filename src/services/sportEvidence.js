@@ -113,10 +113,28 @@ export function missingEvidence(m, kind, now = Date.now()) {
 // Límite compartido por escaneo y deduplicación por equipo o partido.
 export async function prepareSlate(groups, fetchImpl = fetch, clock = Date.now) {
   const now = clock();
-  const requests = new Map();
+  const requests = new Map(), sources = {};
   const signal = AbortSignal.timeout(7000);
   const read = url => {
-    if (!requests.has(url)) requests.set(url, fetchImpl(url, { signal }).then(r => r.ok ? r.json() : null).catch(() => null));
+    if (!requests.has(url)) {
+      const key = !url.startsWith(base) ? 'mlbSchedule' : url.includes('/summary?') ? 'espnBoxscore' : 'espnSchedule';
+      const stats = sources[key] ??= {requests:0, responses:0, failed:0, maxMs:0};
+      stats.requests++;
+      const start = performance.now();
+      requests.set(url, (async () => {
+        try {
+          const res = await fetchImpl(url, {signal});
+          const data = res.ok ? await res.json() : null;
+          if (!data || typeof data !== 'object') return null;
+          stats.responses++;
+          return data;
+        } catch { return null; }
+        finally {
+          stats.failed = stats.requests - stats.responses;
+          stats.maxMs = Math.max(stats.maxMs, Math.round(performance.now()-start));
+        }
+      })());
+    }
     return requests.get(url);
   };
   const jobs = Object.entries(groups).flatMap(([kind, matches]) => matches.map(m => ({kind,m})));
@@ -156,6 +174,8 @@ export async function prepareSlate(groups, fetchImpl = fetch, clock = Date.now) 
     m.evidenceKind = kind;
     m.evidence = {
       sport:kind, eventId:m.id,
+      espnLeague:kind==='soccer' ? m.leagueCode : kind==='ncaaf' ? 'college-football' : kind,
+      ...(kind==='mlb'?{espnTeamIds:m.espnTeamIds ?? null}:{}),
       espnEventId:kind === 'mlb' ? m.espnEventId ?? null : m.id.split('-').at(-1),
       observedAt:new Date(clock()).toISOString(), oddsFetchedAt:m.oddsFetchedAt,
       weather: m.weather?.source ? { source:m.weather.source, forecastFor:m.weather.forecastFor,
@@ -180,5 +200,5 @@ export async function prepareSlate(groups, fetchImpl = fetch, clock = Date.now) 
     };
     eligible[kind].push(m);
   }
-  return { eligible, excluded };
+  return { eligible, excluded, sources };
 }

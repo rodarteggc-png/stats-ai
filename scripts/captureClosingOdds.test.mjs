@@ -191,11 +191,12 @@ test('captureForPick de punta a punta con ESPN simulado (NBA total)', async () =
   };
   const r = await captureForPick(pick, mockFetch, new Map(), () => Date.parse(pick.gameDate) - 60000);
   assert.equal(r.ok, true);
-  assert.equal(r.record.closingOdds, 1.909);
+  assert.equal(r.record.closingAmerican, -110);
+  assert.equal(r.record.closingOdds, 1+100/110);
   assert.equal(r.record.source, 'espn_draftkings');
   assert.equal(r.record.lineMovement.hasMovement, true);
-  assert.equal(r.record.clvPct, 0.1); // 1.91 publicada vs 1.909 de cierre
-  assert.equal(r.record.beatClosingLine, true);
+  assert.equal(r.record.clvPct, 0); // 1.91 frente a 1 + 100/110, 0.0476 % a una décima.
+  assert.equal(r.record.beatClosingLine, true); // la comparación precede al redondeo.
 });
 
 test('captureForPick fútbol usa summary cuando el scoreboard trae odds null', async () => {

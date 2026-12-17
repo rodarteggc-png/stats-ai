@@ -104,6 +104,7 @@ export function normalizeRealEntry(entry) {
     confidenceTier: entry.confidenceTier || null,
     oddsSource: entry.oddsSource || null,
     oddsProvider: entry.oddsProvider || null,
+    ...(entry.espnPrice !== undefined ? {espnPrice:entry.espnPrice} : {}),
     oddsFetchedAt: entry.oddsFetchedAt || null,
     evidence: entry.evidence ?? null,
     market: entry.market ?? null,
