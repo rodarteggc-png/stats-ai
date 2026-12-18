@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "season": 2026,
-  "generatedAt": "2026-12-17T08:14:00.350-06:00",
-  "generatedAtUtc": "2026-12-17T14:14:00.350Z",
+  "generatedAt": "2026-12-18T09:15:37.897-06:00",
+  "generatedAtUtc": "2026-12-18T15:15:37.897Z",
   "windowN": 5,
   "teams": {
     "atalanta": {
@@ -10,11 +10,25 @@
       "apiFootballId": 499,
       "xgFor": null,
       "xgAgainst": null,
-      "n": 1,
+      "n": 2,
       "cornersFor": null,
       "cornersAgainst": null,
-      "nCorners": 1,
+      "nCorners": 2,
       "fixtures": [
+        {
+          "fixtureId": 1636384,
+          "date": "2026-12-17T20:00:00+00:00",
+          "opponent": "Mjallby AIF",
+          "xgFor": 3.32,
+          "xgAgainst": 0.4,
+          "cornersFor": 8,
+          "cornersAgainst": 3,
+          "provider": "api-sports",
+          "teamId": 499,
+          "opponentId": 2240,
+          "leagueId": 848,
+          "observedAt": "2026-12-18T15:15:14.344Z"
+        },
         {
           "fixtureId": 1550227,
           "date": "2026-12-14T17:30:00+00:00",
@@ -30,7 +44,7 @@
           "observedAt": "2026-12-15T21:40:40.185Z"
         }
       ],
-      "lastFixtureDate": "2026-12-14T17:30:00+00:00"
+      "lastFixtureDate": "2026-12-17T20:00:00+00:00"
     },
     "genoa": {
       "name": "Genoa",
@@ -868,6 +882,195 @@
         }
       ],
       "lastFixtureDate": "2026-12-16T20:00:00+00:00"
+    },
+    "mjallby aif": {
+      "name": "Mjällby AIF",
+      "apiFootballId": 2240,
+      "xgFor": null,
+      "xgAgainst": null,
+      "n": 1,
+      "cornersFor": null,
+      "cornersAgainst": null,
+      "nCorners": 1,
+      "fixtures": [
+        {
+          "fixtureId": 1636384,
+          "date": "2026-12-17T20:00:00+00:00",
+          "opponent": "Atalanta",
+          "xgFor": 0.4,
+          "xgAgainst": 3.32,
+          "cornersFor": 3,
+          "cornersAgainst": 8,
+          "provider": "api-sports",
+          "teamId": 2240,
+          "opponentId": 499,
+          "leagueId": 848,
+          "observedAt": "2026-12-18T15:15:14.344Z"
+        }
+      ],
+      "lastFixtureDate": "2026-12-17T20:00:00+00:00"
+    },
+    "cska sofia": {
+      "name": "CSKA Sofia",
+      "apiFootballId": 853,
+      "xgFor": null,
+      "xgAgainst": null,
+      "n": 1,
+      "cornersFor": null,
+      "cornersAgainst": null,
+      "nCorners": 1,
+      "fixtures": [
+        {
+          "fixtureId": 1636400,
+          "date": "2026-12-17T20:00:00+00:00",
+          "opponent": "FC Thun",
+          "xgFor": 1.71,
+          "xgAgainst": 1.05,
+          "cornersFor": 5,
+          "cornersAgainst": 5,
+          "provider": "api-sports",
+          "teamId": 853,
+          "opponentId": 1012,
+          "leagueId": 848,
+          "observedAt": "2026-12-18T15:15:19.954Z"
+        }
+      ],
+      "lastFixtureDate": "2026-12-17T20:00:00+00:00"
+    },
+    "fc thun": {
+      "name": "FC Thun",
+      "apiFootballId": 1012,
+      "xgFor": null,
+      "xgAgainst": null,
+      "n": 1,
+      "cornersFor": null,
+      "cornersAgainst": null,
+      "nCorners": 1,
+      "fixtures": [
+        {
+          "fixtureId": 1636400,
+          "date": "2026-12-17T20:00:00+00:00",
+          "opponent": "CSKA Sofia",
+          "xgFor": 1.05,
+          "xgAgainst": 1.71,
+          "cornersFor": 5,
+          "cornersAgainst": 5,
+          "provider": "api-sports",
+          "teamId": 1012,
+          "opponentId": 853,
+          "leagueId": 848,
+          "observedAt": "2026-12-18T15:15:19.954Z"
+        }
+      ],
+      "lastFixtureDate": "2026-12-17T20:00:00+00:00"
+    },
+    "kauno zalgiris": {
+      "name": "Kauno Zalgiris",
+      "apiFootballId": 3872,
+      "xgFor": null,
+      "xgAgainst": null,
+      "n": 1,
+      "cornersFor": null,
+      "cornersAgainst": null,
+      "nCorners": 1,
+      "fixtures": [
+        {
+          "fixtureId": 1636436,
+          "date": "2026-12-17T20:00:00+00:00",
+          "opponent": "SC Freiburg",
+          "xgFor": 0.34,
+          "xgAgainst": 1.2,
+          "cornersFor": 2,
+          "cornersAgainst": 7,
+          "provider": "api-sports",
+          "teamId": 3872,
+          "opponentId": 160,
+          "leagueId": 848,
+          "observedAt": "2026-12-18T15:15:25.880Z"
+        }
+      ],
+      "lastFixtureDate": "2026-12-17T20:00:00+00:00"
+    },
+    "sc freiburg": {
+      "name": "SC Freiburg",
+      "apiFootballId": 160,
+      "xgFor": null,
+      "xgAgainst": null,
+      "n": 1,
+      "cornersFor": null,
+      "cornersAgainst": null,
+      "nCorners": 1,
+      "fixtures": [
+        {
+          "fixtureId": 1636436,
+          "date": "2026-12-17T20:00:00+00:00",
+          "opponent": "Kauno Žalgiris",
+          "xgFor": 1.2,
+          "xgAgainst": 0.34,
+          "cornersFor": 7,
+          "cornersAgainst": 2,
+          "provider": "api-sports",
+          "teamId": 160,
+          "opponentId": 3872,
+          "leagueId": 848,
+          "observedAt": "2026-12-18T15:15:25.880Z"
+        }
+      ],
+      "lastFixtureDate": "2026-12-17T20:00:00+00:00"
+    },
+    "pafos": {
+      "name": "Pafos",
+      "apiFootballId": 3403,
+      "xgFor": null,
+      "xgAgainst": null,
+      "n": 1,
+      "cornersFor": null,
+      "cornersAgainst": null,
+      "nCorners": 1,
+      "fixtures": [
+        {
+          "fixtureId": 1636461,
+          "date": "2026-12-17T20:00:00+00:00",
+          "opponent": "Heart Of Midlothian",
+          "xgFor": 0.87,
+          "xgAgainst": 3.18,
+          "cornersFor": 4,
+          "cornersAgainst": 5,
+          "provider": "api-sports",
+          "teamId": 3403,
+          "opponentId": 254,
+          "leagueId": 848,
+          "observedAt": "2026-12-18T15:15:31.890Z"
+        }
+      ],
+      "lastFixtureDate": "2026-12-17T20:00:00+00:00"
+    },
+    "heart of midlothian": {
+      "name": "Heart of Midlothian",
+      "apiFootballId": 254,
+      "xgFor": null,
+      "xgAgainst": null,
+      "n": 1,
+      "cornersFor": null,
+      "cornersAgainst": null,
+      "nCorners": 1,
+      "fixtures": [
+        {
+          "fixtureId": 1636461,
+          "date": "2026-12-17T20:00:00+00:00",
+          "opponent": "Pafos",
+          "xgFor": 3.18,
+          "xgAgainst": 0.87,
+          "cornersFor": 5,
+          "cornersAgainst": 4,
+          "provider": "api-sports",
+          "teamId": 254,
+          "opponentId": 3403,
+          "leagueId": 848,
+          "observedAt": "2026-12-18T15:15:31.890Z"
+        }
+      ],
+      "lastFixtureDate": "2026-12-17T20:00:00+00:00"
     }
   },
   "stats": {
@@ -875,17 +1078,17 @@
     "missingStats": 0,
     "missingBoards": 0,
     "statsErrors": 0,
-    "teamsRequested": 48,
-    "trackedTeams": 66,
+    "teamsRequested": 46,
+    "trackedTeams": 54,
     "teamsUpdated": 0,
     "teamsWithData": 0,
     "teamsWithCorners": 0,
     "teamsBackfilled": 0,
-    "requestsUsed": 10,
+    "requestsUsed": 7,
     "requestsBudget": 60,
     "coveragePct": 0,
     "pushRecommended": false
   },
-  "collectionDate": "2026-12-17",
+  "collectionDate": "2026-12-18",
   "provider": "api-sports"
 }
