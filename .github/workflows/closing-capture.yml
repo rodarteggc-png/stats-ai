@@ -90,7 +90,7 @@ jobs:
             git add data/record.json public/record.json
           fi
           if [ -f data/shadow_health.jsonl ]; then git add data/shadow_health.jsonl; fi
-          for f in data/shadow_markets.jsonl data/shadow_publications.jsonl data/shadow_picks.jsonl data/shadow_results.jsonl data/shadow_prices.jsonl data/shadow_confirmations.jsonl; do
+          for f in data/shadow_precision_results.jsonl data/shadow_precision.jsonl data/shadow_markets.jsonl data/shadow_publications.jsonl data/shadow_picks.jsonl data/shadow_results.jsonl data/shadow_prices.jsonl data/shadow_confirmations.jsonl; do
             if [ -f "$f" ]; then git add "$f"; fi
           done
           for f in data/paper_ledger.jsonl data/paper_closing_ledger.jsonl; do

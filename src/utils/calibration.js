@@ -1,3 +1,10 @@
+import {observedNumber} from './observations.js';
+
+function percent(value) {
+  const n=observedNumber(typeof value==='string' ? value.trim().replace(/%$/,'') : value);
+  return n!==null && n>=0 && n<=100 ? n : null;
+}
+
 // src/utils/calibration.js
 // CALIBRACIÓN BAYESIANA CONTINUA (PLATT SCALING) Y AUDITORÍA DE BRIER SCORE
 // Corrige la sobreconfianza o subestimación estadística en modelos estocásticos para alinear
@@ -107,6 +114,7 @@ export function recalibrateFromAudit(auditedPicks, sport, options = {}) {
   // Filtrar exclusivamente selecciones completadas del deporte en cuestión
   const valid = auditedPicks.filter(p => {
     if (!p || (p.status !== 'won' && p.status !== 'lost')) return false;
+    if (percent(p.rawProb ?? p.prob)===null) return false;
     const pSport = (p.sport || '').toLowerCase();
     if (key === 'ncaaf') return pSport.includes('ncaaf') || pSport.includes('colegial');
     if (key === 'nfl') return pSport.includes('nfl');
@@ -135,7 +143,7 @@ export function recalibrateFromAudit(auditedPicks, sport, options = {}) {
     for (let i = 0; i < valid.length; i++) {
       const p = valid[i];
       // Platt se ajusta sobre la salida CRUDA del modelo; usar la ya calibrada compone el sesgo en cada ciclo
-      const rawProbVal = parseFloat(p.rawProb) || parseFloat(p.prob) || (p.probs?.homeWin ? parseFloat(p.probs.homeWin) : 60);
+      const rawProbVal = percent(p.rawProb ?? p.prob);
       const rawP = Math.max(0.01, Math.min(0.99, rawProbVal / 100));
       const logit = Math.log(rawP / (1 - rawP));
 
@@ -241,13 +249,14 @@ export function applySoccerSafeCalibration(rawProb) {
  * @returns {Object} Métricas Brier y curva de fiabilidad
  */
 export function calculateBrierMetrics(auditedPicks = []) {
-  const validPicks = auditedPicks.filter(p => p && (p.status === 'won' || p.status === 'lost'));
+  const validPicks = auditedPicks.filter(p => p && percent(p.prob)!==null && (p.status === 'won' || p.status === 'lost'));
   if (validPicks.length === 0) {
     return {
-      brierScore: 0.20,
+      totalAudited: 0,
+      brierScore: null,
       calibrationGrade: 'Sin datos suficientes',
       accuracyVsExpected: 'N/A',
-      reliabilityScore: 80
+      reliabilityScore: null
     };
   }
 
@@ -257,6 +266,7 @@ export function calculateBrierMetrics(auditedPicks = []) {
 
   // Bins de calibración (50-60%, 60-70%, 70-80%, 80-100%)
   const bins = {
+    '<50%': { total: 0, wins: 0, sumProb: 0 },
     '50-59%': { total: 0, wins: 0, sumProb: 0 },
     '60-69%': { total: 0, wins: 0, sumProb: 0 },
     '70-79%': { total: 0, wins: 0, sumProb: 0 },
@@ -264,7 +274,7 @@ export function calculateBrierMetrics(auditedPicks = []) {
   };
 
   validPicks.forEach(p => {
-    const probDec = (parseFloat(p.prob) || 60) / 100;
+    const probDec = percent(p.prob) / 100;
     const outcome = p.status === 'won' ? 1.0 : 0.0;
 
     squaredDiffSum += Math.pow(probDec - outcome, 2);
@@ -272,7 +282,7 @@ export function calculateBrierMetrics(auditedPicks = []) {
     if (outcome === 1.0) actualWins += 1;
 
     const probPct = probDec * 100;
-    let bKey = '50-59%';
+    let bKey = probPct<50 ? '<50%' : '50-59%';
     if (probPct >= 80) bKey = '80%+';
     else if (probPct >= 70) bKey = '70-79%';
     else if (probPct >= 60) bKey = '60-69%';

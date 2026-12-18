@@ -48,20 +48,22 @@ const NFL_STADIUMS = {
  * Consulta el clima exacto en tiempo real para el estadio del equipo local.
  * Retorna variables estandarizadas de viento, temperatura y su impacto en puntos para Totales.
  */
-export async function getGameWeather(homeTeamName = '', sport = 'nfl', kickoff = null, venue = null) {
+export async function getGameWeather(homeTeamName = '', sport = 'nfl', kickoff = null, venue = null, neutralSite = false) {
   if (!homeTeamName) return null;
   const cleanHome = homeTeamName.toLowerCase().trim();
 
-  const coords = venue?.location?.defaultCoordinates;
-  const stadiumInfo = sport === 'nfl' ? NFL_STADIUMS[cleanHome] : null;
+  const coords = venue?.location?.defaultCoordinates ?? venue?.coordinates;
+  // Un bowl puede jugarse en un estadio NFL. Exigir el nombre exacto de la sede.
+  const byName = Object.values(NFL_STADIUMS).find(s=>s.name && s.name===(venue?.fullName ?? venue?.name));
+  const stadiumInfo = byName ?? (!venue && !neutralSite && sport === 'nfl' ? NFL_STADIUMS[cleanHome] : null);
   const stadiumName = venue?.fullName ?? venue?.name ?? stadiumInfo?.name;
-  if (venue?.indoor === true || venue?.fieldInfo?.roofType === 'Dome' || (!venue && stadiumInfo?.isDome)) {
+  if (venue?.indoor === true || venue?.fieldInfo?.roofType === 'Dome' || (venue?.indoor !== false && stadiumInfo?.isDome)) {
     return { isDome:true, stadiumName, windMph:null, tempF:null, impactOnTotal:0,
       badgeText:'🏟️ Estadio techado', weatherNote:'Sin exposición directa al viento exterior.' };
   }
-  const lat = coords?.latitude ?? stadiumInfo?.lat;
-  const lon = coords?.longitude ?? stadiumInfo?.lon;
-  if (![lat,lon].every(Number.isFinite)) return null;
+  const lat = coords ? coords.latitude : stadiumInfo?.lat;
+  const lon = coords ? coords.longitude : stadiumInfo?.lon;
+  if (![lat,lon].every(Number.isFinite) || Math.abs(lat)>90 || Math.abs(lon)>180) return null;
   const time = kickoff ? Date.parse(kickoff) : Date.now();
   if (!Number.isFinite(time)) return null;
   const slot = new Date(time).toISOString().slice(0,13) + ':00';

@@ -12,6 +12,8 @@ import { dataDir, readJsonLines } from './ledgerReport.mjs';
 import { captureForPick, duePicks } from './captureClosingOdds.mjs';
 import { gradePendingPicks } from './gradeLedger.mjs';
 import { evidenceExclusion } from './backtest.js';
+import {collectFinals} from './precisionReport.mjs';
+import { snapshots, dueEvents } from './precision.mjs';
 import { fresh } from '../src/services/sportEvidence.js';
 import { isTeamXgStale, isValidTeamXgTable, TEAM_XG_MIN_N } from '../src/services/teamXgTable.js';
 
@@ -152,6 +154,7 @@ export async function monitor({dir=dataDir, apply=false, clock=Date.now, fetchIm
   append('results',added);
   results.push(...added);
   const summary={...run,requests,checkedAt:iso(now),lastScan:history.at(-1)?.observedAt ?? null,retried:missing.length,confirmations:confirmations.length,due:due.length,quotes:quotes.length,graded:added.length,pendingReview:skipped.length};
+  const previous=read("precision");
   if (force || !fresh(history.at(-1)?.observedAt,now,150*minute)) {
     const slate=await scan({monitorOnly:true,dateRange:'hoy_y_manana',maxHoursAhead:24});
     const decisions=[...slate.approvedOpps,...slate.vetoedOpps];
@@ -184,14 +187,29 @@ export async function monitor({dir=dataDir, apply=false, clock=Date.now, fetchIm
     const file=path.join(dir,'team_xg.json');
     const xg=xgHealth(fs.existsSync(file) ? JSON.parse(fs.readFileSync(file,'utf8')) : null,clock());
     summary.lastScan=iso(clock());
-    summary.health={...run,observedAt:summary.lastScan,challenger:counts(entries.map(r=>r.challenger.reason ?? 'predicted')),coverage:slate.coverage,sources:{...slate.sources,...requests},scheduleWarnings:slate.scheduleWarnings,
+    const pre=snapshots(slate.eligible,previous,clock(),run);
+    append('precision',pre);
+    summary.health={...run,precisionEvents:slate.precisionEvents,precisionRows:pre.length,observedAt:summary.lastScan,challenger:counts(entries.map(r=>r.challenger.reason ?? 'predicted')),coverage:slate.coverage,sources:{...slate.sources,...requests},scheduleWarnings:slate.scheduleWarnings,
       xg,skippedCups:slate.skippedCups,excluded:slate.excluded,
       reasons:counts(slate.excluded.flatMap(m=>m.reasons)),omitted:counts(omitted),
       candidates:decisions.length,approved:slate.approvedOpps.length,vetoes:counts(slate.vetoedOpps.map(o=>o.vetoReason)),
       newEntries:entries.length,checks:counts(entries.map(r=>r.priceCheck))};
     append('health',[summary.health]);
+  } else {
+    const due=dueEvents(history.at(-1)?.precisionEvents ?? [],previous,now);
+    summary.precisionRows=0;
+    for (const sport of ['nba','nfl','ncaaf']) {
+      const ids=due.filter(e=>e.id.startsWith(sport+'-')).map(e=>e.id);
+      if (!ids.length) continue;
+      const slate=await scan({monitorOnly:true,sport,precisionIds:ids,dateRange:'hoy_y_manana',maxHoursAhead:1.5});
+      const pre=snapshots(slate.eligible,previous,clock(),run);
+      append('precision',pre);
+      summary.precisionRows+=pre.length;
+    }
   }
-  return {...summary,...report(rows,results)};
+  const finals=await collectFinals(previous,read('precision_results'),clock,fetchImpl);
+  append('precision_results',finals);
+  return {...summary,precisionFinals:finals.length,...report(rows,results)};
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

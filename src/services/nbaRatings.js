@@ -232,6 +232,6 @@ export function clearNbaRatingsCache() {
  */
 export async function ensureLiveNbaRatings(opts = {}) {
   const payload = await getLiveNbaRatingsCached(opts);
-  if (payload) setLiveNbaRatings(payload.ratings);
+  setLiveNbaRatings(payload?.ratings ?? null);
   return payload;
 }

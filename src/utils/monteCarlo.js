@@ -27,9 +27,9 @@ function randomPoisson(lambda) {
 /**
  * Generador Normal Box-Muller.
  */
-function randomNormal(mean = 0, stdDev = 1) {
-  const u1 = Math.random() || 0.0001;
-  const u2 = Math.random();
+function randomNormal(mean = 0, stdDev = 1, random = Math.random) {
+  const u1 = random() || 0.0001;
+  const u2 = random();
   const z = Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2);
   return mean + z * stdDev;
 }
@@ -356,11 +356,17 @@ export function simulateNflMatch(
   const lead = isObj && iterations.expectedHomeLead !== undefined
     ? parseFloat(iterations.expectedHomeLead)
     : (parseFloat(expectedHomeLead) || 0);
-  const spread = parseFloat(vegasSpread) || -3.5;
+  const spread = Number.isFinite(parseFloat(vegasSpread)) ? parseFloat(vegasSpread) : -3.5;
   const total = parseFloat(vegasTotal) || (isCollege ? 53.5 : 44.5);
   const wind = parseFloat(windMph) || 0;
   const isCol = isObj ? Boolean(iterations.isCollege) : Boolean(isCollege);
 
+  const seed = isObj && Number.isSafeInteger(iterations.seed) ? iterations.seed >>> 0 : null;
+  let state = seed;
+  const random = seed === null ? Math.random : () => {
+    state = (Math.imul(1664525,state)+1013904223) >>> 0;
+    return state / 4294967296;
+  };
   let homeCovers = 0;
   let awayCovers = 0;
   let homeWins = 0;
@@ -384,18 +390,18 @@ export function simulateNflMatch(
 
   for (let i = 0; i < numIterations; i++) {
     // Varianza 1: Diferencial de puntos con distribución Normal (σ = 16.5 en Colegial / 13.45 en NFL)
-    let simLead = randomNormal(lead, sigma);
+    let simLead = randomNormal(lead, sigma, random);
 
     // Varianza 2: Entregas de balón inesperadas (Turnovers aleatorios: ~3.5-4.0 pts por pérdida)
-    const toSwing = (Math.random() - 0.5) * (isCol ? 2.5 : 2.2);
+    const toSwing = (random() - 0.5) * (isCol ? 2.5 : 2.2);
     simLead += toSwing * (isCol ? 4.0 : 3.5);
 
     // Cluster empírico en números clave (3 y 7 más acentuados en NFL, presentes pero más dispersos en Colegial)
     const rounded = Math.round(simLead);
     const keyProb3 = isCol ? 0.12 : 0.20;
     const keyProb7 = isCol ? 0.12 : 0.18;
-    if (Math.abs(Math.abs(rounded) - 3) <= 1 && Math.random() < keyProb3) simLead = rounded >= 0 ? 3 : -3;
-    if (Math.abs(Math.abs(rounded) - 7) <= 1 && Math.random() < keyProb7) simLead = rounded >= 0 ? 7 : -7;
+    if (Math.abs(Math.abs(rounded) - 3) <= 1 && random() < keyProb3) simLead = rounded >= 0 ? 3 : -3;
+    if (Math.abs(Math.abs(rounded) - 7) <= 1 && random() < keyProb7) simLead = rounded >= 0 ? 7 : -7;
 
     // Cobertura de spread
     const atsMargin = simLead + spread;
@@ -412,7 +418,7 @@ export function simulateNflMatch(
     if (absMargin === 3 || absMargin === 7) keyNumberHits++;
 
     // Total de puntos simulado
-    const simTotal = Math.max(16, randomNormal(adjTotal, sigmaTot));
+    const simTotal = Math.max(16, randomNormal(adjTotal, sigmaTot, random));
     if (simTotal > total) overHits++;
   }
 
@@ -436,6 +442,7 @@ export function simulateNflMatch(
 
   return {
     iterations: numIterations,
+    seed,
     homeCoverProb: hCoverProb,
     awayCoverProb: aCoverProb,
     homeWinProb: hWinProb,

@@ -18,8 +18,8 @@ export function collectProofs(dir=dataDir) {
   const file=path.join(dir,'shadow_publications.jsonl');
   const known=new Set(readJsonLines(file).map(runKey));
   const requests=new Map();
-  for (const row of [...readJsonLines(path.join(dir,'shadow_picks.jsonl')), ...readJsonLines(path.join(dir,'shadow_markets.jsonl'))]) {
-    if ((Number.isFinite(row.challenger?.pB) || row.forecast) && /^\d+$/.test(row.runId) && /^\d+$/.test(row.attempt)
+  for (const row of [...readJsonLines(path.join(dir,'shadow_picks.jsonl')), ...readJsonLines(path.join(dir,'shadow_precision.jsonl')), ...readJsonLines(path.join(dir,'shadow_markets.jsonl'))]) {
+    if ((Number.isFinite(row.challenger?.pB) || row.forecast || row.id?.startsWith('pre-v1|')) && /^\d+$/.test(row.runId) && /^\d+$/.test(row.attempt)
         && !known.has(runKey(row))) requests.set(runKey(row),row);
   }
   for (const row of requests.values()) {

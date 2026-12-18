@@ -20,7 +20,7 @@ import {
   notifyShiftFailure,
   runAlertEngine,
 } from './alertEngine.js';
-import { setLiveNbaRatings, clearLiveNbaRatings } from '../src/utils/hoops.js';
+import { clearLiveNbaRatings } from '../src/utils/hoops.js';
 import { clearNbaRatingsCache } from '../src/services/nbaRatings.js';
 import scanHandler from '../api/scan.js';
 import { getVipScanWindow } from '../api/webhook.js';
@@ -347,6 +347,17 @@ async function runNbaDryRun({ withAi, gameDate = new Date(Date.now() + 2 * 36000
     if (url.includes('generativelanguage.googleapis.com')) {
       return okJson({ candidates: [{ content: { parts: [{ text: '🧠 *DICTAMEN DEL ANALISTA IA — STATS-AI PRO*\nReporte de prueba.' }] } }] });
     }
+    // Proveer ratings desde la respuesta simulada. Un fallo de ESPN invalida la caché.
+    if (url.includes('standings')) return okJson({standings:{entries:[
+      {team:{id:'1',displayName:'Boston Celtics'},stats:[{name:'avgPointsAgainst',value:107.35}]},
+      {team:{id:'2',displayName:'Washington Wizards'},stats:[{name:'avgPointsAgainst',value:116.74}]}
+    ]}});
+    if (url.includes('/statistics')) {
+      const home=url.includes('/teams/1/');
+      const values={avgFieldGoalsAttempted:home?86.6:89.8,avgFreeThrowsAttempted:20,
+        avgOffensiveRebounds:10,avgTurnovers:13,avgPoints:home?113.36:110.54,gamesPlayed:10};
+      return okJson({results:{stats:{categories:[{name:'offensive',stats:Object.entries(values).map(([name,value])=>({name,value}))}]}}});
+    }
     if (url.includes('api.sleeper.app')) return okJson({
       a: { team:'BOS', active:true, player_id:'a' }, b: { team:'WAS', active:true, player_id:'b' }
     });
@@ -380,16 +391,6 @@ async function runNbaDryRun({ withAi, gameDate = new Date(Date.now() + 2 * 36000
   const cacheBackup = snapshotFile(cacheFile);
   const logBackup = snapshotFile(shiftLog);
   try {
-    setLiveNbaRatings({
-      // Favorito moderado (cruda ML 73.6% → cal 61.5% con el par viejo
-      // A=0.65/B=-0.20, reversión completa 2026-11-25): el ML local pasa
-      // los gates (piso ML 54%, EV +17.5%, gap mercado ~9.1pp < 12pp, 2/3
-      // votos) y el dry-run tiene algo que "enviar". Con los ratings
-      // fuertes (119/109 vs 107/117) la cruda era 93.5% → cal 82.2% y el
-      // gap vs mercado (~52.4% sin vig) supera 12 pp → market_outlier.
-      'boston celtics': { pace: 99, ortg: 114, drtg: 110, games: 10, source: 'live' },
-      'washington wizards': { pace: 101, ortg: 110, drtg: 113, games: 10, source: 'live' },
-    });
     clearNbaRatingsCache();
     const envPatch = {
       TELEGRAM_BOT_TOKEN: 'test-bot-token',
@@ -403,6 +404,7 @@ async function runNbaDryRun({ withAi, gameDate = new Date(Date.now() + 2 * 36000
     return { result, calls, ledgerBefore, ledgerFile };
   } finally {
     clearLiveNbaRatings();
+    clearNbaRatingsCache();
     restoreFile(cacheFile, cacheBackup);
     restoreFile(shiftLog, logBackup);
   }

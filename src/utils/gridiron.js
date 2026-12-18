@@ -194,7 +194,8 @@ export function calculateNflProbabilities(
   windSpeedMph = 0,
   isCollege = false,
   homeDaysRest = 7,
-  awayDaysRest = 7
+  awayDaysRest = 7,
+  neutralSite = false
 ) {
   const maxYpp = isCollege ? 7.4 : 6.6;
   const minYpp = isCollege ? 3.8 : 4.2;
@@ -230,7 +231,7 @@ export function calculateNflProbabilities(
   }
 
   // En fútbol americano colegial la ventaja de localía (HFA) es más pronunciada (~3.2 pts) vs NFL (~2.2 pts)
-  const homeFieldAdvantage = isCollege ? 3.2 : 2.2;
+  const homeFieldAdvantage = neutralSite ? 0 : isCollege ? 3.2 : 2.2;
   const yppDiff = adjHomeYPP - adjAwayYPP;
   const toDiff = (parseFloat(homeTO || 0) - parseFloat(awayTO || 0)) / (isCollege ? 12 : 17);
 
@@ -251,7 +252,7 @@ export function calculateNflProbabilities(
 
   // Anclaje Bayesiano con el Spread de Las Vegas
   // Peso dinámico: si el modelo y Vegas discrepan por más de 3 puntos, confiamos más en el modelo (menor anclaje).
-  const spreadNum = parseFloat(vegasSpread) || -3.5;
+  const spreadNum = Number.isFinite(parseFloat(vegasSpread)) ? parseFloat(vegasSpread) : -3.5;
   const vegasImpliedHomeLead = -spreadNum;
   const spreadDiff = Math.abs(rawModelSpread - vegasImpliedHomeLead);
   const anchorWeight = spreadDiff > 3.0 ? 0.20 : 0.40;

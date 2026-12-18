@@ -2742,12 +2742,13 @@ export function buildOpportunitiesAndTopSlate({
   // ================= C. EVALUACIÓN DE NFL (SPREADS CORREGIDOS Y TOTALES CALIBRADOS) =================
   nflMatches.forEach(m => {
     // Convención estricta: spread < 0 => Local es Favorito; spread > 0 => Local es Underdog (Visitante es Favorito)
-    const spread = m.vegas?.spread !== undefined ? parseFloat(m.vegas.spread) : -3.5;
-    const totalLine = m.vegas?.overUnder !== undefined ? parseFloat(m.vegas.overUnder) : 44.5;
-    const homeYpp = m.home?.ypp !== undefined ? m.home.ypp : 5.3;
-    const awayYpp = m.away?.ypp !== undefined ? m.away.ypp : 5.3;
-    const homeTo = m.home?.turnoverDiff !== undefined ? m.home.turnoverDiff : 0;
-    const awayTo = m.away?.turnoverDiff !== undefined ? m.away.turnoverDiff : 0;
+    const spread = observedNumber(m.vegas?.spread);
+    const totalLine = observedNumber(m.vegas?.overUnder);
+    const homeYpp = observedNumber(m.home?.ypp);
+    const awayYpp = observedNumber(m.away?.ypp);
+    const homeTo = observedNumber(m.home?.turnoverDiff);
+    const awayTo = observedNumber(m.away?.turnoverDiff);
+    if (spread===null || !(totalLine>0 && homeYpp>0 && awayYpp>0) || homeTo===null || awayTo===null) return;
     const homeEpa = m.home?.epaNet !== undefined ? m.home.epaNet : null;
     const awayEpa = m.away?.epaNet !== undefined ? m.away.epaNet : null;
     const windMph = observedNumber(m.weather?.windMph);
@@ -3019,12 +3020,13 @@ export function buildOpportunitiesAndTopSlate({
 
   // ================= C.2 EVALUACIÓN DE NCAAF COLEGIAL FBS (SPREADS VOLÁTILES, VALOR EN UNDERDOG Y TOTALES) =================
   ncaafMatches.forEach(m => {
-    const spread = m.vegas?.spread !== undefined ? parseFloat(m.vegas.spread) : -3.5;
-    const totalLine = m.vegas?.overUnder !== undefined ? parseFloat(m.vegas.overUnder) : 52.5;
-    const homeYpp = m.home?.ypp !== undefined ? m.home.ypp : 5.8;
-    const awayYpp = m.away?.ypp !== undefined ? m.away.ypp : 5.4;
-    const homeTo = m.home?.turnoverDiff !== undefined ? m.home.turnoverDiff : 0;
-    const awayTo = m.away?.turnoverDiff !== undefined ? m.away.turnoverDiff : 0;
+    const spread = observedNumber(m.vegas?.spread);
+    const totalLine = observedNumber(m.vegas?.overUnder);
+    const homeYpp = observedNumber(m.home?.ypp);
+    const awayYpp = observedNumber(m.away?.ypp);
+    const homeTo = observedNumber(m.home?.turnoverDiff);
+    const awayTo = observedNumber(m.away?.turnoverDiff);
+    if (spread===null || !(totalLine>0 && homeYpp>0 && awayYpp>0) || homeTo===null || awayTo===null) return;
     const homeEpa = m.home?.epaNet !== undefined ? m.home.epaNet : null;
     const awayEpa = m.away?.epaNet !== undefined ? m.away.epaNet : null;
     const windMph = observedNumber(m.weather?.windMph);
@@ -4679,6 +4681,7 @@ export async function runAlertEngine(options = {}) {
   const [soccerRaw, mlbRaw, nflRaw, ncaafRaw, nbaRaw] = scheduleResults;
 
   const filterUpcoming = (m) => {
+    if (monitorOnly && options.precisionIds && !options.precisionIds.includes(m?.id)) return false;
     if (!m || m.isCompleted || m.isPostponed) return false;
     if (monitorOnly && !(Date.parse(m.gameDate)>Date.now())) return false;
     if (options.maxHoursAhead !== undefined) {
@@ -4707,7 +4710,7 @@ export async function runAlertEngine(options = {}) {
     [...nflMatches, ...ncaafMatches, ...mlbMatches].map(async m => {
       try {
         const kind = m.id.split('-')[0];
-        const weather = m.neutralSite ? null : await getGameWeather(m.home?.name, kind, m.gameDate, m.venue);
+        const weather = await getGameWeather(m.home?.name, kind, m.gameDate, m.venue, m.neutralSite);
         m.weather = weather;
         if (weather) {
           if (weather.impactOnTotal !== 0 && m.vegas) {
@@ -4744,6 +4747,10 @@ export async function runAlertEngine(options = {}) {
       } catch (e) {}
     })
   );
+
+  if (monitorOnly && options.precisionIds) {
+    return prepareSlate({soccer:[],mlb:[],nba:nbaMatches,nfl:nflMatches,ncaaf:ncaafMatches});
+  }
 
   // 4. Inteligencia de Colegiados y Árbitros para Fútbol
   soccerMatches.forEach(m => {
@@ -4845,7 +4852,8 @@ export async function runAlertEngine(options = {}) {
       coverage.soccer.missingBoards = soccerRaw.missingBoards;
       scheduleWarnings.push('Fútbol: calendarios incompletos');
     }
-    return { sentCount:0, coverage, sources, scheduleWarnings, excluded, approvedOpps, vetoedOpps, topSlate,
+    const precisionEvents = [...nbaMatches,...nflMatches,...ncaafMatches].map(m=>({id:m.id,start:m.gameDate}));
+    return { sentCount:0, eligible, precisionEvents, coverage, sources, scheduleWarnings, excluded, approvedOpps, vetoedOpps, topSlate,
       skippedCups: soccerRaw.skippedNoStats?.length ?? 0 };
   }
 

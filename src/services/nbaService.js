@@ -3,7 +3,7 @@ import {espnBook,decimal} from '../utils/espnEvidence.js';
 // SERVICIO DE DATOS Y CALENDARIO PARA NBA (BALONCESTO) - STATS-AI PRO
 // Combina ESPN Scoreboard oficial (gratuito) con cuotas institucionales de Pinnacle vía API-Sports
 
-import { calculateNbaProbabilities } from '../utils/hoops.js';
+import { calculateNbaProbabilities, getNbaTeamBaseline } from '../utils/hoops.js';
 import { ensureLiveNbaRatings } from './nbaRatings.js';
 
 const NBA_CACHE = new Map();
@@ -101,22 +101,53 @@ export function parseEspnNbaOdds(oddsObj = {}) {
   return { provider, homeMl, awayMl, spreadHomeOdds, spreadAwayOdds, overOdds, underOdds };
 }
 
+// ESPN etiqueta la jornada NBA por la fecha del este de EE. UU.
+export function nbaDays(range, now = Date.now()) {
+  if (!['hoy','hoy_y_manana'].includes(range)) return [/^\d{8}(?:-\d{8})?$/.test(range) ? range : null];
+  const fmt = new Intl.DateTimeFormat('sv-SE',{timeZone:'America/New_York'});
+  const day = fmt.format(now);
+  const tomorrow = new Date(Date.parse(day+'T00:00Z')+86400000).toISOString().slice(0,10);
+  return (range==='hoy' ? [day] : [day,tomorrow]).map(d=>d.replaceAll('-',''));
+}
+
+export async function nbaBoards(days, request = fetch) {
+  const boards = await Promise.all(days.map(async day=>{
+    const url = new URL('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard');
+    if (day) url.searchParams.set('dates',day);
+    const res = await request(url,{headers:{'User-Agent':'StatsAIPro/1.0'},signal:AbortSignal.timeout(10000)});
+    if (!res.ok) throw new Error('ESPN NBA HTTP '+res.status);
+    const {events} = await res.json();
+    if (!Array.isArray(events)) throw new Error('NBA sin calendario válido');
+    return events;
+  }));
+  const unique = new Map();
+  for (const event of boards.flat()) {
+    if (!event?.id || !Number.isFinite(Date.parse(event.date))) throw new Error('Evento NBA incompleto');
+    if (unique.has(event.id) && JSON.stringify(unique.get(event.id))!==JSON.stringify(event))
+      throw new Error('Evento NBA contradictorio '+event.id);
+    unique.set(event.id,event);
+  }
+  return [...unique.values()];
+}
+
 /**
  * Descarga la programación oficial de la NBA de hoy o fecha especificada
  */
 export async function fetchNbaSchedule(range = 'hoy', { strict = false } = {}) {
-  const cacheKey = `nba-${range}`;
+  const days = nbaDays(range);
+  const cacheKey = `nba-${days.join(",")}-${strict}`;
   const cached = NBA_CACHE.get(cacheKey);
   if (cached && (Date.now() - cached.timestamp < CACHE_TTL_MS)) {
     return cached.data;
   }
 
   try {
+    let live = null;
     // Ratings en vivo (ESPN, temporada en curso) antes de calcular probabilidades.
     // Si ESPN falla, ensureLiveNbaRatings devuelve null y el modelo sigue con la tabla
     // estática de hoops.js: el escaneo nunca se rompe por esto.
     try {
-      const live = await ensureLiveNbaRatings();
+      live = await ensureLiveNbaRatings();
       if (live) {
         console.log(`[NBA] Ratings en vivo cargados: ${live.teams} equipos (${live.season || 'temporada en curso'}), promedio liga ORtg ${live.leagueAvg.ortg}.`);
         if (live.notices?.length) live.notices.forEach((n) => console.warn(`[NBA] ${n}`));
@@ -127,13 +158,7 @@ export async function fetchNbaSchedule(range = 'hoy', { strict = false } = {}) {
       console.warn('[NBA] No se pudieron cargar ratings en vivo, se usa tabla estática:', err.message);
     }
 
-    const url = new URL('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard');
-    if (/^\d{8}(?:-\d{8})?$/.test(range)) url.searchParams.set('dates', range);
-    const res = await fetch(url, { headers: { 'User-Agent': 'StatsAIPro/1.0' } });
-    if (!res.ok) throw new Error(`ESPN NBA HTTP ${res.status}`);
-    const json = await res.json();
-    if (strict && !Array.isArray(json?.events)) throw new Error('NBA sin calendario válido');
-    const events = json.events || [];
+    const events = await nbaBoards(days);
     // Racha real del equipo (ESPN standings): streak/récord/L10 por equipo.
     // Fail-safe: sin standings, los partidos no llevan racha (fail-closed).
     // E4 (2026-11-16): hora de descarga del scoreboard. Cada partido lleva
@@ -221,6 +246,10 @@ export async function fetchNbaSchedule(range = 'hoy', { strict = false } = {}) {
       // Modelar cuantitativamente
       const probs = calculateNbaProbabilities(matchObj);
       matchObj.probabilities = probs;
+      if (live && probs.ratingsSource==='live') {
+        matchObj.ratingEvidence={at:live.fetchedAt,season:live.season,
+          teams:[homeName,awayName].map(name=>getNbaTeamBaseline(name))};
+      }
       return matchObj;
     });
 
