@@ -24,6 +24,36 @@ const unique=(rows,k)=>[...new Set(rows.map(r=>r[k]).filter(Boolean))];
 function Metric({title,value,note}) {
   return <div className="pm-card"><small>{title}</small><strong>{value}</strong><small>{note}</small></div>;
 }
+function Study({study,rows}) {
+  const book=k=>({all:'Conjunto frente al modelo',bet365:'Bet365',betmgm:'BetMGM',draftkings:'DraftKings',caesars:'Caesars',fanduel:'FanDuel',fanatics:'Fanatics'})[k]??k;
+  const observed=rows.filter(r=>r.board).sort((a,b)=>Date.parse(b.board.at)-Date.parse(a.board.at));
+  return <div className="pm-box">
+    <div className="pm-head"><h3>Comparación de casas</h3><small>Global · ScoresAndOdds · {study.version}</small></div>
+    <div className="pm-grid">
+      <Metric title="Dos o más casas" value={study.multiple+' / '+study.tracked} note="Misma línea en la primera lectura"/>
+      <Metric title="Últimos 90 minutos" value={study.closing} note={study.pairedPrices+' pares de precios de la misma casa'}/>
+      <Metric title="Pronósticos guardados" value={study.forecasts} note={study.pending+' pendientes de resultado'}/>
+    </div>
+    <p>Lecturas previas al inicio. La hora indica cuándo se descargó la tabla. Cada casa debe ofrecer ambos lados de la misma línea.</p>
+    {observed.length>0&&<details><summary>Consultar cuotas por partido · {observed.length}</summary>
+      <div className="pm-scroll"><table><thead><tr><th>Lectura CDMX</th><th>Partido</th><th>Selección</th><th>Momios originales</th><th>Otra línea</th><th>Variación hasta el cierre</th></tr></thead>
+      <tbody>{observed.map((r,i)=><tr key={i}><td>{date(r.board.at)}</td><td>{r.game}</td><td>{r.pick}</td>
+        <td>{r.board.quotes.map(q=>book(q.book)+' '+q.american).join(' · ')||'—'}</td>
+        <td>{r.board.moved.map(q=>book(q.book)+' '+q.line).join(' · ')||'—'}</td>
+        <td>{r.board.closing.map(q=>book(q.book)+' '+pct(q.changePct)).join(' · ')||'—'}</td></tr>)}</tbody></table></div></details>}
+    <h3>Aporte predictivo por casa</h3>
+    <small>En cada fila se comparan las mismas selecciones con y sin la casa indicada. Una diferencia negativa indica menor error al incluirla. Las muestras pueden variar entre filas.</small>
+    <div className="pm-scroll"><table><thead><tr><th>Comparación</th><th>Pares</th><th>Partidos</th><th>Brier con</th><th>Brier sin</th><th>Diferencia</th></tr></thead>
+    <tbody>{study.impact.map(r=><tr key={r.book}><td>{book(r.book)}</td><td>{r.n}</td><td>{r.events}</td><td>{num(r.full,4)}</td><td>{num(r.without,4)}</td><td>{num(r.delta,4)}</td></tr>)}</tbody></table></div>
+    {!study.impact[0].n&&<p className="pm-note">Aún faltan pares publicados antes del inicio con resultado verificado.</p>}
+    <small>{study.excluded} pronósticos fuera del cálculo o sin comprobante de publicación · {study.invalid} registros inconsistentes</small>
+    <p>Calidad por selección · 20 puntos por cada control de evidencia. El puntaje mide documentación y no representa la probabilidad de acertar.</p>
+  </div>;
+}
+function EvidenceScore({value}) {
+  const labels={identity:'Identidad con IDs',fresh:'Datos recientes',confirmed:'Precio confirmado',original:'Momio original',opposite:'Lado contrario'};
+  return <details><summary>{value.score} / 100</summary>{Object.entries(value.checks).map(([k,v])=><div key={k}>{v?'✓':'—'} {labels[k]}</div>)}</details>;
+}
 function Quality({q}) {
   return <div className="pm-box">
     <div className="pm-head"><h3>Calidad de datos</h3><small>Global · {date(q.asOf)} CDMX</small></div>
@@ -116,11 +146,12 @@ export default function Performance(){
       <small>Se comparan los mismos totales y hándicaps de media unidad con ambas cuotas observadas. Varias selecciones del mismo partido pueden estar correlacionadas.</small>
     </div>
     {shadow&&<Comparison rows={rows}/>}
+    {shadow&&data.study&&<Study study={data.study} rows={all}/>}
     {shadow&&data.quality&&<Quality q={data.quality}/>}
     <div className="pm-box"><h3>Registro de decisiones</h3>
       <div className="pm-controls">{unique(rows,'reason').map(v=><small key={v}>{label(v)} · {rows.filter(r=>r.reason===v).length}</small>)}</div>
-      <div className="pm-scroll"><table><thead><tr>{['Inicio CDMX','Partido','Selección','Prob.','Cuota','Decisión','Estado'].map(t=><th key={t}>{t}</th>)}</tr></thead>
-      <tbody>{rows.slice(page*10,page*10+10).map((r,i)=><tr key={i}><td>{date(r.start)}</td><td>{label(r.sport)} · {r.game}</td><td>{r.pick}</td><td>{pct(r.prob)}</td><td>{r.priceVerified?num(r.odds,2):'—'}</td><td>{label(r.veto||r.decision)}</td><td>{label(r.reason||r.result)}{r.reconciledKickoff&&<small> · Inicio ESPN {date(r.reconciledKickoff)} CDMX</small>}</td></tr>)}</tbody></table></div>
+      <div className="pm-scroll"><table><thead><tr>{['Inicio CDMX','Partido','Selección','Prob.','Cuota',...(shadow?['Calidad']:[]),'Decisión','Estado'].map(t=><th key={t}>{t}</th>)}</tr></thead>
+      <tbody>{rows.slice(page*10,page*10+10).map((r,i)=><tr key={i}><td>{date(r.start)}</td><td>{label(r.sport)} · {r.game}</td><td>{r.pick}</td><td>{pct(r.prob)}</td><td>{r.priceVerified?num(r.odds,2):'—'}</td>{shadow&&<td>{r.quality?<EvidenceScore value={r.quality}/>:'—'}</td>}<td>{label(r.veto||r.decision)}</td><td>{label(r.reason||r.result)}{r.reconciledKickoff&&<small> · Inicio ESPN {date(r.reconciledKickoff)} CDMX</small>}</td></tr>)}</tbody></table></div>
       {rows.length>10&&<div className="pm-head"><button disabled={!page} onClick={()=>setPage(page-1)}>Anterior</button>{page+1} / {Math.ceil(rows.length/10)}<button disabled={(page+1)*10>=rows.length} onClick={()=>setPage(page+1)}>Siguiente</button></div>}
     </div>
     {h&&<div className="pm-box"><div className="pm-head"><h3>Cobertura del último escaneo global</h3><small>{date(h.observedAt)} CDMX</small></div>

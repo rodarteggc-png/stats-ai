@@ -111,3 +111,46 @@ Solo el monitor experimental puede conciliar un desfase de hasta 30 minutos, en 
 En cada ejecución de **closing-capture**, consulta también `requests` en el resumen del monitor para los intentos de cuotas y resultados. Una fuente ausente de la tabla de decisiones puede carecer de candidatos. Para investigar, cruza `health.coverage`, `health.reasons` y `health.scheduleWarnings`. Sin eventos, informa muestra vacía. Sin precio o marcador observado, deja el campo pendiente y no reconstruyas.
 
 Para verificar cambios ejecuta `npm test`, `npm run verify:real` y `npm run build`. La verificación externa comprueba, entre otros casos, las dos decisiones originales de Minnesota contra Lakers (evento ESPN 401910129). Si una fuente falla, revisa el error y repite la comprobación con datos reales. No sustituyas una respuesta ausente por un valor de prueba.
+
+## 7. Comparación de casas y calidad por decisión · 10.5 a 10.8
+
+En **Inteligencia → Experimental** abre **Comparación de casas** y despliega las cuotas por partido. En **Registro de decisiones** abre cada puntuación para consultar los cinco controles. Para reproducir el informe desde el mismo commit usa
+
+```bash
+git rev-parse HEAD
+npm run quality
+npm run study
+npm run compare
+```
+
+Los tres informes son locales y no escriben. `npm run books` consulta en vivo sin guardar. Solo el flujo de captura usa `--apply`. Comprueba en GitHub el paso de comparación, las razones de ausencia y la ventana de inicio. La programación no garantiza una ejecución en todas las ventanas.
+
+### 10.5. Comparación simultánea
+
+El monitor lee una tabla pública de ScoresAndOdds por partido de NBA, NFL, NCAAF o MLB. Comprueba liga, evento programado, título completo, inicio, local, visitante, selección y período completo. Solo se admiten dos precios de una misma casa en la misma línea. Cada columna se lee una vez. Otras líneas quedan como `moved` y los pares incompletos como `missing`. La hora corresponde a la descarga de la tabla. Se desconoce cuándo actualizó cada casa su precio. Una consulta fallida puede reintentarse mientras el evento siga sin comenzar. No se usan enlaces de apuesta ni se envían alertas.
+
+`data/shadow_markets.jsonl` se une por `pickId` a `id` en `shadow_picks.jsonl`. El identificador externo `boardId` se guarda aparte del identificador ESPN. Cada lectura conserva los dos momios americanos por casa. Para decisiones existentes la primera lectura disponible puede ser posterior a la decisión. Nunca usarla para completar la cuota original. La comparación no reemplaza el registro de ESPN.
+
+### 10.6. Calidad de evidencia
+
+`shadow[].quality` evalúa únicamente la fila original. Suma 20 puntos por cada control satisfecho, con pesos iguales definidos para diagnóstico.
+
+- Confirmación de liga, evento y ambos IDs de equipo.
+- Datos de contexto y precio descargados en los 15 minutos anteriores a la decisión.
+- Corroboración del precio en la primera lectura del lote.
+- Momio americano original corroborado.
+- Precio contrario verificable para un total o hándicap de dos vías.
+
+Los mercados sin par comparable y las filas antiguas pueden tener menor puntuación. Un cero indica que ningún control quedó demostrado. El puntaje no modifica la probabilidad, el veto ni la publicación.
+
+### 10.7. Cobertura
+
+El comparador intenta una lectura por ventana de tiempo restante, desde 24 horas hasta más de 90 minutos, después de 90 a más de 30, de 30 a más de 10 y en los últimos 10 minutos. Para comparar movimientos exige primera y última lectura distintas, mismo partido, casa y línea, con la última en los 90 minutos previos. La variación porcentual usa el cociente de cuotas decimales inicial y última menos uno. No representa una apuesta ni un cierre oficial.
+
+El lote diario de xG revisa hasta seis partidos con córners y xG ausente, observados hace entre 12 y 96 horas. Solo lo hace después de los datos nuevos y con presupuesto disponible. Exige dos registros recíprocos, mismo partido, mismos IDs y mismos córners. Conserva los ceros y las horas originales. Registra `xgCheckedAt` y, si hay dos xG, `xgObservedAt`. Revisa `stats.followup` en el historial tras el próximo lote. Siguen vigentes los mínimos de muestra y cobertura.
+
+### 10.8. Aporte predictivo prospectivo
+
+El ensayo exploratorio `books-v1` se mantiene separado de `market50-v1`. Solo en la primera tabla, para totales y hándicaps de media unidad con precio de entrada corroborado y dos o más casas, se congelan los pronósticos con y sin cada casa. Se retira el margen de cada par como en la fase 10 y se promedian las probabilidades entre casas con pesos iguales. Cada pronóstico mezcla por mitades ese promedio y la probabilidad inicial del modelo. La fila global compara la mezcla con el modelo original. Se ignoran precios posteriores para esta medición.
+
+Verifica la predicción guardada, el comprobante del paso de publicación en GitHub de la ejecución original, el límite previo al inicio y el resultado validado. El comprobante se recolecta en la ejecución siguiente. Los duplicados, horarios conciliados, liquidaciones pendientes y contradicciones quedan fuera. En `study.impact` se informa el Brier con y sin la fuente para las mismas selecciones, su diferencia, número de pares y partidos únicos. Con cero pares el error es nulo en JSON. Una diferencia negativa favorece incluir esa casa en esa muestra. No ordenes casas con muestras distintas ni atribuyas efectos causales a señales de lesiones, xG o clima. El ensayo mide únicamente el aporte incremental de las cuotas. No habilita cambios automáticos del modelo.

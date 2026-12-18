@@ -330,6 +330,34 @@ async function checkEspnAlive(fetchFn = globalThis.fetch, todayStr = cdmxTodaySt
 // Corrida principal
 // ---------------------------------------------------------------------------
 
+export function partialPairs(teams,now) {
+  const grouped=new Map();
+  for (const [key,t] of Object.entries(teams)) for (const record of t.fixtures??[]) {
+    const r=record,age=now-Date.parse(r.observedAt);
+    if (r.provider!=='api-sports' || r.xgFor!==null || r.xgAgainst!==null || r.xgCheckedAt ||
+        !Number.isInteger(r.fixtureId) || !Number.isInteger(r.teamId) || r.teamId!==t.apiFootballId ||
+        !(Date.parse(r.date)<Date.parse(r.observedAt) && age>=12*3600000 && age<=96*3600000)) continue;
+    if (!grouped.has(r.fixtureId)) grouped.set(r.fixtureId,[]);
+    grouped.get(r.fixtureId).push({key,record});
+  }
+  return [...grouped.values()].filter(pair=>{
+    if (pair.length!==2) return false;
+    const [a,b]=pair.map(t=>t.record);
+    return a.teamId!==b.teamId && a.teamId===b.opponentId && a.opponentId===b.teamId &&
+      a.leagueId===b.leagueId && a.date===b.date && a.cornersFor===b.cornersAgainst && b.cornersFor===a.cornersAgainst;
+  });
+}
+
+export function completePair(pair,res,checkedAt) {
+  const [a,b]=pair.map(t=>t.record);
+  if (res.fixture!==a.fixtureId || res.teams?.length!==2) return null;
+  const v=extractFixtureValues(res.teams,a.teamId,b.teamId);
+  if (!v || v.homeCorners!==a.cornersFor || v.awayCorners!==b.cornersFor) return null;
+  return [a,b].map((r,i)=>({...r,xgCheckedAt:checkedAt,
+    xgFor:i?v.awayXg:v.homeXg,xgAgainst:i?v.homeXg:v.awayXg,
+    xgObservedAt:v.homeXg===null?null:checkedAt}));
+}
+
 export async function runBatch({
   baseUrl = DEFAULT_BASE_URL,
   outPath = join(REPO_ROOT, 'data', 'team_xg.json'),
@@ -477,6 +505,7 @@ export async function runBatch({
   // Paso 3a — incremental: fixtures nuevos de equipos con historia.
   const newRecordsByTeam = new Map(); // normalized -> record[]
   let completedLists = 0, missingStats = 0, statsErrors = 0;
+  const followup={checked:0,recovered:0,failed:0};
   const observedAt = new Map();
   const fixtureStatsCache = new Map(); // fixtureId -> teams[] (respuesta recortada)
   const addRecord = (normalized, record) => {
@@ -611,6 +640,30 @@ export async function runBatch({
         }
       }
     }
+    // Tras la ingesta principal, una segunda consulta por partido con córners
+    // y sin xG. Dos fichas recíprocas del historial acreditan los participantes.
+    if (checkpoint) {
+      for (const pair of partialPairs(prevTeams,startedAt)) {
+        if (xgClient.requestsUsed>=budget || followup.checked>=6 || Date.now()-startedAt>270000) break;
+        const id=pair[0].record.fixtureId;
+        if (seenIds.has(id)) continue;
+        followup.checked++;
+        try {
+          const res=await xgClient.stats(id);
+          const checkedAt=new Date().toISOString();
+          const updates=completePair(pair,res,checkedAt);
+          if (!updates) { followup.failed++; continue; }
+          if (updates[0].xgFor!==null) followup.recovered++;
+          for (const [i,{key}] of pair.entries()) {
+            if (!tracked.has(key)) tracked.set(key,{normalized:key,name:prevTeams[key].name});
+            addRecord(key,updates[i]);
+          }
+        } catch (err) {
+          if (err instanceof RateLimitedError || err instanceof SuspendedError) throw err;
+          followup.failed++;
+        } finally { countReq(); }
+      }
+    }
   } catch (err) {
     if (err instanceof RateLimitedError || err instanceof SuspendedError) {
       // Parar en seco: lo parcial se persiste (finishWithPartial) para no
@@ -662,7 +715,7 @@ export async function runBatch({
     const pushRecommended = teamsRequested > 0 && teamsWithData * 2 >= teamsRequested &&
       (!checkpoint || (exitCode === 0 && !missingBoards && !statsErrors && completedLists === datesToCheck.length));
     const stats = {
-      completedLists, missingStats, missingBoards, statsErrors, teamsRequested, trackedTeams:tracked.size, teamsUpdated, teamsWithData, teamsWithCorners,
+      followup, completedLists, missingStats, missingBoards, statsErrors, teamsRequested, trackedTeams:tracked.size, teamsUpdated, teamsWithData, teamsWithCorners,
       teamsBackfilled, requestsUsed, requestsBudget: budget, coveragePct, pushRecommended,
     };
     const now = new Date();

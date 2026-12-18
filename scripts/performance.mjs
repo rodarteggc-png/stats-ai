@@ -1,3 +1,4 @@
+import {studyReport} from './marketStudy.mjs';
 import {dataQuality} from './dataQuality.mjs';
 import {sameBook,sameEvent,teamLabel,decimal} from '../src/utils/espnEvidence.js';
 import {verifyFinal} from './shadowFinal.mjs';
@@ -119,11 +120,13 @@ export function performanceData(dir=dataDir) {
       at:table.generatedAtUtc ?? null};
   }
   const official=readLedgerRows(dir).map(r=>project(r,false)), shadow=picks.map(r=>project(r,true));
-  return {health,accumulation,quality:dataQuality(entries,health,accumulation),official,shadow};
+  const study=studyReport(entries,read('shadow_markets'),receipts);
+  return {health,accumulation,study,quality:dataQuality(entries,health,accumulation),official,shadow};
 }
 if(process.argv[1]===fileURLToPath(import.meta.url)) {
   const data=performanceData();
-  if (process.argv.includes('--quality')) {
+  if (process.argv.includes('--study')) console.log(JSON.stringify(data.study,null,2));
+  else if (process.argv.includes('--quality')) {
     const report=JSON.stringify(data.quality,null,2);
     console.log(report);
     if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,
