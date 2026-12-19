@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "season": 2026,
-  "generatedAt": "2026-12-18T09:15:37.897-06:00",
-  "generatedAtUtc": "2026-12-18T15:15:37.897Z",
+  "generatedAt": "2026-12-19T08:44:25.137-06:00",
+  "generatedAtUtc": "2026-12-19T14:44:25.137Z",
   "windowN": 5,
   "teams": {
     "atalanta": {
@@ -510,7 +510,7 @@
       "apiFootballId": 5254,
       "xgFor": null,
       "xgAgainst": null,
-      "n": 0,
+      "n": 1,
       "cornersFor": null,
       "cornersAgainst": null,
       "nCorners": 1,
@@ -519,15 +519,17 @@
           "fixtureId": 1654366,
           "date": "2026-12-16T18:00:00+00:00",
           "opponent": "Albacete",
-          "xgFor": null,
-          "xgAgainst": null,
+          "xgFor": 1.64,
+          "xgAgainst": 1.44,
           "cornersFor": 6,
           "cornersAgainst": 8,
           "provider": "api-sports",
           "teamId": 5254,
           "opponentId": 722,
           "leagueId": 143,
-          "observedAt": "2026-12-17T14:13:48.344Z"
+          "observedAt": "2026-12-17T14:13:48.344Z",
+          "xgCheckedAt": "2026-12-19T14:43:54.741Z",
+          "xgObservedAt": "2026-12-19T14:43:54.741Z"
         }
       ],
       "lastFixtureDate": "2026-12-16T18:00:00+00:00"
@@ -537,7 +539,7 @@
       "apiFootballId": 722,
       "xgFor": null,
       "xgAgainst": null,
-      "n": 0,
+      "n": 1,
       "cornersFor": null,
       "cornersAgainst": null,
       "nCorners": 1,
@@ -546,15 +548,17 @@
           "fixtureId": 1654366,
           "date": "2026-12-16T18:00:00+00:00",
           "opponent": "Castellón",
-          "xgFor": null,
-          "xgAgainst": null,
+          "xgFor": 1.44,
+          "xgAgainst": 1.64,
           "cornersFor": 8,
           "cornersAgainst": 6,
           "provider": "api-sports",
           "teamId": 722,
           "opponentId": 5254,
           "leagueId": 143,
-          "observedAt": "2026-12-17T14:13:48.344Z"
+          "observedAt": "2026-12-17T14:13:48.344Z",
+          "xgCheckedAt": "2026-12-19T14:43:54.741Z",
+          "xgObservedAt": "2026-12-19T14:43:54.741Z"
         }
       ],
       "lastFixtureDate": "2026-12-16T18:00:00+00:00"
@@ -564,7 +568,7 @@
       "apiFootballId": 547,
       "xgFor": null,
       "xgAgainst": null,
-      "n": 0,
+      "n": 1,
       "cornersFor": null,
       "cornersAgainst": null,
       "nCorners": 1,
@@ -573,15 +577,17 @@
           "fixtureId": 1654367,
           "date": "2026-12-16T18:00:00+00:00",
           "opponent": "Alaves",
-          "xgFor": null,
-          "xgAgainst": null,
+          "xgFor": 0.52,
+          "xgAgainst": 1.73,
           "cornersFor": 3,
           "cornersAgainst": 0,
           "provider": "api-sports",
           "teamId": 547,
           "opponentId": 542,
           "leagueId": 143,
-          "observedAt": "2026-12-17T14:13:54.337Z"
+          "observedAt": "2026-12-17T14:13:54.337Z",
+          "xgCheckedAt": "2026-12-19T14:44:00.751Z",
+          "xgObservedAt": "2026-12-19T14:44:00.751Z"
         }
       ],
       "lastFixtureDate": "2026-12-16T18:00:00+00:00"
@@ -591,7 +597,7 @@
       "apiFootballId": 542,
       "xgFor": null,
       "xgAgainst": null,
-      "n": 0,
+      "n": 1,
       "cornersFor": null,
       "cornersAgainst": null,
       "nCorners": 1,
@@ -600,15 +606,17 @@
           "fixtureId": 1654367,
           "date": "2026-12-16T18:00:00+00:00",
           "opponent": "Girona",
-          "xgFor": null,
-          "xgAgainst": null,
+          "xgFor": 1.73,
+          "xgAgainst": 0.52,
           "cornersFor": 0,
           "cornersAgainst": 3,
           "provider": "api-sports",
           "teamId": 542,
           "opponentId": 547,
           "leagueId": 143,
-          "observedAt": "2026-12-17T14:13:54.337Z"
+          "observedAt": "2026-12-17T14:13:54.337Z",
+          "xgCheckedAt": "2026-12-19T14:44:00.751Z",
+          "xgObservedAt": "2026-12-19T14:44:00.751Z"
         }
       ],
       "lastFixtureDate": "2026-12-16T18:00:00+00:00"
@@ -635,7 +643,9 @@
           "teamId": 1892,
           "opponentId": 15224,
           "leagueId": 525,
-          "observedAt": "2026-12-17T14:13:18.866Z"
+          "observedAt": "2026-12-17T14:13:18.866Z",
+          "xgCheckedAt": "2026-12-19T14:44:06.744Z",
+          "xgObservedAt": null
         }
       ],
       "lastFixtureDate": "2026-12-16T20:00:00+00:00"
@@ -662,7 +672,9 @@
           "teamId": 15224,
           "opponentId": 1892,
           "leagueId": 525,
-          "observedAt": "2026-12-17T14:13:18.866Z"
+          "observedAt": "2026-12-17T14:13:18.866Z",
+          "xgCheckedAt": "2026-12-19T14:44:06.744Z",
+          "xgObservedAt": null
         }
       ],
       "lastFixtureDate": "2026-12-16T20:00:00+00:00"
@@ -689,7 +701,9 @@
           "teamId": 1860,
           "opponentId": 1918,
           "leagueId": 525,
-          "observedAt": "2026-12-17T14:13:24.443Z"
+          "observedAt": "2026-12-17T14:13:24.443Z",
+          "xgCheckedAt": "2026-12-19T14:44:12.740Z",
+          "xgObservedAt": null
         }
       ],
       "lastFixtureDate": "2026-12-16T20:00:00+00:00"
@@ -716,7 +730,9 @@
           "teamId": 1918,
           "opponentId": 1860,
           "leagueId": 525,
-          "observedAt": "2026-12-17T14:13:24.443Z"
+          "observedAt": "2026-12-17T14:13:24.443Z",
+          "xgCheckedAt": "2026-12-19T14:44:12.740Z",
+          "xgObservedAt": null
         }
       ],
       "lastFixtureDate": "2026-12-16T20:00:00+00:00"
@@ -743,7 +759,9 @@
           "teamId": 1790,
           "opponentId": 1853,
           "leagueId": 525,
-          "observedAt": "2026-12-17T14:13:30.344Z"
+          "observedAt": "2026-12-17T14:13:30.344Z",
+          "xgCheckedAt": "2026-12-19T14:44:18.872Z",
+          "xgObservedAt": null
         }
       ],
       "lastFixtureDate": "2026-12-16T20:00:00+00:00"
@@ -770,7 +788,9 @@
           "teamId": 1853,
           "opponentId": 1790,
           "leagueId": 525,
-          "observedAt": "2026-12-17T14:13:30.344Z"
+          "observedAt": "2026-12-17T14:13:30.344Z",
+          "xgCheckedAt": "2026-12-19T14:44:18.872Z",
+          "xgObservedAt": null
         }
       ],
       "lastFixtureDate": "2026-12-16T20:00:00+00:00"
@@ -797,7 +817,9 @@
           "teamId": 1667,
           "opponentId": 1886,
           "leagueId": 525,
-          "observedAt": "2026-12-17T14:13:36.364Z"
+          "observedAt": "2026-12-17T14:13:36.364Z",
+          "xgCheckedAt": "2026-12-19T14:44:25.136Z",
+          "xgObservedAt": null
         }
       ],
       "lastFixtureDate": "2026-12-16T20:00:00+00:00"
@@ -824,7 +846,9 @@
           "teamId": 1886,
           "opponentId": 1667,
           "leagueId": 525,
-          "observedAt": "2026-12-17T14:13:36.364Z"
+          "observedAt": "2026-12-17T14:13:36.364Z",
+          "xgCheckedAt": "2026-12-19T14:44:25.136Z",
+          "xgObservedAt": null
         }
       ],
       "lastFixtureDate": "2026-12-16T20:00:00+00:00"
@@ -1071,24 +1095,191 @@
         }
       ],
       "lastFixtureDate": "2026-12-17T20:00:00+00:00"
+    },
+    "frosinone": {
+      "name": "Frosinone",
+      "apiFootballId": 512,
+      "xgFor": null,
+      "xgAgainst": null,
+      "n": 1,
+      "cornersFor": null,
+      "cornersAgainst": null,
+      "nCorners": 1,
+      "fixtures": [
+        {
+          "fixtureId": 1550241,
+          "date": "2026-12-18T17:30:00+00:00",
+          "opponent": "Lazio",
+          "xgFor": 2.77,
+          "xgAgainst": 2.87,
+          "cornersFor": 5,
+          "cornersAgainst": 4,
+          "provider": "api-sports",
+          "teamId": 512,
+          "opponentId": 487,
+          "leagueId": 135,
+          "observedAt": "2026-12-19T14:43:30.811Z"
+        }
+      ],
+      "lastFixtureDate": "2026-12-18T17:30:00+00:00"
+    },
+    "lazio": {
+      "name": "Lazio",
+      "apiFootballId": 487,
+      "xgFor": null,
+      "xgAgainst": null,
+      "n": 1,
+      "cornersFor": null,
+      "cornersAgainst": null,
+      "nCorners": 1,
+      "fixtures": [
+        {
+          "fixtureId": 1550241,
+          "date": "2026-12-18T17:30:00+00:00",
+          "opponent": "Frosinone",
+          "xgFor": 2.87,
+          "xgAgainst": 2.77,
+          "cornersFor": 4,
+          "cornersAgainst": 5,
+          "provider": "api-sports",
+          "teamId": 487,
+          "opponentId": 512,
+          "leagueId": 135,
+          "observedAt": "2026-12-19T14:43:30.811Z"
+        }
+      ],
+      "lastFixtureDate": "2026-12-18T17:30:00+00:00"
+    },
+    "telstar": {
+      "name": "Telstar",
+      "apiFootballId": 427,
+      "xgFor": null,
+      "xgAgainst": null,
+      "n": 1,
+      "cornersFor": null,
+      "cornersAgainst": null,
+      "nCorners": 1,
+      "fixtures": [
+        {
+          "fixtureId": 1552268,
+          "date": "2026-12-18T19:00:00+00:00",
+          "opponent": "Willem II",
+          "xgFor": 1.26,
+          "xgAgainst": 1.55,
+          "cornersFor": 1,
+          "cornersAgainst": 2,
+          "provider": "api-sports",
+          "teamId": 427,
+          "opponentId": 195,
+          "leagueId": 88,
+          "observedAt": "2026-12-19T14:43:25.027Z"
+        }
+      ],
+      "lastFixtureDate": "2026-12-18T19:00:00+00:00"
+    },
+    "willem ii": {
+      "name": "Willem II",
+      "apiFootballId": 195,
+      "xgFor": null,
+      "xgAgainst": null,
+      "n": 1,
+      "cornersFor": null,
+      "cornersAgainst": null,
+      "nCorners": 1,
+      "fixtures": [
+        {
+          "fixtureId": 1552268,
+          "date": "2026-12-18T19:00:00+00:00",
+          "opponent": "Telstar",
+          "xgFor": 1.55,
+          "xgAgainst": 1.26,
+          "cornersFor": 2,
+          "cornersAgainst": 1,
+          "provider": "api-sports",
+          "teamId": 195,
+          "opponentId": 427,
+          "leagueId": 88,
+          "observedAt": "2026-12-19T14:43:25.027Z"
+        }
+      ],
+      "lastFixtureDate": "2026-12-18T19:00:00+00:00"
+    },
+    "vancouver whitecaps": {
+      "name": "Vancouver Whitecaps",
+      "apiFootballId": 1603,
+      "xgFor": null,
+      "xgAgainst": null,
+      "n": 1,
+      "cornersFor": null,
+      "cornersAgainst": null,
+      "nCorners": 1,
+      "fixtures": [
+        {
+          "fixtureId": 1657004,
+          "date": "2026-12-19T02:00:00+00:00",
+          "opponent": "New England Revolution",
+          "xgFor": 2,
+          "xgAgainst": 0.31,
+          "cornersFor": 10,
+          "cornersAgainst": 3,
+          "provider": "api-sports",
+          "teamId": 1603,
+          "opponentId": 1609,
+          "leagueId": 253,
+          "observedAt": "2026-12-19T14:43:42.731Z"
+        }
+      ],
+      "lastFixtureDate": "2026-12-19T02:00:00+00:00"
+    },
+    "new england revolution": {
+      "name": "New England Revolution",
+      "apiFootballId": 1609,
+      "xgFor": null,
+      "xgAgainst": null,
+      "n": 1,
+      "cornersFor": null,
+      "cornersAgainst": null,
+      "nCorners": 1,
+      "fixtures": [
+        {
+          "fixtureId": 1657004,
+          "date": "2026-12-19T02:00:00+00:00",
+          "opponent": "Vancouver Whitecaps",
+          "xgFor": 0.31,
+          "xgAgainst": 2,
+          "cornersFor": 3,
+          "cornersAgainst": 10,
+          "provider": "api-sports",
+          "teamId": 1609,
+          "opponentId": 1603,
+          "leagueId": 253,
+          "observedAt": "2026-12-19T14:43:42.731Z"
+        }
+      ],
+      "lastFixtureDate": "2026-12-19T02:00:00+00:00"
     }
   },
   "stats": {
+    "followup": {
+      "checked": 6,
+      "recovered": 2,
+      "failed": 0
+    },
     "completedLists": 2,
-    "missingStats": 0,
+    "missingStats": 1,
     "missingBoards": 0,
     "statsErrors": 0,
-    "teamsRequested": 46,
-    "trackedTeams": 54,
+    "teamsRequested": 60,
+    "trackedTeams": 80,
     "teamsUpdated": 0,
     "teamsWithData": 0,
     "teamsWithCorners": 0,
     "teamsBackfilled": 0,
-    "requestsUsed": 7,
+    "requestsUsed": 13,
     "requestsBudget": 60,
     "coveragePct": 0,
     "pushRecommended": false
   },
-  "collectionDate": "2026-12-18",
+  "collectionDate": "2026-12-19",
   "provider": "api-sports"
 }
