@@ -1280,6 +1280,10 @@
     "coveragePct": 0,
     "pushRecommended": false
   },
-  "collectionDate": "2026-12-19",
-  "provider": "api-sports"
+  "collectionDate": "2026-12-20",
+  "provider": "api-sports",
+  "lastAttempt": {
+    "at": "2026-12-20T17:12:24.873Z",
+    "status": "skipped"
+  }
 }
