@@ -1,3 +1,4 @@
+import {collectFootball} from "./football/snapshot.mjs";
 import {teamLabel} from '../src/utils/espnEvidence.js';
 import {finalEvidence} from './shadowFinal.mjs';
 // Observaciones prospectivas. No se importan en el récord ni se envían al bot.
@@ -92,7 +93,7 @@ export function report(rows, results) {
 }
 
 export async function monitor({dir=dataDir, apply=false, clock=Date.now, fetchImpl=fetch,
-  scan=runAlertEngine, predict=challenger, force=false, capture=captureForPick, grade=gradePendingPicks}={}) {
+  football=false, scan=runAlertEngine, predict=challenger, force=false, capture=captureForPick, grade=gradePendingPicks}={}) {
   const read = name => readJsonLines(path.join(dir,'shadow_'+name+'.jsonl'));
   const append = (name,items) => {
     if (apply && items.length) fs.appendFileSync(path.join(dir,'shadow_'+name+'.jsonl'),
@@ -186,10 +187,11 @@ export async function monitor({dir=dataDir, apply=false, clock=Date.now, fetchIm
     rows.push(...entries);
     const file=path.join(dir,'team_xg.json');
     const xg=xgHealth(fs.existsSync(file) ? JSON.parse(fs.readFileSync(file,'utf8')) : null,clock());
+    const footballPilot = football ? await collectFootball(run.revision,clock) : undefined;
     summary.lastScan=iso(clock());
     const pre=snapshots(slate.eligible,previous,clock(),run);
     append('precision',pre);
-    summary.health={...run,precisionEvents:slate.precisionEvents,precisionRows:pre.length,observedAt:summary.lastScan,challenger:counts(entries.map(r=>r.challenger.reason ?? 'predicted')),coverage:slate.coverage,sources:{...slate.sources,...requests},scheduleWarnings:slate.scheduleWarnings,
+    summary.health={...run,footballPilot,precisionEvents:slate.precisionEvents,precisionRows:pre.length,observedAt:summary.lastScan,challenger:counts(entries.map(r=>r.challenger.reason ?? 'predicted')),coverage:slate.coverage,sources:{...slate.sources,...requests},scheduleWarnings:slate.scheduleWarnings,
       xg,skippedCups:slate.skippedCups,excluded:slate.excluded,
       reasons:counts(slate.excluded.flatMap(m=>m.reasons)),omitted:counts(omitted),
       candidates:decisions.length,approved:slate.approvedOpps.length,vetoes:counts(slate.vetoedOpps.map(o=>o.vetoReason)),
@@ -213,7 +215,7 @@ export async function monitor({dir=dataDir, apply=false, clock=Date.now, fetchIm
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const summary=await monitor({apply:process.argv.includes('--apply'),force:process.argv.includes('--force')});
+  const summary=await monitor({football:process.env.GITHUB_ACTIONS==="true",apply:process.argv.includes('--apply'),force:process.argv.includes('--force')});
   console.log(JSON.stringify(summary,null,2));
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,
     '## Seguimiento experimental sin despachos\n\n```json\n'+JSON.stringify(summary,null,2)+'\n```\n');
