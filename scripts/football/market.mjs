@@ -45,15 +45,15 @@ export function prices(e, book, now) {
     fair:result.probs.map(x=>Math.round(x*1e5)/1e5)};
 }
 
-export function permission(sub, now, pilot) {
+export function permission(sub, now) {
   if (!sub?.sport_ids?.includes?.(10)) return 'no_soccer';
   const {request_limit:limit,request_count:used,last_request:last} = sub;
   if (![limit,used].every(Number.isSafeInteger) || used < 0 || used+3 > limit-15) return 'reserve';
-  if (!pilot && used>0 && !(instant(last)<=now-8*3600000)) return 'cooldown';
+  if (used>0 && !(instant(last)<=now-10*3600000)) return 'cooldown';
   return null;
 }
 
-export async function odds(token,next,fetcher,clock=Date.now,pilot=false) {
+export async function odds(token,next,fetcher,clock=Date.now) {
   const coverage = {calls:0,billable:0,rows:0,valid:0,matched:0};
   const finish = (status,quotes = new Map())=>({coverage:{...coverage,status},quotes});
   if (!token || !next.length) return finish(!token?'missing':'no_upcoming_games');
@@ -66,7 +66,7 @@ export async function odds(token,next,fetcher,clock=Date.now,pilot=false) {
   if (account.error) return finish(account.error);
   const sub = account.data?.subscriptions?.find?.(s=>s?.is_active === true && s.subscription_id &&
     s.subscription_id === account.data.current_subscription_id);
-  const reason = permission(sub,clock(),pilot);
+  const reason = permission(sub,clock());
   if (reason) return finish(reason);
   const book = ['pinnacle+30','pinnacle','bet365'].find(b=>sub.bookmakers?.[b]);
   if (!book) return finish('no_book');

@@ -76,11 +76,12 @@ test('identidad exacta, orden 1X2, suspensiones y partidos iniciados',()=>{
 test('reserva, pausa y tres peticiones facturables como máximo',async()=>{
   const sub={request_count:1,request_limit:250,last_request:iso(now-100),
     sport_ids:[10],is_active:true,subscription_id:'id',bookmakers:{[book]:{}}};
-  assert.equal(permission(sub,now,false),'cooldown');
-  assert.equal(permission({...sub,request_count:233},now,true),'reserve');
+  assert.equal(permission(sub,now),'cooldown');
+  assert.equal(permission({...sub,request_count:233},now),'reserve');
+  sub.last_request=iso(now-day);
   const pages=[{subscriptions:[sub],current_subscription_id:'id',api_key:'PRIVATE'},
     [{categorySlug:'england',tournamentSlug:'premier-league',tournamentId:17}],names,[fixture]];
-  const result=await odds('PRIVATE',[game],async()=>Response.json(pages.shift()),()=>now,true);
+  const result=await odds('PRIVATE',[game],async()=>Response.json(pages.shift()),()=>now);
   assert.equal(result.coverage.billable,3);
   assert.equal(result.quotes.size,1);
   assert.ok(!JSON.stringify([...result.quotes]).includes('PRIVATE'));
@@ -104,4 +105,25 @@ test('probabilidades reproducibles y registro solo antes del inicio',()=>{
   assert.equal(snapshot(report,revision,now).rows[0].market.book,book);
   assert.equal(snapshot(report,revision,game.time).rows.length,0);
   assert.equal(snapshot(report,'b'.repeat(40),now).status,'unverified');
+});
+
+test('muestra real inmutable del 21 de diciembre, sin asumir resultados futuros',async()=>{
+  const {readFile} = await import('node:fs/promises');
+  const data = JSON.parse(await readFile(new URL('../data/football_pilot_20261221.json',import.meta.url)));
+  const at = Date.parse(data.observedAt);
+  const sample = snapshot(data,data.revision,at);
+  assert.equal(new Set(data.events.map(e=>e.id)).size,22);
+  assert.equal(sample.rows.length,21);
+  assert.equal(sample.rows.filter(r=>r.market).length,14);
+  for (const e of data.events) {
+    assert.ok(Date.parse(e.kickoff)>at);
+    assert.ok(Number.isFinite(e.cornerProjection));
+    if (e.market) {
+      assert.ok(e.market.changedAt.every(t=>Date.parse(t)<=Date.parse(e.market.observedAt)));
+      assert.ok(Date.parse(e.market.observedAt)<=at);
+      assert.equal(e.market.period,'fulltime');
+      assert.ok(e.delta.every((x,i)=>Math.abs(e.model[i]-e.market.fair[i]-x)<0.00001));
+    }
+  }
+  assert.equal(data.events.find(e=>e.id===657412).model,null);
 });

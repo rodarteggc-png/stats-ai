@@ -40,8 +40,7 @@ export async function pilot(env,fetcher=fetch,clock=Date.now) {
     american(start,fetcher).catch(()=>({rows:[],coverage:{status:'error'}}))
   ]);
   const tables = profiles([...bz.rows,...asa.rows],start).filter(p=>p.xg.n>=3 || p.corners.n>=3);
-  const market = await odds(env.ODDSPAPI_API_KEY?.trim(),bz.next,fetcher,clock,
-    env.VERCEL_GIT_COMMIT_MESSAGE?.startsWith('[football-pilot]') === true)
+  const market = await odds(env.ODDSPAPI_API_KEY?.trim(),bz.next,fetcher,clock)
     .catch(()=>({quotes:new Map(),coverage:{status:'error'}}));
   const now = clock();
   const events = bz.next.map(g=>prediction(g,tables,market.quotes.get(g.id),now)).filter(Boolean);

@@ -14,6 +14,7 @@
     "audit:nightly": "node scripts/auditNightly.mjs",
     "audit:sync": "node scripts/auditSync.mjs",
     "verify:real": "node scripts/verifyRealData.mjs",
+    "football:status": "node scripts/footballStatus.mjs",
     "watch:check": "node scripts/watchdog.mjs",
     "watch:daily": "node scripts/watchReport.mjs",
     "precision": "node scripts/precisionReport.mjs",

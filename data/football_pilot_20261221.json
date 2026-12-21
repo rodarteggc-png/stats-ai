@@ -1,0 +1,803 @@
+{
+  "version": "football-shadow-v1",
+  "startedAt": "2026-12-21T22:16:56.793Z",
+  "observedAt": "2026-12-21T22:18:41.838Z",
+  "revision": "f68c703c11cdc1dd57e8df495881e527c9518da0",
+  "order": [
+    "home",
+    "draw",
+    "away"
+  ],
+  "attribution": "American Soccer Analysis · https://www.americansocceranalysis.com/ · ASA averages adapted under https://creativecommons.org/licenses/by-sa/4.0/",
+  "coverage": {
+    "bzzoiro": {
+      "calls": 312,
+      "failed": 0,
+      "estimated": 33,
+      "withXg": 242,
+      "withCorners": 274,
+      "errors": {},
+      "truncated": [
+        18
+      ],
+      "past": 1859,
+      "upcoming": 22,
+      "status": "ok"
+    },
+    "asa": {
+      "mls": {
+        "status": "ok",
+        "received": 538,
+        "recent": 225,
+        "withXg": 225
+      },
+      "nwsl": {
+        "status": "ok",
+        "received": 248,
+        "recent": 83,
+        "withXg": 83
+      }
+    },
+    "oddsPapi": {
+      "calls": 4,
+      "billable": 3,
+      "rows": 26,
+      "valid": 26,
+      "matched": 14,
+      "book": "pinnacle+30",
+      "leagues": [
+        2,
+        1
+      ],
+      "status": "ok"
+    },
+    "teams": 120,
+    "withXg": 118,
+    "withCorners": 74,
+    "models": 21,
+    "comparisons": 14
+  },
+  "events": [
+    {
+      "id": 215607,
+      "league": 2,
+      "home": "Sporting Braga",
+      "away": "Académico Viseu FC",
+      "kickoff": "2026-12-22T18:45:00.000Z",
+      "xgSource": "bzzoiro",
+      "n": [
+        4,
+        5
+      ],
+      "model": [
+        0.3812,
+        0.23022,
+        0.38858
+      ],
+      "cornerProjection": 10.8,
+      "market": null,
+      "delta": null
+    },
+    {
+      "id": 215608,
+      "league": 2,
+      "home": "Sporting CP",
+      "away": "Estoril Praia",
+      "kickoff": "2026-12-22T20:45:00.000Z",
+      "xgSource": "bzzoiro",
+      "n": [
+        4,
+        5
+      ],
+      "model": [
+        0.55817,
+        0.22586,
+        0.21597
+      ],
+      "cornerProjection": 9.8,
+      "market": {
+        "provider": "oddspapi",
+        "fixture": "id1000023872531088",
+        "book": "pinnacle+30",
+        "market": "1X2",
+        "period": "fulltime",
+        "line": null,
+        "observedAt": "2026-12-21T22:18:41.829Z",
+        "changedAt": [
+          "2026-12-21T21:35:48.444Z",
+          "2026-12-21T21:35:48.444Z",
+          "2026-12-21T21:35:48.444Z"
+        ],
+        "fair": [
+          0.83009,
+          0.10513,
+          0.06478
+        ]
+      },
+      "delta": [
+        -0.27192,
+        0.12073,
+        0.15119
+      ]
+    },
+    {
+      "id": 657412,
+      "league": 118,
+      "home": "Club América",
+      "away": "Monterrey",
+      "kickoff": "2026-12-23T02:00:00.000Z",
+      "xgSource": null,
+      "n": null,
+      "model": null,
+      "cornerProjection": 11.2,
+      "market": null,
+      "delta": null
+    },
+    {
+      "id": 209695,
+      "league": 1,
+      "home": "Aston Villa",
+      "away": "Leeds United",
+      "kickoff": "2026-12-26T12:30:00.000Z",
+      "xgSource": "bzzoiro",
+      "n": [
+        5,
+        5
+      ],
+      "model": [
+        0.3899,
+        0.23933,
+        0.37077
+      ],
+      "cornerProjection": 10.1,
+      "market": {
+        "provider": "oddspapi",
+        "fixture": "id1000001772221516",
+        "book": "pinnacle+30",
+        "market": "1X2",
+        "period": "fulltime",
+        "line": null,
+        "observedAt": "2026-12-21T22:18:41.829Z",
+        "changedAt": [
+          "2026-12-21T21:25:57.269Z",
+          "2026-12-21T21:25:57.269Z",
+          "2026-12-21T21:25:57.269Z"
+        ],
+        "fair": [
+          0.42485,
+          0.27354,
+          0.30161
+        ]
+      },
+      "delta": [
+        -0.03495,
+        -0.03421,
+        0.06916
+      ]
+    },
+    {
+      "id": 209698,
+      "league": 1,
+      "home": "Everton",
+      "away": "Sunderland",
+      "kickoff": "2026-12-26T15:00:00.000Z",
+      "xgSource": "bzzoiro",
+      "n": [
+        4,
+        5
+      ],
+      "model": [
+        0.41971,
+        0.23333,
+        0.34696
+      ],
+      "cornerProjection": 10.7,
+      "market": {
+        "provider": "oddspapi",
+        "fixture": "id1000001772221522",
+        "book": "pinnacle+30",
+        "market": "1X2",
+        "period": "fulltime",
+        "line": null,
+        "observedAt": "2026-12-21T22:18:41.829Z",
+        "changedAt": [
+          "2026-12-21T14:08:02.628Z",
+          "2026-12-21T14:08:02.628Z",
+          "2026-12-21T14:08:02.628Z"
+        ],
+        "fair": [
+          0.51765,
+          0.27507,
+          0.20728
+        ]
+      },
+      "delta": [
+        -0.09794,
+        -0.04174,
+        0.13968
+      ]
+    },
+    {
+      "id": 209699,
+      "league": 1,
+      "home": "Fulham",
+      "away": "Brighton & Hove Albion",
+      "kickoff": "2026-12-26T15:00:00.000Z",
+      "xgSource": "bzzoiro",
+      "n": [
+        5,
+        5
+      ],
+      "model": [
+        0.2413,
+        0.21727,
+        0.54143
+      ],
+      "cornerProjection": 8.8,
+      "market": {
+        "provider": "oddspapi",
+        "fixture": "id1000001772221524",
+        "book": "pinnacle+30",
+        "market": "1X2",
+        "period": "fulltime",
+        "line": null,
+        "observedAt": "2026-12-21T22:18:41.829Z",
+        "changedAt": [
+          "2026-12-21T10:27:29.092Z",
+          "2026-12-21T10:27:29.092Z",
+          "2026-12-21T10:27:29.092Z"
+        ],
+        "fair": [
+          0.2316,
+          0.25315,
+          0.51525
+        ]
+      },
+      "delta": [
+        0.0097,
+        -0.03588,
+        0.02618
+      ]
+    },
+    {
+      "id": 209701,
+      "league": 1,
+      "home": "Ipswich Town",
+      "away": "Brentford",
+      "kickoff": "2026-12-26T15:00:00.000Z",
+      "xgSource": "bzzoiro",
+      "n": [
+        4,
+        5
+      ],
+      "model": [
+        0.31917,
+        0.21543,
+        0.4654
+      ],
+      "cornerProjection": 9.7,
+      "market": {
+        "provider": "oddspapi",
+        "fixture": "id1000001772221528",
+        "book": "pinnacle+30",
+        "market": "1X2",
+        "period": "fulltime",
+        "line": null,
+        "observedAt": "2026-12-21T22:18:41.829Z",
+        "changedAt": [
+          "2026-12-21T22:18:09.953Z",
+          "2026-12-21T22:18:09.953Z",
+          "2026-12-21T22:18:09.953Z"
+        ],
+        "fair": [
+          0.20626,
+          0.22277,
+          0.57098
+        ]
+      },
+      "delta": [
+        0.11291,
+        -0.00734,
+        -0.10558
+      ]
+    },
+    {
+      "id": 209704,
+      "league": 1,
+      "home": "Tottenham Hotspur",
+      "away": "Bournemouth",
+      "kickoff": "2026-12-26T15:00:00.000Z",
+      "xgSource": "bzzoiro",
+      "n": [
+        4,
+        5
+      ],
+      "model": [
+        0.42323,
+        0.24751,
+        0.32925
+      ],
+      "cornerProjection": 10.3,
+      "market": {
+        "provider": "oddspapi",
+        "fixture": "id1000001772221534",
+        "book": "pinnacle+30",
+        "market": "1X2",
+        "period": "fulltime",
+        "line": null,
+        "observedAt": "2026-12-21T22:18:41.829Z",
+        "changedAt": [
+          "2026-12-21T20:49:20.901Z",
+          "2026-12-21T20:49:20.901Z",
+          "2026-12-21T20:49:20.901Z"
+        ],
+        "fair": [
+          0.43579,
+          0.26432,
+          0.29989
+        ]
+      },
+      "delta": [
+        -0.01256,
+        -0.01681,
+        0.02936
+      ]
+    },
+    {
+      "id": 209700,
+      "league": 1,
+      "home": "Hull City",
+      "away": "Liverpool FC",
+      "kickoff": "2026-12-26T17:30:00.000Z",
+      "xgSource": "bzzoiro",
+      "n": [
+        4,
+        4
+      ],
+      "model": [
+        0.32042,
+        0.24475,
+        0.43483
+      ],
+      "cornerProjection": 12.1,
+      "market": {
+        "provider": "oddspapi",
+        "fixture": "id1000001772221526",
+        "book": "pinnacle+30",
+        "market": "1X2",
+        "period": "fulltime",
+        "line": null,
+        "observedAt": "2026-12-21T22:18:41.829Z",
+        "changedAt": [
+          "2026-12-21T20:46:58.168Z",
+          "2026-12-21T20:46:58.168Z",
+          "2026-12-21T20:46:58.168Z"
+        ],
+        "fair": [
+          0.15249,
+          0.1994,
+          0.64811
+        ]
+      },
+      "delta": [
+        0.16793,
+        0.04535,
+        -0.21328
+      ]
+    },
+    {
+      "id": 209703,
+      "league": 1,
+      "home": "Newcastle United",
+      "away": "Manchester City",
+      "kickoff": "2026-12-26T20:00:00.000Z",
+      "xgSource": "bzzoiro",
+      "n": [
+        4,
+        4
+      ],
+      "model": [
+        0.31856,
+        0.25169,
+        0.42975
+      ],
+      "cornerProjection": 10.8,
+      "market": {
+        "provider": "oddspapi",
+        "fixture": "id1000001772221532",
+        "book": "pinnacle+30",
+        "market": "1X2",
+        "period": "fulltime",
+        "line": null,
+        "observedAt": "2026-12-21T22:18:41.829Z",
+        "changedAt": [
+          "2026-12-21T07:09:15.148Z",
+          "2026-12-21T07:09:15.148Z",
+          "2026-12-21T07:09:15.148Z"
+        ],
+        "fair": [
+          0.2447,
+          0.22896,
+          0.52634
+        ]
+      },
+      "delta": [
+        0.07386,
+        0.02273,
+        -0.09659
+      ]
+    },
+    {
+      "id": 209696,
+      "league": 1,
+      "home": "Coventry City",
+      "away": "Chelsea",
+      "kickoff": "2026-12-27T14:00:00.000Z",
+      "xgSource": "bzzoiro",
+      "n": [
+        5,
+        4
+      ],
+      "model": [
+        0.22348,
+        0.21108,
+        0.56544
+      ],
+      "cornerProjection": 11.1,
+      "market": {
+        "provider": "oddspapi",
+        "fixture": "id1000001772221518",
+        "book": "pinnacle+30",
+        "market": "1X2",
+        "period": "fulltime",
+        "line": null,
+        "observedAt": "2026-12-21T22:18:41.829Z",
+        "changedAt": [
+          "2026-12-21T21:34:10.335Z",
+          "2026-12-21T21:34:10.335Z",
+          "2026-12-21T21:34:10.335Z"
+        ],
+        "fair": [
+          0.19302,
+          0.20658,
+          0.6004
+        ]
+      },
+      "delta": [
+        0.03046,
+        0.0045,
+        -0.03496
+      ]
+    },
+    {
+      "id": 215615,
+      "league": 2,
+      "home": "Santa Clara",
+      "away": "CF Estrela Amadora",
+      "kickoff": "2026-12-27T15:30:00.000Z",
+      "xgSource": "bzzoiro",
+      "n": [
+        3,
+        4
+      ],
+      "model": [
+        0.4122,
+        0.26453,
+        0.32327
+      ],
+      "cornerProjection": 11.8,
+      "market": null,
+      "delta": null
+    },
+    {
+      "id": 209702,
+      "league": 1,
+      "home": "Manchester United",
+      "away": "Nottingham Forest",
+      "kickoff": "2026-12-27T16:30:00.000Z",
+      "xgSource": "bzzoiro",
+      "n": [
+        5,
+        5
+      ],
+      "model": [
+        0.44546,
+        0.21792,
+        0.33662
+      ],
+      "cornerProjection": 8,
+      "market": {
+        "provider": "oddspapi",
+        "fixture": "id1000001772221530",
+        "book": "pinnacle+30",
+        "market": "1X2",
+        "period": "fulltime",
+        "line": null,
+        "observedAt": "2026-12-21T22:18:41.829Z",
+        "changedAt": [
+          "2026-12-21T18:07:19.115Z",
+          "2026-12-21T18:07:19.115Z",
+          "2026-12-21T18:07:19.115Z"
+        ],
+        "fair": [
+          0.45479,
+          0.24703,
+          0.29818
+        ]
+      },
+      "delta": [
+        -0.00933,
+        -0.02911,
+        0.03844
+      ]
+    },
+    {
+      "id": 209697,
+      "league": 1,
+      "home": "Crystal Palace",
+      "away": "Arsenal",
+      "kickoff": "2026-12-27T19:00:00.000Z",
+      "xgSource": "bzzoiro",
+      "n": [
+        5,
+        5
+      ],
+      "model": [
+        0.25751,
+        0.21682,
+        0.52567
+      ],
+      "cornerProjection": 9.6,
+      "market": {
+        "provider": "oddspapi",
+        "fixture": "id1000001772221520",
+        "book": "pinnacle+30",
+        "market": "1X2",
+        "period": "fulltime",
+        "line": null,
+        "observedAt": "2026-12-21T22:18:41.829Z",
+        "changedAt": [
+          "2026-12-21T19:07:25.756Z",
+          "2026-12-21T19:07:25.756Z",
+          "2026-12-21T19:07:25.756Z"
+        ],
+        "fair": [
+          0.13152,
+          0.19139,
+          0.67709
+        ]
+      },
+      "delta": [
+        0.12599,
+        0.02543,
+        -0.15142
+      ]
+    },
+    {
+      "id": 215609,
+      "league": 2,
+      "home": "CS Marítimo",
+      "away": "Sporting Braga",
+      "kickoff": "2026-12-28T18:00:00.000Z",
+      "xgSource": "bzzoiro",
+      "n": [
+        4,
+        4
+      ],
+      "model": [
+        0.45745,
+        0.24216,
+        0.30039
+      ],
+      "cornerProjection": 9.9,
+      "market": null,
+      "delta": null
+    },
+    {
+      "id": 215613,
+      "league": 2,
+      "home": "Gil Vicente",
+      "away": "FC Arouca",
+      "kickoff": "2026-12-28T18:45:00.000Z",
+      "xgSource": "bzzoiro",
+      "n": [
+        4,
+        5
+      ],
+      "model": [
+        0.3841,
+        0.25683,
+        0.35907
+      ],
+      "cornerProjection": 10.1,
+      "market": null,
+      "delta": null
+    },
+    {
+      "id": 215612,
+      "league": 2,
+      "home": "FC Porto",
+      "away": "CD Nacional",
+      "kickoff": "2026-12-28T20:45:00.000Z",
+      "xgSource": "bzzoiro",
+      "n": [
+        5,
+        5
+      ],
+      "model": [
+        0.54603,
+        0.2621,
+        0.19187
+      ],
+      "cornerProjection": 9.5,
+      "market": null,
+      "delta": null
+    },
+    {
+      "id": 215610,
+      "league": 2,
+      "home": "Casa Pia",
+      "away": "Famalicão",
+      "kickoff": "2026-12-29T18:45:00.000Z",
+      "xgSource": "bzzoiro",
+      "n": [
+        4,
+        4
+      ],
+      "model": [
+        0.39158,
+        0.25396,
+        0.35447
+      ],
+      "cornerProjection": 10,
+      "market": null,
+      "delta": null
+    },
+    {
+      "id": 209710,
+      "league": 1,
+      "home": "Hull City",
+      "away": "Leeds United",
+      "kickoff": "2026-12-29T19:30:00.000Z",
+      "xgSource": "bzzoiro",
+      "n": [
+        4,
+        5
+      ],
+      "model": [
+        0.25031,
+        0.25371,
+        0.49598
+      ],
+      "cornerProjection": 10.6,
+      "market": {
+        "provider": "oddspapi",
+        "fixture": "id1000001772221546",
+        "book": "pinnacle+30",
+        "market": "1X2",
+        "period": "fulltime",
+        "line": null,
+        "observedAt": "2026-12-21T22:18:41.829Z",
+        "changedAt": [
+          "2026-12-21T07:16:03.507Z",
+          "2026-12-21T07:16:03.507Z",
+          "2026-12-21T07:16:03.507Z"
+        ],
+        "fair": [
+          0.18246,
+          0.25098,
+          0.56657
+        ]
+      },
+      "delta": [
+        0.06785,
+        0.00273,
+        -0.07059
+      ]
+    },
+    {
+      "id": 209714,
+      "league": 1,
+      "home": "Tottenham Hotspur",
+      "away": "Brighton & Hove Albion",
+      "kickoff": "2026-12-29T19:30:00.000Z",
+      "xgSource": "bzzoiro",
+      "n": [
+        4,
+        5
+      ],
+      "model": [
+        0.32764,
+        0.25356,
+        0.4188
+      ],
+      "cornerProjection": 9.2,
+      "market": {
+        "provider": "oddspapi",
+        "fixture": "id1000001772221554",
+        "book": "pinnacle+30",
+        "market": "1X2",
+        "period": "fulltime",
+        "line": null,
+        "observedAt": "2026-12-21T22:18:41.829Z",
+        "changedAt": [
+          "2026-12-20T21:13:21.964Z",
+          "2026-12-20T21:13:21.964Z",
+          "2026-12-20T21:13:21.964Z"
+        ],
+        "fair": [
+          0.37946,
+          0.26182,
+          0.35872
+        ]
+      },
+      "delta": [
+        -0.05182,
+        -0.00826,
+        0.06008
+      ]
+    },
+    {
+      "id": 209708,
+      "league": 1,
+      "home": "Everton",
+      "away": "Manchester City",
+      "kickoff": "2026-12-29T20:15:00.000Z",
+      "xgSource": "bzzoiro",
+      "n": [
+        4,
+        4
+      ],
+      "model": [
+        0.31093,
+        0.23073,
+        0.45834
+      ],
+      "cornerProjection": 11.6,
+      "market": {
+        "provider": "oddspapi",
+        "fixture": "id1000001772221542",
+        "book": "pinnacle+30",
+        "market": "1X2",
+        "period": "fulltime",
+        "line": null,
+        "observedAt": "2026-12-21T22:18:41.829Z",
+        "changedAt": [
+          "2026-12-20T21:11:22.187Z",
+          "2026-12-20T21:11:22.187Z",
+          "2026-12-20T21:11:22.187Z"
+        ],
+        "fair": [
+          0.19936,
+          0.22322,
+          0.57742
+        ]
+      },
+      "delta": [
+        0.11157,
+        0.00751,
+        -0.11908
+      ]
+    },
+    {
+      "id": 213437,
+      "league": 2,
+      "home": "Benfica",
+      "away": "Sporting CP",
+      "kickoff": "2026-12-29T20:45:00.000Z",
+      "xgSource": "bzzoiro",
+      "n": [
+        4,
+        4
+      ],
+      "model": [
+        0.58264,
+        0.20282,
+        0.21454
+      ],
+      "cornerProjection": 9.2,
+      "market": null,
+      "delta": null
+    }
+  ]
+}
