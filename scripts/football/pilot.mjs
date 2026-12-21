@@ -1,4 +1,4 @@
-import { writeFile } from 'node:fs/promises';
+import { writeFile, readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { profiles, choosePair, instant } from './history.mjs';
 import { american, bzzoiro } from './sources.mjs';
@@ -27,13 +27,20 @@ export function prediction(g,tables,quote,now) {
   const model = goals ? forecast(combined(goals,'xg',0),combined(goals,'xg',1)) : null;
   const market = quote && instant(quote.observedAt)<=now && now-instant(quote.observedAt)<=900000 ? quote : null;
   if (!model && !market && !corners) return null;
-  return {id:g.id,league:g.league,home:g.home,away:g.away,kickoff:new Date(g.time).toISOString(),
+  return {id:g.id,league:g.league,home:g.home,away:g.away,teamIds:[g.h,g.a],kickoff:new Date(g.time).toISOString(),
     xgSource:goals?.[0].provider ?? null,n:goals?.map(p=>p.xg.n) ?? null,model,
     cornerProjection:corners ? round(combined(corners,'corners',0)+combined(corners,'corners',1)) : null,
     market,delta:model && market ? model.map((p,i)=>round(p-market.fair[i])) : null};
 }
 
-export async function pilot(env,fetcher=fetch,clock=Date.now) {
+export function finalEvidence(rows,tracked,now) {
+  return rows.filter(g=>g.final && g.time<now && tracked.has('bz-'+g.id)).map(g=>({
+    event:'bz-'+g.id,league:g.league,home:g.home,away:g.away,ids:[g.h,g.a],start:new Date(g.time).toISOString(),
+    source:'bzzoiro',observedAt:new Date(now).toISOString(),...g.final
+  }));
+}
+
+export async function pilot(env,fetcher=fetch,clock=Date.now,tracked=new Set()) {
   const start = clock();
   const [bz,asa] = await Promise.all([
     bzzoiro(env.BZZOIRO_API_KEY?.trim(),start,fetcher).catch(()=>({next:[],rows:[],coverage:{status:'error'}})),
@@ -50,12 +57,15 @@ export async function pilot(env,fetcher=fetch,clock=Date.now) {
     coverage:{bzzoiro:bz.coverage,asa:asa.coverage,oddsPapi:market.coverage,
       teams:tables.length,withXg:tables.filter(p=>p.xg.n>=3).length,withCorners:tables.filter(p=>p.corners.n>=3).length,
       models:events.filter(e=>e.model).length,comparisons:events.filter(e=>e.delta).length},
-    tables,events};
+    tables,events,parlayFinals:finalEvidence(bz.rows,tracked,now)};
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href &&
     process.env.VERCEL_ENV === 'production' && process.env.VERCEL_GIT_COMMIT_REF === 'main' &&
     !process.env.VERCEL_GIT_COMMIT_MESSAGE?.startsWith('[check-providers]')) {
-  const report = await pilot(process.env);
+  const file=new URL('../../data/parlay_ledger.jsonl',import.meta.url);
+  const lines=(await readFile(file,'utf8').catch(()=>'')).split('\n').filter(Boolean);
+  const tracked=new Set(lines.flatMap(l=>JSON.parse(l).legs.map(p=>p.event)));
+  const report = await pilot(process.env,fetch,Date.now,tracked);
   await writeFile('dist/football-shadow.json',JSON.stringify(report));
 }

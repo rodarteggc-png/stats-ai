@@ -552,7 +552,7 @@ test('Telegram procesa foto y archivo de imagen hasta el reporte de cuotas', asy
     const { default: handler } = await import('../api/webhook.js');
     for (const attachment of [{ photo: [{ file_id: 'photo-test' }] }, { document: { file_id: 'document-test', mime_type: 'image/png' } }]) {
       const response = { statusCode: 0, status(code) { this.statusCode = code; return this; }, send(text) { this.text = text; return this; } };
-      await handler({ method: 'POST', headers: { 'x-telegram-bot-api-secret-token': 'test-secret' }, body: { message: { from: { id: 123 }, chat: { id: 123 }, ...attachment } } }, response);
+      await handler({ method: 'POST', headers: { 'x-telegram-bot-api-secret-token': 'test-secret' }, body: { message: { from: { id: 123 }, chat: { id: 123, type: "private" }, ...attachment } } }, response);
       assert.equal(response.statusCode, 200);
     }
     assert.deepEqual(images, ['image/jpeg', 'image/png']);

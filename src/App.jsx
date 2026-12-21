@@ -1,3 +1,4 @@
+import Parlays from "./Parlays.jsx";
 import Performance from "./Performance.jsx";
 import { getGameWeather } from './services/weatherService.js';
 import { prepareSlate } from './services/sportEvidence.js';
@@ -15,7 +16,7 @@ import { evaluateEnsembleConsensus } from "./utils/ensemble";
 import { calculateKellyStake } from "./utils/kelly";
 import { generateDailyMlbProps } from "./utils/mlbProps";
 import { applyPlattCalibration } from "./utils/calibration";
-import { evaluateCorrelatedCombo, getPairCorrelation } from "./utils/correlationMatrix";
+import { getPairCorrelation } from "./utils/correlationMatrix";
 import { detectReverseLineMovement } from "./utils/rlmDetector";
 import { fetchMatchData, fetchDailySchedule, fetchNflWeekSchedule, checkOddsApiUsage, clearOddsCache, getOddsApiKeys } from "./services/sportsApi";
 import { 
@@ -23,7 +24,6 @@ import {
   savePrediction, 
   saveRadarOpportunities,
   autoSaveUnanimousPicks,
-  saveParleyToHistory,
   updatePredictionStatus, 
   getStats, 
   getContextForPrompt,
@@ -53,7 +53,24 @@ function buildSystemPrompt() {
 }
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState(window.location.hash === "#inteligencia" ? "inteligencia" : "simulador");
+  const [activeTab, setActiveTab] = useState(window.location.hash === "#parlays" ? "parlays" : window.location.hash === "#inteligencia" ? "inteligencia" : "simulador");
+  useEffect(() => {
+    const onHash = () => {
+      if (window.location.hash === "#parlays") setActiveTab("parlays");
+      if (window.location.hash === "#inteligencia") setActiveTab("inteligencia");
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+  useEffect(() => {
+    if (activeTab === "parlays") {
+      window.history.replaceState(null, "", "#parlays");
+      document.querySelector(".action-tabs-bar .active")?.scrollIntoView({block:"nearest",inline:"center"});
+      window.scrollTo({top:0});
+    } else if (window.location.hash === "#parlays") {
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
+  }, [activeTab]);
   const [activeSport, setActiveSport] = useState("futbol"); 
   const [footballLeague, setFootballLeague] = useState("nfl"); // "nfl" | "ncaaf"
   const [ncaafFilter, setNcaafFilter] = useState("top25"); // "top25" | "all"
@@ -72,7 +89,7 @@ export default function App() {
   const [radarFilter, setRadarFilter] = useState("all"); // "all" | "approved" | "unanimous" | "consensus"
   const [excludedCount, setExcludedCount] = useState(0);
   const [rawScheduleCount, setRawScheduleCount] = useState(0);
-  const [parleyMode, setParleyMode] = useState("blindado"); // "blindado" o "alto_rendimiento"
+
   const [mlbPropsView, setMlbPropsView] = useState("partidos"); // "partidos" | "props"
   const [dailyMlbProps, setDailyMlbProps] = useState({ topStrikeouts: [], topTotalBases: [] });
 
@@ -117,6 +134,7 @@ export default function App() {
 
   // Background Auto-Resolver & Sincronizador de Telegram al cargar la app
   useEffect(() => {
+    if (window.location.hash === "#parlays") return;
     checkOddsApiUsage().catch(() => {});
     autoVerifyResultsWithAPIs(null).then(res => {
       loadHistoryAndLessons();
@@ -237,18 +255,6 @@ export default function App() {
       setSaveActionMsg(`ℹ️ Este prop ya estaba registrado en tu Historial.`);
     }
     setTimeout(() => setSaveActionMsg(""), 4000);
-  }
-
-  function handleSaveParleyToHistory(selections, parleyStake = "1.0") {
-    if (!selections || selections.length === 0) return;
-    const count = saveParleyToHistory(selections, activeSport, parleyStake);
-    loadHistoryAndLessons();
-    if (count > 0) {
-      setSaveActionMsg(`✅ ¡Parley guardado con éxito! Se registraron ${count} selecciones en el Historial (Stake Kelly: ${parleyStake}u).`);
-    } else {
-      setSaveActionMsg(`ℹ️ Las selecciones de este parley ya estaban registradas en el Historial.`);
-    }
-    setTimeout(() => setSaveActionMsg(""), 5000);
   }
 
   // NFL Weeks State
@@ -1960,6 +1966,7 @@ export default function App() {
     <div className="min-h-screen p-3 sm:p-6 font-sans app-main-wrapper" style={{ background: "#070D1E", color: "#F8FAFC", minHeight: "100vh" }}>
       <div className="max-w-4xl mx-auto" style={{ maxWidth: 960, margin: "0 auto" }}>
         
+        {activeTab !== "parlays" && <>
         {/* Top Header Card */}
         <header className="terminal-header-card" style={{ background: "#0B132B", border: "1px solid #1E293B", borderRadius: 16, boxShadow: "0 4px 25px rgba(0,0,0,0.4)" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, marginBottom: 8 }}>
@@ -2252,10 +2259,11 @@ export default function App() {
           </div>
         )}
 
+        </>}
         {/* SECCIÓN 3: PESTAÑAS DE ACCIÓN DISCRETAS */}
         <div style={{ marginBottom: 28 }}>
           <h3 className="section-title" style={{ fontSize: 13, fontWeight: 800, letterSpacing: 0.6, textTransform: "uppercase", color: "#E2E8F0", marginBottom: 12 }}>
-            PESTAÑAS DE ACCIÓN DISCRETAS
+            {activeTab === "parlays" ? "FStats.mx Hub" : "PESTAÑAS DE ACCIÓN DISCRETAS"}
           </h3>
           <div className="action-tabs-bar flex border-b border-slate-800">
             <button 
@@ -2270,6 +2278,7 @@ export default function App() {
             >
               <span>📡</span> Radar en Vivo {rawScheduleCount > 0 && <span className="font-mono text-xs opacity-80">({rawScheduleCount})</span>}
             </button>
+            <button onClick={() => setActiveTab("parlays")} className={`action-tab-btn ${activeTab === "parlays" ? "active" : ""}`}>Parlays</button>
             <button 
               onClick={() => setActiveTab("historial")} 
               className={`action-tab-btn ${activeTab === "historial" ? "active" : ""}`}
@@ -2288,6 +2297,7 @@ export default function App() {
           </div>
         </div>
 
+        {activeTab === "parlays" && <Parlays />}
         {activeTab === "inteligencia" && <Performance />}
         {/* TAB RADAR DE OPORTUNIDADES */}
         {activeTab === "radar" && (
@@ -2990,256 +3000,9 @@ export default function App() {
           );
         })()}
 
-            {/* COMBOS DE VALOR DEL MISMO JUEGO Y PARLEYS */}
-            {radarResults.length > 0 && !radarLoading && (() => {
-              // Agrupar picks por juego para detectar COMBOS DEL MISMO JUEGO (Same-Game Value)
-              const gameGroups = {};
-              radarResults.forEach(r => {
-                const gKey = `${r.match.home.name} vs ${r.match.away.name}`;
-                if (!gameGroups[gKey]) gameGroups[gKey] = [];
-                gameGroups[gKey].push(r);
-              });
-              const sameGameCombos = Object.entries(gameGroups).filter(([_, picks]) => picks.length >= 2);
-
-              // Filtrar para el parley: descartar picks Tier 3 o que indiquen pasar
-              let availablePicks = [];
-              if (parleyMode === "blindado") {
-                // Parley Blindado: picks Tier 1 o 2 con prob >= 65% buscando alta tasa de acierto (75%+)
-                availablePicks = radarResults.filter(r => r.tier <= 2 && parseFloat(r.prob) >= 65 && !r.pick.includes('⛔'));
-                availablePicks.sort((a, b) => (parseFloat(b.prob) || 0) - (parseFloat(a.prob) || 0));
-              } else {
-                // Parley Alto Rendimiento: los de mayor EV+ y cuota atractiva
-                availablePicks = radarResults.filter(r => r.tier <= 2 && !r.pick.includes('⛔'));
-                availablePicks.sort((a, b) => {
-                  let scoreA = 0, scoreB = 0;
-                  if (a.type.includes('EV+')) scoreA += 100;
-                  if (b.type.includes('EV+')) scoreB += 100;
-                  if (a.meta && a.meta.includes('Edge: +')) scoreA += 50;
-                  if (b.meta && b.meta.includes('Edge: +')) scoreB += 50;
-                  return scoreB - scoreA;
-                });
-              }
-
-              const topParley = [];
-              const usedParleyGames = new Set();
-              for (const p of availablePicks) {
-                if (topParley.length >= 3) break;
-                const gKey = `${p.match?.home?.name} vs ${p.match?.away?.name}`;
-                if (!usedParleyGames.has(gKey)) {
-                  topParley.push(p);
-                  usedParleyGames.add(gKey);
-                }
-              }
-              const parleyEval = topParley.length >= 2 ? evaluateCorrelatedCombo(topParley) : null;
-              const combinedOdds = parleyEval ? parleyEval.cumulativeOdds : topParley.reduce((acc, curr) => acc * (parseFloat(curr.odds) || 1.5), 1).toFixed(2);
-              const parleyProb = parleyEval ? (parseFloat(parleyEval.realJointProb) || 45) : topParley.reduce((acc, curr) => acc * ((parseFloat(curr.prob) || 50) / 100), 1) * 100;
-              const parleyKelly = calculateKellyStake(parleyProb, parseFloat(combinedOdds) || 2.0, parleyMode === 'blindado' ? 0.25 : 0.15);
-
-              const isBlindado = parleyMode === 'blindado';
-
-              return (
-                <div style={{ display: "flex", flexDirection: "column", gap: 30, marginTop: 40 }}>
-                  {/* COMBOS DE VALOR DEL MISMO JUEGO (SAME-GAME VALUE) */}
-                  {sameGameCombos.length > 0 && (
-                    <div style={{ background: "linear-gradient(135deg, #090d16, #1e1b4b)", borderRadius: 16, border: "2px solid #818cf8", overflow: "hidden", boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.5)" }}>
-                      <div style={{ background: "#1e1b4b", padding: "16px 24px", display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid #4338ca", flexWrap: "wrap", gap: 12 }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                          <div style={{ fontSize: 26 }}>🎯</div>
-                          <div>
-                            <h3 style={{ margin: 0, color: "#fff", fontSize: 18, fontWeight: 900, letterSpacing: 0.5 }}>
-                              COMBOS DE VALOR EN EL MISMO JUEGO (SAME GAME VALUE)
-                            </h3>
-                            <div style={{ fontSize: 12, color: "#c7d2fe", marginTop: 2 }}>
-                              Oportunidades con valor matemático simultáneo en el mismo encuentro (ej. Ganador + Mercado Alterno de Goles/Córners).
-                            </div>
-                          </div>
-                        </div>
-                        <span style={{ fontSize: 11, background: "#312e81", color: "#a5b4fc", padding: "4px 10px", borderRadius: 6, fontWeight: 800 }}>
-                          {sameGameCombos.length} {sameGameCombos.length === 1 ? 'Combo Detectado' : 'Combos Detectados'}
-                        </span>
-                      </div>
-
-                      <div style={{ padding: 20, display: "flex", flexDirection: "column", gap: 16 }}>
-                        {sameGameCombos.map(([matchTitle, picks], idx) => {
-                          const comboEval = evaluateCorrelatedCombo(picks);
-                          const comboOdds = comboEval.cumulativeOdds || picks.reduce((acc, p) => acc * (parseFloat(p.odds) || 1.5), 1).toFixed(2);
-                          const comboProbNum = parseFloat(comboEval.realJointProb) || (picks.reduce((acc, p) => acc * ((parseFloat(p.prob) || 50) / 100), 1) * 100);
-                          const comboKelly = calculateKellyStake(comboProbNum, parseFloat(comboOdds) || 2.0, 0.20);
-
-                          return (
-                            <div key={idx} style={{ background: "#0b0f19", border: "1px solid #334155", borderRadius: 12, padding: 18 }}>
-                              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, flexWrap: "wrap", gap: 8 }}>
-                                <span style={{ fontSize: 15, fontWeight: 900, color: "#f8fafc" }}>
-                                  🏟️ {matchTitle}
-                                </span>
-                                <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                                  <span style={{ fontSize: 12, color: "#94a3b8" }}>Cuota Combinada:</span>
-                                  <span style={{ fontSize: 18, fontWeight: 900, color: "#38bdf8", background: "#0f172a", padding: "2px 10px", borderRadius: 6, border: "1px solid #1e293b" }}>
-                                    {comboOdds}
-                                  </span>
-                                </div>
-                              </div>
-
-                              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 10, marginBottom: 14 }}>
-                                {picks.map((p, pIdx) => (
-                                  <div key={pIdx} style={{ background: "#111827", border: `1px solid ${p.color}44`, borderRadius: 8, padding: "10px 14px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                                    <div>
-                                      <span style={{ fontSize: 10, color: p.color, fontWeight: 800 }}>
-                                        {p.tier === 1 ? '💎 TIER 1' : '⚡ TIER 2'} • {p.type}
-                                      </span>
-                                      <div style={{ fontSize: 14, fontWeight: 800, color: "#f8fafc", marginTop: 2 }}>
-                                        {p.pick}
-                                      </div>
-                                    </div>
-                                    <div style={{ textAlign: "right" }}>
-                                      <div style={{ fontSize: 10, color: "#64748b" }}>Cuota</div>
-                                      <div style={{ fontSize: 14, fontWeight: 800, color: "#38bdf8" }}>{p.odds}</div>
-                                    </div>
-                                  </div>
-                                ))}
-                              </div>
-
-                              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: "1px solid #1e293b", paddingTop: 12, flexWrap: "wrap", gap: 10 }}>
-                                <div style={{ fontSize: 11, color: "#94a3b8", display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                                  <span>🎯 Stake Sugerido: <b>{parseFloat(comboKelly.units) > 0 ? `${comboKelly.units}u` : '0.5u (Micro-Stake)'}</b></span>
-                                  <span style={{ color: "#a5b4fc", fontWeight: 700 }}>• {comboEval.badgeText || 'Correlación en mismo juego'}</span>
-                                  {comboEval.realJointProb && (
-                                    <span style={{ color: "#38bdf8", fontWeight: 800, background: "rgba(56, 189, 248, 0.12)", border: "1px solid rgba(56, 189, 248, 0.3)", padding: "1px 6px", borderRadius: 4 }}>
-                                      Prob: {comboEval.realJointProb} (Edge: {comboEval.parleyEdge})
-                                    </span>
-                                  )}
-                                </div>
-                                <button
-                                  onClick={() => handleSaveParleyToHistory(picks, parseFloat(comboKelly.units) > 0 ? comboKelly.units : "0.5")}
-                                  style={{
-                                    padding: "7px 16px",
-                                    background: "#4f46e5",
-                                    border: "none",
-                                    borderRadius: 8,
-                                    color: "#fff",
-                                    fontWeight: 800,
-                                    fontSize: 12,
-                                    cursor: "pointer",
-                                    display: "flex",
-                                    alignItems: "center",
-                                    gap: 6
-                                  }}
-                                >
-                                  💾 Guardar Combo Mismo Juego
-                                </button>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* PARLEY MULTI-JUEGO (IA PROFESIONAL) */}
-                  {topParley.length >= 2 && (
-                    <div style={{ background: isBlindado ? "linear-gradient(135deg, #020617, #064e3b)" : "linear-gradient(135deg, #020617, #312e81)", borderRadius: 16, border: `2px solid ${isBlindado ? '#10b981' : '#6366f1'}`, overflow: "hidden", boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.5)" }}>
-                  
-                    {/* Header con Switch de Modo */}
-                    <div style={{ background: isBlindado ? "#064e3b" : "#1e1b4b", padding: "16px 24px", display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: `1px solid ${isBlindado ? '#047857' : '#4338ca'}`, flexWrap: "wrap", gap: 12 }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                        <div style={{ fontSize: 28 }}>{isBlindado ? '🛡️' : '🚀'}</div>
-                        <div>
-                          <h3 style={{ margin: 0, color: "#fff", fontSize: 18, fontWeight: 900, letterSpacing: 0.5 }}>
-                            {isBlindado ? 'Combinada de Coberturas Protegidas (Doble Oportunidad & F5)' : 'Combinada de Alto Rendimiento (Max EV+)'}
-                          </h3>
-                          <div style={{ fontSize: 12, color: isBlindado ? "#a7f3d0" : "#c7d2fe", marginTop: 2 }}>
-                            {isBlindado 
-                              ? 'Combina selecciones de alta probabilidad individual (Doble Oportunidad 1X/X2 o F5 MLB) con gestión de micro-stake.'
-                              : 'Combinada buscando el mayor desajuste de cuotas contra Las Vegas con riesgo recreativo.'}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div style={{ display: "flex", gap: 6, background: "#0b0f19", padding: "4px", borderRadius: 8, border: "1px solid #1e293b" }}>
-                        <button
-                          onClick={() => setParleyMode('blindado')}
-                          style={{ padding: "6px 14px", borderRadius: 6, border: "none", background: isBlindado ? "#10b981" : "transparent", color: isBlindado ? "#fff" : "#94a3b8", fontWeight: 800, fontSize: 11, cursor: "pointer", display: "flex", alignItems: "center", gap: 4 }}>
-                          🛡️ Cobertura Protegida
-                        </button>
-                        <button
-                          onClick={() => setParleyMode('alto_rendimiento')}
-                          style={{ padding: "6px 14px", borderRadius: 6, border: "none", background: !isBlindado ? "#6366f1" : "transparent", color: !isBlindado ? "#fff" : "#94a3b8", fontWeight: 800, fontSize: 11, cursor: "pointer", display: "flex", alignItems: "center", gap: 4 }}>
-                          🚀 Alto Rendimiento
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* Advertencia Cuantitativa de Probabilidad Conjunta */}
-                    <div style={{ background: "rgba(245, 158, 11, 0.08)", borderBottom: "1px solid rgba(245, 158, 11, 0.2)", padding: "10px 24px", display: "flex", alignItems: "center", gap: 10, fontSize: 12, color: "#fcd34d" }}>
-                      <span>⚠️</span>
-                      <div>
-                        <b>Auditoría Cuantitativa:</b> Probabilidad real conjunta estimada: <b>{parleyProb.toFixed(1)}%</b>. En combinadas, las probabilidades y el margen del casino se multiplican. Juega únicamente como jugada secundaria recreativa (Stake máx. 0.5u).
-                      </div>
-                    </div>
-                  
-                  <div style={{ padding: 24, display: "flex", flexDirection: "column", gap: 16 }}>
-                    {topParley.map((pick, i) => (
-                      <div key={i} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", paddingBottom: 16, borderBottom: i !== topParley.length - 1 ? "1px dashed #334155" : "none" }}>
-                        <div>
-                          <div style={{ fontSize: 11, color: "#94a3b8", fontWeight: 700, marginBottom: 4 }}>
-                            {pick.match.home.name} vs {pick.match.away.name}
-                          </div>
-                          <div style={{ fontSize: 16, fontWeight: 900, color: "#f8fafc" }}>
-                            {pick.pick}
-                          </div>
-                          <div style={{ fontSize: 12, color: pick.color, fontWeight: 700, marginTop: 4 }}>
-                            Motivo: {pick.type} {pick.meta && `(${pick.meta})`}
-                          </div>
-                        </div>
-                        <div style={{ textAlign: "right", background: "#0f172a", padding: "8px 16px", borderRadius: 8, border: "1px solid #1e293b" }}>
-                          <div style={{ fontSize: 10, color: "#64748b", fontWeight: 700 }}>CUOTA</div>
-                          <div style={{ fontSize: 18, fontWeight: 900, color: "#38bdf8" }}>{pick.odds}</div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  <div style={{ background: "#0f172a", padding: "20px 24px", display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: "1px solid #1e293b", flexWrap: "wrap", gap: 15 }}>
-                    <div>
-                      <div style={{ fontSize: 12, color: "#94a3b8", fontWeight: 700 }}>CUOTA COMBINADA DEL PARLEY</div>
-                      <div style={{ fontSize: 13, color: isBlindado ? "#34d399" : "#a5b4fc", marginTop: 4, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                        <span>🎯 Stake Kelly Recomendado: <b>{parseFloat(parleyKelly.units) > 0 ? `${parleyKelly.units}u (${parleyKelly.kellyPct}%)` : '0.5u (Micro-Stake)'}</b></span>
-                        <span style={{ background: isBlindado ? "#064e3b" : "#312e81", color: isBlindado ? "#a7f3d0" : "#c7d2fe", padding: "2px 8px", borderRadius: 4, fontSize: 11, fontWeight: 800 }}>
-                          {parleyKelly.riskLevel}
-                        </span>
-                      </div>
-                    </div>
-                    <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
-                      <div style={{ fontSize: 32, fontWeight: 900, color: isBlindado ? "#10b981" : "#818cf8", textShadow: `0 2px 10px ${isBlindado ? 'rgba(16, 185, 129, 0.4)' : 'rgba(99, 102, 241, 0.4)'}` }}>
-                        {combinedOdds}
-                      </div>
-                      <button
-                        onClick={() => handleSaveParleyToHistory(topParley, parseFloat(parleyKelly.units) > 0 ? parleyKelly.units : "0.5")}
-                        style={{
-                          padding: "10px 18px",
-                          background: isBlindado ? "#10b981" : "#6366f1",
-                          border: "none",
-                          borderRadius: 8,
-                          color: "#fff",
-                          fontWeight: 800,
-                          fontSize: 13,
-                          cursor: "pointer",
-                          display: "flex",
-                          alignItems: "center",
-                          gap: 6,
-                          boxShadow: "0 4px 12px rgba(0,0,0,0.3)"
-                        }}
-                      >
-                        💾 Guardar Parley en Historial
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          );
-        })()}
-
+            <button type="button" className="action-tab-btn" onClick={() => setActiveTab("parlays")}>
+              Abrir laboratorio de parlays y combinaciones del mismo juego →
+            </button>
           </div>
         )}
 

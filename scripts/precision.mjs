@@ -59,7 +59,7 @@ export function snapshots(eligible,previous,now,run) {
       const id=['pre-v1',m.id,m.gameDate,market,window].join('|');
       if (seen.has(id)) continue;
       seen.add(id);
-      rows.push({...run,id,sport,event:m.id,start:m.gameDate,observedAt:new Date(now).toISOString(),
+      rows.push({...run,id,sport,teamNames:[m.home?.name,m.away?.name],event:m.id,start:m.gameDate,observedAt:new Date(now).toISOString(),
         minutes,window,market,side,line,provider:book.provider,prices:[first.american,other.american],
         marketProbability:r/(q+r),base:model.base[market]/100,
         defense:model.defense ? model.defense[market]/100 : null,seed:model.seed??null,

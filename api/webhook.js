@@ -1,5 +1,6 @@
 // api/webhook.js - Webhook interactivo de Telegram para Stats-AI Pro
 import { runAlertEngine, runDailyTelegramAudit, sendTelegramMessage, answerTelegramCallback, generateCheatsheetReport } from '../scripts/alertEngine.js';
+import {auditModel,menu} from './_lib/parlayMenu.js';
 import { getApiSportsStatusAll } from '../src/services/apiSports.js';
 import { getOddsApiKeys } from '../src/services/sportsApi.js';
 import { extractTicketSelections, auditTicketLive, formatLiveTicketReport } from './_lib/parlayLive.js';
@@ -59,8 +60,11 @@ const INLINE_FUTURE_MENU = {
 
 async function respondWithLiveTicket(input, chatId, keyboard) {
   const selections = await extractTicketSelections(input, process.env.GEMINI_API_KEY || FALLBACK_GEMINI_KEY);
-  const audit = await auditTicketLive(selections);
-  await sendReport(formatLiveTicketReport(audit), chatId, keyboard);
+  const model = auditModel(selections);
+  let report;
+  try { report=formatLiveTicketReport(await auditTicketLive(selections)); }
+  catch { report='No se pudieron contrastar las cuotas individuales.'; }
+  await sendReport([model,report].filter(Boolean).join('\n\n'), chatId, keyboard);
 }
 
 async function sendReport(report, chatId, keyboard) {
@@ -145,7 +149,7 @@ export default async function handler(req, res) {
       keyboard: [
         ...BASE_KEYBOARD_MENU.keyboard.slice(0, 2),
         [{ text: '/cuota' }, { text: '🔭 Próximas 48 h' }],
-        [{ text: '🛡️ Picks Seguros' }]
+        [{ text: '🛡️ Picks Seguros' }, { text: '/parlay mismo' }]
       ]
     } : BASE_KEYBOARD_MENU;
 
@@ -222,6 +226,7 @@ export default async function handler(req, res) {
     // ==========================================
     const imageDocument = ['image/jpeg', 'image/png', 'image/webp'].includes(message?.document?.mime_type) ? message.document : null;
     if (message?.photo?.length || imageDocument) {
+      if (!isPrivateVip) return res.status(200).send('OK');
       const photo = imageDocument || message.photo[message.photo.length - 1];
       const botToken = process.env.TELEGRAM_BOT_TOKEN;
       await sendTelegramMessage('Leyendo boleto y contrastando cuotas prepartido (futbol, NBA, NFL, NCAAF, MLB)...', false, chatId, KEYBOARD_MENU);
@@ -376,33 +381,19 @@ export default async function handler(req, res) {
     // ==========================================
     // OPCIÓN: /parlay -> AUDITORÍA FORENSE DE COMBINADAS
     // ==========================================
-    if (command.startsWith('/parlay') || command === '/parlay' || command.startsWith('parlay') || command === 'parlay' || command === 'combinada' || command.startsWith('/combinada')) {
-      const cleanArgs = rawText
-        .replace(/^\/parlay\s*/i, '')
-        .replace(/^parlay\s*/i, '')
-        .replace(/^\/combinada\s*/i, '')
-        .replace(/^combinada\s*/i, '')
-        .trim();
-
-      if (!cleanArgs) {
-        const guideMsg = [
-          `🎰 *AUDITOR DE PARLAYS Y COMBINADAS — STATS-AI PRO*`,
-          `Contrasta partidos y cuotas prepartido de Pinnacle/Bet365: futbol (API-Football) y NBA, NFL, NCAAF, MLB (The Odds API).`,
-          ``,
-          `👉 *¿Cómo usarlo?*`,
-          `Escribe \`/parlay\` con ambos equipos, fecha, seleccion y cuota individual. Maximo 8 selecciones.`,
-          ``,
-          `*Ejemplo:*`,
-          `\`/parlay America vs Cruz Azul, 2026-11-02, America ML @ 1.90\``,
-          ``,
-          `📸 _También puedes enviar la foto o captura de tu ticket directamente aquí._`
-        ].join('\n');
-
-        await sendTelegramMessage(guideMsg, false, chatId, KEYBOARD_MENU);
+    const parlayCommand=rawText.match(/^\/?(?:parlay|parley|combinada)(?:@\w+)?(?:\s+|$)/i);
+    if (parlayCommand) {
+      if (!isPrivateVip) {
+        await sendTelegramMessage('El piloto está disponible en el chat privado.',false,chatId);
         return res.status(200).send('OK');
       }
-
-      await sendTelegramMessage('Contrastando tu boleto con cuotas publicadas en API-Sports...', false, chatId, KEYBOARD_MENU);
+      const cleanArgs=rawText.slice(parlayCommand[0].length).trim();
+      const output=menu(cleanArgs);
+      if (output!==null) {
+        await sendReport(output,chatId,KEYBOARD_MENU);
+        return res.status(200).send('OK');
+      }
+      await sendTelegramMessage('Leyendo el boleto y revisando la cobertura disponible…', false, chatId, KEYBOARD_MENU);
       try {
         await respondWithLiveTicket({ text: cleanArgs }, chatId, KEYBOARD_MENU);
       } catch (error) {
@@ -474,7 +465,7 @@ export default async function handler(req, res) {
       ``,
       `1️⃣ */vip* — Seleccionar deporte o cartelera general en tiempo real`,
       `2️⃣ */cheatsheet* — Hoja resumen compacta con Hit Rates (Top picks para redes)`,
-      `3️⃣ */parlay* — Contrastar tu boleto con cuotas prepartido (futbol, NBA, NFL, NCAAF, MLB)`,
+      `3️⃣ */parlay* — Piloto de combinaciones y revisión de boletos. Usa /parlay ayuda.`,
       `4️⃣ */corte* — Ver Corte de Caja y Rendimiento de las últimas 24h`,
       `5️⃣ */cuota* — Consultar saldo de requests (API-Sports y The Odds API)`,
       ...(isPrivateVip ? ['6. */futuro* — Explorar 48 horas multideporte y candidatos de alta probabilidad'] : []),

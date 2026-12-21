@@ -631,23 +631,6 @@ export function saveRadarOpportunities(opportunities = [], sport = 'futbol') {
   return count;
 }
 
-export function saveParleyToHistory(selections = [], sport = 'futbol', stakeUnits = null) {
-  let count = 0;
-  selections.forEach(sel => {
-    const saved = savePrediction(
-      sel.match,
-      { selection: sel.prob },
-      `Selección Parley: ${sel.reason || sel.pick}`,
-      sel.pick,
-      sport,
-      sel.odds,
-      stakeUnits
-    );
-    if (saved) count++;
-  });
-  return count;
-}
-
 export function updatePredictionStatus(id, status, details = '', closingOddsVal = null) {
   const history = getHistory();
   const index = history.findIndex(item => item.id === id);

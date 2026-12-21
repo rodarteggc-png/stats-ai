@@ -1,0 +1,89 @@
+{
+  "version": "parlay-shadow-v1",
+  "total": {
+    "registered": 18,
+    "confirmed": 0,
+    "settled": 0,
+    "pending": 18,
+    "wins": 0,
+    "losses": 0,
+    "hitRate": null,
+    "expected": null,
+    "brier": null,
+    "missedOne": 0,
+    "legHitRate": null,
+    "roi": null
+  },
+  "byKind": {
+    "nba": {
+      "registered": 1,
+      "confirmed": 0,
+      "settled": 0,
+      "pending": 1,
+      "wins": 0,
+      "losses": 0,
+      "hitRate": null,
+      "expected": null,
+      "brier": null,
+      "missedOne": 0,
+      "legHitRate": null,
+      "roi": null
+    },
+    "double": {
+      "registered": 5,
+      "confirmed": 0,
+      "settled": 0,
+      "pending": 5,
+      "wins": 0,
+      "losses": 0,
+      "hitRate": null,
+      "expected": null,
+      "brier": null,
+      "missedOne": 0,
+      "legHitRate": null,
+      "roi": null
+    },
+    "same": {
+      "registered": 5,
+      "confirmed": 0,
+      "settled": 0,
+      "pending": 5,
+      "wins": 0,
+      "losses": 0,
+      "hitRate": null,
+      "expected": null,
+      "brier": null,
+      "missedOne": 0,
+      "legHitRate": null,
+      "roi": null
+    },
+    "four": {
+      "registered": 3,
+      "confirmed": 0,
+      "settled": 0,
+      "pending": 3,
+      "wins": 0,
+      "losses": 0,
+      "hitRate": null,
+      "expected": null,
+      "brier": null,
+      "missedOne": 0,
+      "legHitRate": null,
+      "roi": null
+    },
+    "triple": {
+      "registered": 4,
+      "confirmed": 0,
+      "settled": 0,
+      "pending": 4,
+      "wins": 0,
+      "losses": 0,
+      "hitRate": null,
+      "expected": null,
+      "brier": null,
+      "missedOne": 0,
+      "legHitRate": null,
+      "roi": null
+    }
+  }
+}

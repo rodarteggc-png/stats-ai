@@ -1,0 +1,118 @@
+import {useEffect,useState} from 'react';
+import {comparePrice,currentTickets,day,fresh,hourMX,labels,mxDay,pct,selection,version,when} from './utils/parlays.js';
+import './parlays.css';
+
+const dayFormat=new Intl.DateTimeFormat('es-MX',{day:'numeric',weekday:'long',month:'short',timeZone:'UTC'});
+function dateLabel(date,now) {
+  const prefix=date===mxDay(now)?'Hoy · ':date===mxDay(now+day)?'Mañana · ':'';
+  return prefix+dayFormat.format(new Date(date+'T12:00:00Z'));
+}
+
+function Ticket({ticket:t}) {
+  const [price,setPrice]=useState('');
+  const comparison=comparePrice(t.p,price);
+  const same=t.kind==='same';
+  return <article className="pl-ticket">
+    <div className="pl-row">
+      <h3>{labels[t.kind]}</h3>
+      <small>{t.id}</small>
+    </div>
+    <div className="pl-metrics">
+      <div><span>Acierto estimado</span><strong>{pct(t.p)}</strong></div>
+      <div><span>Riesgo de perder</span><strong>{pct(1-t.p)}</strong></div>
+      <div><span>Cuota de equilibrio</span><strong>{(1/t.p).toFixed(3)}</strong></div>
+    </div>
+    <div className="pl-bar"><div style={{width:(100*t.p)+'%'}} /></div>
+    <p>{same?'Probabilidad conjunta calculada sobre los marcadores a 90 minutos.':
+      'Se asume independencia entre los partidos. Los partidos de NBA incluyen prórroga.'}</p>
+    <ol>{t.legs.map((l,i)=><li key={l.event+l.market}>
+      <div>
+        <span>{hourMX(when(l.start))} · {l.sport==='nba'?'NBA':'Fútbol'} · {l.home} vs {l.away}</span>
+        <b>{selection(l)}</b>
+      </div>
+      <div><b>{pct(l.p)}</b><span>Sin esta {pct(t.without[i])}</span></div>
+    </li>)}</ol>
+    <div className="pl-bottom">
+      <details>
+        <summary>Comparar con la cuota de mi boleto</summary>
+        <label className="pl-row">Cuota decimal total
+          <input value={price} inputMode="decimal" placeholder="Decimal" autoComplete="off" maxLength={9}
+            onChange={e=>setPrice(e.target.value.trim())}/>
+        </label>
+        <p aria-live="polite">{comparison?
+          'Esa cuota exige '+pct(comparison.required)+' de acierto para quedar en equilibrio. Diferencia del modelo '+(comparison.margin*100).toFixed(1)+' puntos porcentuales.':
+          price?'Usa una cuota decimal total mayor que 1.':'Introduce la cuota total ofrecida por tu casa.'}</p>
+        <span>Dato privado sin verificar. Permanece en este navegador y se descarta al cerrar el boleto.</span>
+      </details>
+    </div>
+  </article>;
+}
+
+function History({stats}) {
+  const r=stats.total;
+  return <section className="pl-history">
+    <h3>Historial experimental</h3>
+    <p>{r.registered} registrados · {r.confirmed} con publicación acreditada antes del inicio · {r.pending} pendientes</p>
+    <div className="pl-table"><table>
+      <thead><tr><th>Tipo</th><th>Resueltos</th><th>Aciertos</th><th>Tasa real</th><th>Estimada</th><th>Falló una</th><th>Brier</th></tr></thead>
+      <tbody>{Object.entries(stats.byKind).map(([k,v])=><tr key={k}><th>{labels[k]}</th>
+        <td>{v.settled} / {v.registered}</td><td>{v.settled?v.wins:'—'}</td><td>{pct(v.hitRate)}</td>
+        <td>{pct(v.expected)}</td><td>{v.settled?v.missedOne:'—'}</td><td>{v.brier?.toFixed(3)??'—'}</td></tr>)}</tbody>
+    </table></div>
+    <p>La comparación usa la estimación inicial de los boletos resueltos. Un Brier más bajo indica menor error.
+      Las combinaciones pueden compartir partidos. El retorno queda pendiente hasta verificar precios e importes.</p>
+  </section>;
+}
+
+export default function Parlays() {
+  const [now,setNow]=useState(Date.now);
+  const [data,setData]=useState(null);
+  const [date,setDate]=useState('');
+  const [kind,setKind]=useState('all');
+  const [refresh,setRefresh]=useState(0);
+  useEffect(()=>{
+    const ctrl=new AbortController();
+    const get=async path=>{
+      const r=await fetch('/'+path+'.json',{cache:'no-store',signal:ctrl.signal});
+      if (!r.ok) throw Error('Sin informe');
+      const json=await r.json();
+      if (json.version!==version) throw Error('Versión incompatible');
+      return json;
+    };
+    Promise.all([get('parlays'),get('parlay-performance')]).then(([feed,stats])=>{
+      if (!ctrl.signal.aborted) { setNow(Date.now()); setData({feed,stats}); }
+    }).catch(()=>{if (!ctrl.signal.aborted) setData({error:true});});
+    const timer=setInterval(()=>setNow(Date.now()),1000);
+    const wake=()=>setNow(Date.now());
+    document.addEventListener("visibilitychange",wake);
+    const poll=setInterval(()=>setRefresh(n=>n+1),300000);
+    return ()=>{ctrl.abort();document.removeEventListener("visibilitychange",wake);clearInterval(timer);clearInterval(poll);};
+  },[refresh]);
+  if (!data) return <p role="status">Consultando combinaciones…</p>;
+  if (data.error) return <div className="pl-lab" role="alert">No se pudo consultar el piloto. <button onClick={()=>setRefresh(n=>n+1)}>Reintentar</button></div>;
+  const {feed,stats}=data;
+  const active=currentTickets(feed,now);
+  const filtered=active.filter(t=>kind==='all'||kind===t.kind);
+  const dates=[...new Set(filtered.map(t=>t.date))].sort();
+  const selected=dates.includes(date)?date:dates[0];
+  const tickets=filtered.filter(t=>t.date===selected);
+  return <section className="pl-lab" aria-label="Laboratorio de parlays">
+    <div className="pl-row pl-head">
+      <div>
+        <span className="pl-overline">Piloto experimental</span>
+        <h2>Laboratorio de parlays</h2>
+        <p>Corte del {mxDay(when(feed.asOf))} a las {hourMX(when(feed.asOf))} · Hora CDMX</p>
+      </div>
+      {dates.length>0 && <select aria-label="Fecha de los partidos" value={selected} onChange={e=>setDate(e.target.value)}>
+        {dates.map(d=><option key={d} value={d}>{dateLabel(d,now)}</option>)}
+      </select>}
+    </div>
+    <div className="pl-types">{Object.entries({all:'Todos',same:labels.same,...labels}).map(([k,title])=>
+      <button key={k} type="button" aria-pressed={kind===k} onClick={()=>{setKind(k);setDate(selected??'');}}>{title}</button>)}</div>
+    <p>Sin cuota conjunta verificada. El equilibrio es teórico. «Sin esta» muestra el acierto estimado si quitas esa selección.</p>
+    {tickets.length?<div className="pl-grid">{tickets.map(t=><Ticket key={t.id} ticket={t}/>)}</div>:
+      <p role="status" className="pl-empty">{fresh(feed.asOf,now)?'Sin combinaciones previas al partido con datos suficientes para este filtro.':'El corte venció. Esperando una actualización de las fuentes.'}</p>}
+    <History stats={stats}/>
+    <p>En tu chat privado usa <code>/parlay mismo</code> o <code>/parlay validar ID</code> para consultar el último corte. <a href="https://github.com/rodarteggc-png/stats-ai/blob/main/docs/PARLAY_AI.md">Guía del piloto</a></p>
+  </section>;
+}

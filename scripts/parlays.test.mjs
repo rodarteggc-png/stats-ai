@@ -1,0 +1,176 @@
+// Casos de software aislados. Ningún ejemplo alimenta las publicaciones o el rendimiento.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,readFileSync,existsSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {leg,joint,study,version,when,iso,day,mxDay,comparePrice,currentTickets} from '../src/utils/parlays.js';
+import {auditParlayLegs} from '../src/utils/parlayAuditor.js';
+import {forecast,finalEvidence} from './football/pilot.mjs';
+import {candidates,footballGames,nbaGames,nbaFinals,newTickets,settle,performance} from './parlayEngine.mjs';
+import {review,confirm,run} from './parlays.mjs';
+import {menu,digest,auditModel} from '../api/_lib/parlayMenu.js';
+import {extractTicketSelections} from '../api/_lib/parlayLive.js';
+
+const now=when('2026-12-20T22:00Z'), revision='a'.repeat(40), observedAt=iso(now-1000);
+const start=iso(now+4*3600000), date=mxDay(when(start)), rates=[1.65,1.3];
+const game={event:'bz-67',league:2,sport:'football',source:'bzzoiro',start,observedAt,ids:[10,11],
+  home:'Equipo A',away:'Equipo B',model:forecast(...rates),rates,n:[5,4]};
+const games=[game,{...game,event:'bz-68',home:'Equipo C',away:'Equipo D',ids:[12,13]}];
+const tickets=candidates(games,now,revision), same=tickets.find(t=>t.kind==='same');
+const feed={version,asOf:iso(now),tickets,games};
+const report={version:'football-shadow-v1',revision,observedAt,order:['home','draw','away'],
+  events:[{id:67,league:2,kickoff:start,xgSource:'bzzoiro',home:game.home,away:game.away,n:game.n,model:game.model}],
+  tables:game.ids.map((id,i)=>({id,team:i?game.away:game.home,league:2,provider:'bzzoiro',last:iso(now-day),
+    xg:{n:game.n[i],for:rates[i],against:rates[1-i]}}))};
+const selections=['double_chance','goals_over_under'].map((market,i)=>({
+  homeTeam:game.home,awayTeam:game.away,sport:'football',date,market,selection:i?'over':'home_draw',line:i?1.5:null
+}));
+
+test('mismo juego coincide con la suma de marcadores en los dos lados y el empate',()=>{
+  for (const [market,side] of [['dc','home'],['dc','away'],['winner','home'],['winner','away'],['winner','draw']]) {
+    const legs=[leg(game,market,side),leg(game,'goals','over')];
+    let p=0;
+    for (let i=0,h=Math.exp(-rates[0]);i<50;i++,h*=rates[0]/i)
+      for (let j=0,a=Math.exp(-rates[1]);j<50;j++,a*=rates[1]/j)
+        if (i+j>1 && (i===j?market==='dc'||side==='draw':i>j?side==='home':side==='away')) p+=h*a;
+    const result=study(legs,games);
+    assert.ok(Math.abs(result.p-p)<0.000011);
+    assert.equal(joint([...legs].reverse(),games),result.p);
+    assert.notEqual(result.p,legs[0].p*legs[1].p);
+    assert.deepEqual(result.without,[legs[1].p,legs[0].p]);
+    assert.deepEqual([result.stake,result.ev,result.offeredOdds,result.approved],[null,null,null,false]);
+  }
+});
+
+test('evita duplicados, equipos compartidos, mercados ajenos y líneas alteradas',()=>{
+  const [a,b]=same.legs;
+  const shared={...games[1],home:game.home};
+  for(const pair of [[a,a],[a,leg(game,'winner','away')],[a,{...b,line:2.5}],[a,{...b,period:'1H'}],
+      [a,null],[a,{...b,p:0.5}],[a,leg(shared,'dc','home')]])
+    assert.equal(study(pair,[game,shared]),null);
+  assert.equal(joint([a,b],[game,game]),null);
+  assert.equal(leg(game,'cards','over'),null);
+  assert.equal(newTickets(tickets,[...tickets,...tickets]).length,0);
+  assert.equal(review(same,[{...game,ids:[10,12]}],now),null);
+  assert.equal(review(same,[{...game,start:iso(when(start)+1)}],now),null);
+});
+
+test('rechaza xG incompleto, obsoleto, contradicciones, ambigüedad y cambios de muestra',()=>{
+  assert.deepEqual(footballGames(report,now),[game]);
+  for(const tables of [[],[...report.tables,report.tables[0]],...[
+    {xg:null},{xg:{n:1,for:1,against:1}},{xg:{n:5,for:2,against:1}},{last:iso(now-61*day)},{league:1}
+  ].map(change=>[{...report.tables[0],...change},report.tables[1]])]) {
+    assert.deepEqual(footballGames({...report,tables},now),[]);
+  }
+  assert.deepEqual(footballGames({...report,observedAt:iso(now+1)},now),[]);
+  assert.deepEqual(footballGames({...report,events:[...report.events,...report.events]},now),[]);
+});
+
+test('NBA solo con respaldo de equipos, hora, cuotas y ratings. Mixto independiente solo el mismo día',()=>{
+  const r={event:'nba-7',sport:'nba',market:'moneyline',line:null,side:'home',base:0.65,provider:'espn',
+    observedAt,prices:[-145,125],start,teamNames:['Equipo E','Equipo F'],
+    evidence:{eventId:'nba-7',espnEventId:'7',teams:[{id:'1'},{id:'2'}],oddsFetchedAt:observedAt},
+    ratings:{teams:[{source:'live-espn'},{source:'live-espn'}]}};
+  const valid=nbaGames([r],[],now);
+  assert.equal(valid.length,1);
+  for (const change of [{teamNames:null},{prices:[]},{ratings:null},{evidence:{}},{observedAt:iso(now-day)}])
+    assert.deepEqual(nbaGames([{...r,...change}],[],now),[]);
+  const mixed=candidates([...games,...valid],now,revision).find(t=>t.kind==='mixed');
+  assert.equal(mixed.method,'independence');
+  assert.equal(mixed.p,Number((mixed.legs[0].p*0.65).toFixed(6)));
+  assert.ok(!candidates([...games,{...valid[0],start:iso(now+day)}],now,revision).some(t=>t.kind==='mixed'));
+  assert.deepEqual(nbaFinals([{source:'espn',event:'nba-7',score:[91,91]}]),[]);
+});
+
+test('caducidad, reloj CDMX, precio decimal manual sin guardar y comandos sin IA',()=>{
+  assert.equal(date,'2026-12-20');
+  assert.equal(currentTickets(feed,now).length,2);
+  assert.deepEqual(currentTickets(feed,when(start)),[]);
+  assert.deepEqual(currentTickets({...feed,asOf:iso(now-day)},now),[]);
+  assert.deepEqual(currentTickets({...feed,tickets:[{...same,p:0.99}]},now),[]);
+  assert.match(menu('mismo juego hoy',now,feed),/Marcadores conjuntos/);
+  assert.match(menu('sgp '+date,now,feed),new RegExp(same.id));
+  assert.match(menu('mañana',now,feed),/Sin combinaciones/);
+  assert.match(menu('validar '+same.id+' 2,10',now,feed),/sin verificar/);
+  assert.match(menu('validar '+same.id,when(start),feed),/iniciado/);
+  assert.match(menu('historial',now,feed,performance(tickets,[],[])),/2 registrados/);
+  assert.match(digest(now,feed),/2 combinaciones/);
+  assert.equal(digest(when(start),feed),null);
+  for(const value of [null,'',1,'-125','+125','2x','1.2.0']) assert.equal(comparePrice(same.p,value),null);
+  assert.equal(comparePrice(same.p,'2.00').verified,false);
+});
+
+test('foto o texto con fecha, identificación y línea exactas. Rechaza sustituciones',async()=>{
+  const fetcher=async()=>Response.json({candidates:[{content:{parts:[{text:JSON.stringify({selections,combinedOdds:'2.05',tooMany:false})}]}}]});
+  const parsed=await extractTicketSelections({text:'test'},'test',fetcher);
+  assert.match(auditModel(parsed,now,feed),/2.05 sin verificar/);
+  assert.equal(auditParlayLegs(parsed,feed,now).p,same.p);
+  assert.equal(auditParlayLegs(parsed,{...feed,games:[...games,game]},now),null);
+  assert.equal(auditParlayLegs(parsed,feed,when(start)),null);
+  for(const change of [{date:null},{line:2.5},{sport:null},{awayTeam:'Equipo C'},{market:'corners'}])
+    assert.equal(auditParlayLegs([parsed[0],{...parsed[1],...change}],feed,now),null);
+});
+
+test('publicación previa, resultado confirmado e historial íntegro del boleto',()=>{
+  const later=when(start)+7200000;
+  const finals=finalEvidence([{id:67,league:2,time:when(start),home:game.home,away:game.away,
+    h:10,a:11,final:{winner:'home',over15:false}}],new Set([game.event]),later);
+  assert.deepEqual(confirm([same],[],[],revision,now),[]);
+  assert.deepEqual(confirm([same],[same],[],revision,later),[]);
+  assert.deepEqual(confirm([same],[{...same,p:0.1}],[],revision,now),[]);
+  const [proof]=confirm([same],[same],[],revision,now+1000);
+  assert.equal(settle(same,finals,null,later),null);
+  assert.equal(settle(same,finals,{...proof,publishedBy:start},later),null);
+  assert.equal(settle(same,[...finals,...finals],proof,later),null);
+  for(const change of [{start:iso(now)},{winner:null},{ids:[11,10]},{over15:null},{observedAt:start}])
+    assert.equal(settle(same,[{...finals[0],...change}],proof,later),null);
+  const result=settle(same,finals,proof,later);
+  assert.equal(result.won,false);
+  const {total}=performance(tickets,[result],[proof]);
+  assert.deepEqual([total.settled,total.pending,total.missedOne,total.roi,total.brier],[1,1,1,null,same.p**2]);
+});
+
+test('capturas repetidas no reescriben el origen ni duplican resultados. Lectura por defecto',()=>{
+  const dir=mkdtempSync(join(tmpdir(),'parlay-test-'));
+  try {
+    const opts={report,dir,output:dir,revision,now};
+    assert.equal(run(opts).status.new,1);
+    const path=join(dir,'parlay_ledger.jsonl');
+    assert.equal(existsSync(path),false);
+    assert.equal(run({...opts,apply:true,revision:'b'.repeat(40)}).status.new,0);
+    run({...opts,apply:true});
+    const raw=readFileSync(path,'utf8');
+    const next={...opts,apply:true,now:now+60000,previous:[JSON.parse(raw)]};
+    assert.equal(run(next).status.confirmed,1);
+    assert.equal(run(next).status.confirmed,0);
+    const later=when(start)+7200000;
+    const final={...report,observedAt:iso(later),events:[],parlayFinals:[
+      {...game,winner:'home',over15:true,observedAt:iso(later)}]};
+    const end={...next,now:later,report:final};
+    assert.equal(run(end).status.graded,1);
+    assert.equal(run(end).status.graded,0);
+    assert.equal(readFileSync(path,'utf8'),raw);
+    assert.equal(existsSync(join(dir,'pick_ledger.jsonl')),false);
+  } finally {rmSync(dir,{recursive:true,force:true});}
+});
+
+test('webhook privado responde desde el corte sin consultar IA ni enviar a grupos',async t=>{
+  const sent=[];
+  t.mock.method(globalThis,'fetch',async (input,opts)=>{
+    assert.equal(new URL(input).hostname,'api.telegram.org');
+    sent.push(JSON.parse(opts.body));
+    return Response.json({ok:true});
+  });
+  Object.assign(process.env,{TELEGRAM_VIP_CHAT_ID:'123',TELEGRAM_WEBHOOK_SECRET:'test-only',TELEGRAM_BOT_TOKEN:'test'});
+  const {default:handler}=await import('../api/webhook.js');
+  for (const text of ['/parley ayuda','/parlay historial','/parlay mismo']) {
+    const res={status(code){assert.equal(code,200);return this;},send(){}};
+    await handler({method:'POST',headers:{'x-telegram-bot-api-secret-token':'test-only'},
+      body:{message:{from:{id:123},chat:{id:123,type:'private'},text}}},res);
+  }
+  assert.equal(sent.length,3);
+  assert.ok(sent.every(r=>String(r.chat_id)==='123'));
+  assert.match(sent[0].text,/Laboratorio/);
+  assert.match(sent[1].text,/Historial experimental/);
+});

@@ -1,3 +1,4 @@
+import {mxDay} from '../../src/utils/parlays.js';
 import { getApiSportsKey, getApiSportsGuard, markApiSportsKeyUnhealthy } from '../../src/services/apiSports.js';
 import { getOddsApiKeys, inMemoryExhaustedKeys } from '../../src/services/sportsApi.js';
 import { createProviderGuard, isSuspendedError, API_SPORTS_MIN_INTERVAL_MS } from '../../src/services/providerGuard.js';
@@ -161,8 +162,8 @@ function decimalOdds(value) {
 export async function extractTicketSelections({ imageBase64, mimeType = 'image/jpeg', text = '' }, apiKey, fetchImpl = fetch) {
   if (!apiKey) throw new Error('Vision no configurada.');
   const parts = [{ text: [
-    'Lee este boleto de apuestas. Devuelve SOLO las selecciones individuales, no la cuota total ni el pago.',
-    `Hoy es ${new Date().toISOString().slice(0, 10)} UTC. No inventes equipos, rivales, fechas ni cuotas ausentes.`,
+    'Lee este boleto de apuestas. Devuelve las selecciones individuales. En combinedOdds copia solo la cuota total explícita del boleto, nunca el pago ni un producto estimado. Si falta, null.',
+    `Hoy es ${mxDay(Date.now())} en Ciudad de México. No inventes equipos, rivales, fechas ni cuotas ausentes.`,
     'eventText: copia literal del partido tal como aparece (ej. "Monterrey - Toluca", "KC Chiefs @ LV Raiders"); null si no aparece.',
     'selectionText: copia literal de lo apostado (ej. "Monterrey", "Mas de 1.5", "Boston Celtics -4.5", "America o Empate").',
     'homeTeam y awayTeam: local y visitante del partido. En "A @ B" A es visitante y B local; en "A vs B" o "A - B" A es local. null si no aparece el nombre.',
@@ -185,7 +186,8 @@ export async function extractTicketSelections({ imageBase64, mimeType = 'image/j
       temperature: 0,
       responseMimeType: 'application/json',
       responseSchema: {
-        type: 'OBJECT', required: ['selections', 'tooMany'], properties: {
+        type: 'OBJECT', required: ['selections', 'tooMany','combinedOdds'], properties: {
+          combinedOdds: nullableString,
           tooMany: { type: 'BOOLEAN' },
           selections: { type: 'ARRAY', maxItems: 8, items: {
             type: 'OBJECT',
@@ -229,7 +231,9 @@ export async function extractTicketSelections({ imageBase64, mimeType = 'image/j
   const ticket = JSON.parse(content);
   if (!Array.isArray(ticket.selections) || !ticket.selections.length) throw new Error('No se detectaron selecciones.');
   if (ticket.tooMany || ticket.selections.length > 8) throw new Error('Envia el boleto en partes de hasta 8 selecciones.');
-  return ticket.selections.map(normalizeLeg);
+  const legs=ticket.selections.map(normalizeLeg);
+  legs.combinedOdds=decimalOdds(ticket.combinedOdds);
+  return legs;
 }
 
 function findMarketQuote(event, leg, selection) {
@@ -332,7 +336,7 @@ export async function auditTicketLive(selections, options = {}) {
   const client = createTicketClient(options);
   const results = [];
   const nowFn = options.now || Date.now;
-  const today = new Date(nowFn()).toISOString().slice(0, 10);
+  const today = mxDay(nowFn());
   const fetchImpl = options.fetchImpl || fetch;
   const oddsKeys = options.oddsKeys || getOddsApiKeys();
   const oddsCache = new Map();
@@ -373,7 +377,7 @@ export async function auditTicketLive(selections, options = {}) {
       try { await client.request('/status'); initialized = true; }
       catch (error) { initializationError = error; throw error; }
     }
-    const fixtures = await client.request('/fixtures', { date });
+    const fixtures = await client.request('/fixtures', { date, timezone:'America/Mexico_City' });
     return pickEvent(fixtures.data, leg, item => item.teams?.home?.name, item => item.teams?.away?.name, false);
   }
 
@@ -479,7 +483,7 @@ export function formatLiveTicketReport(audit) {
       lines.push(`Antiguedad: ${quote.ageMinutes === null ? 'desconocida' : `${quote.ageMinutes} min`}.`);
     }
     if (!result.verified) lines.push(`*SIN VERIFICAR:* ${safeText(result.reason)}`);
-    if (result.assumedDate) lines.push(`Sin fecha legible: se consulto ${result.date} UTC.`);
+    if (result.assumedDate) lines.push(`Sin fecha legible: se consulto ${result.date} CDMX.`);
     lines.push('');
   }
   lines.push(`Verificadas: ${audit.results.filter(result => result.verified).length}/${audit.results.length}.`);

@@ -4,6 +4,8 @@
 > **Ubicación:** `c:\Users\RO106536\Documents\Perso\Proy_Gemini\stats-ai-pro`  
 > **Estado Operativo:** 🟢 Producción / Algoritmo Congelado v1.0  
 
+[Piloto de parlays y protocolo de consulta](docs/PARLAY_AI.md) · Guía vigente para combinaciones, Telegram y evaluación prospectiva. Sustituye las descripciones históricas del auditor de parlays.
+
 ## Regla de datos reales en todas las fases
 
 **Dato inexistente = dato desconocido. Nunca inventar información para completar un pronóstico.**

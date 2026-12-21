@@ -25,7 +25,9 @@ export function event(row, league, future, now) {
       row.status !== 'finished' || time >= now || now-time > 120*day ||
       ![row.home_score,row.away_score].every(x => Number.isInteger(x) && x >= 0)) return null;
   return {league,id:row.id,time,home:row.home_team,away:row.away_team,
-    h:row.home_team_id,a:row.away_team_id,provider:'bzzoiro'};
+    h:row.home_team_id,a:row.away_team_id,provider:'bzzoiro',
+    final:future ? null : {winner:row.home_score===row.away_score?'draw':row.home_score>row.away_score?'home':'away',
+      over15:row.home_score+row.away_score>1.5}};
 }
 
 export function observation(game, data) {
