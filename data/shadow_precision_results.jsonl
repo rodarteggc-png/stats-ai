@@ -38,3 +38,4 @@
 {"event":"nfl-401873137","start":"2026-12-20T21:25Z","teamIds":["13","7"],"score":[30,31],"source":"espn","observedAt":"2026-12-21T04:55:51.447Z"}
 {"event":"nba-401910156","start":"2026-12-21T01:00Z","teamIds":["2","8"],"score":[118,115],"source":"espn","observedAt":"2026-12-21T04:55:51.521Z"}
 {"event":"nba-401910158","start":"2026-12-21T03:00Z","teamIds":["12","11"],"score":[124,132],"source":"espn","observedAt":"2026-12-21T12:50:13.360Z"}
+{"event":"ncaaf-401874408","start":"2026-12-21T19:30Z","teamIds":["326","2711"],"score":[65,17],"source":"espn","observedAt":"2026-12-21T23:50:28.754Z"}
