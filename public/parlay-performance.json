@@ -2,7 +2,7 @@
   "version": "parlay-shadow-v1",
   "total": {
     "registered": 18,
-    "confirmed": 0,
+    "confirmed": 18,
     "settled": 0,
     "pending": 18,
     "wins": 0,
@@ -17,7 +17,7 @@
   "byKind": {
     "nba": {
       "registered": 1,
-      "confirmed": 0,
+      "confirmed": 1,
       "settled": 0,
       "pending": 1,
       "wins": 0,
@@ -31,7 +31,7 @@
     },
     "double": {
       "registered": 5,
-      "confirmed": 0,
+      "confirmed": 5,
       "settled": 0,
       "pending": 5,
       "wins": 0,
@@ -45,7 +45,7 @@
     },
     "same": {
       "registered": 5,
-      "confirmed": 0,
+      "confirmed": 5,
       "settled": 0,
       "pending": 5,
       "wins": 0,
@@ -59,7 +59,7 @@
     },
     "four": {
       "registered": 3,
-      "confirmed": 0,
+      "confirmed": 3,
       "settled": 0,
       "pending": 3,
       "wins": 0,
@@ -73,7 +73,7 @@
     },
     "triple": {
       "registered": 4,
-      "confirmed": 0,
+      "confirmed": 4,
       "settled": 0,
       "pending": 4,
       "wins": 0,
