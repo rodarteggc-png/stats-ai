@@ -28,8 +28,10 @@ El [informe experimental](https://stats-ai-pi.vercel.app/football-shadow.json) s
 
 ### Límites y primera muestra
 
-Cada build ordinario de producción consulta hasta 320 recursos de Bzzoiro, en grupos de cuatro y con límite de tiempo. Si el encabezado de saldo indica 500 o menos se detienen nuevas tandas. No reintentar errores de cuota. Una lista con paginación pendiente se reduce a 40 días y se marca en `truncated`. El número de partidos del calendario no equivale al número de fichas estadísticas consultadas.
+Cada build ordinario de producción consulta hasta 320 recursos de Bzzoiro, con cuatro consultas simultáneas como máximo y con límite de tiempo. Si el encabezado de saldo indica 500 o menos se detienen nuevas tandas. No reintentar errores de cuota. Una lista con paginación pendiente se reduce a 40 días y se marca en `truncated`. El número de partidos del calendario no equivale al número de fichas estadísticas consultadas.
 
 OddsPapi permite consultar la cuenta sin cargo. El piloto exige saldo confirmado para tres consultas y deja al menos 15 de reserva. Tras la primera validación, si ya hay consumo se exige que hayan pasado diez horas desde la última consulta indicada por el proveedor. `cooldown` significa que se omitió el mercado de esta observación. No reutilizar la cuota anterior. La frecuencia depende de los despliegues, sin garantía de observar el cierre.
 
 El [primer corte real](../data/football_pilot_20261221.json) conserva 22 proyecciones de córners, 21 pronósticos y 14 pares con mercado. Se archivó antes del inicio, sin tablas ni respuestas crudas. No contarlo dos veces si aparece también en el monitor. La cobertura no mide precisión. Quedan pendientes los marcadores definitivos y la comparación prospectiva.
+
+Se descargan fichas para equipos con partido próximo y para las ventanas mexicanas entre torneos. Un error de red o JSON permite un único reintento dentro del presupuesto. Una ficha no recuperada invalida toda ventana que dependa de ella. Un xG estimado, en cambio, es una ausencia conocida y deja disponibles los demás campos. `incomplete` cuenta fichas seleccionadas que no se recuperaron. El límite de 275 fichas prioriza los partidos más cercanos.

@@ -68,7 +68,9 @@ export function profiles(rows, now) {
       if (team.matches.length < 5) team.matches.push({r,index});
     }
   }
-  return [...teams.values()].map(({matches,...base}) => {
+  // Si no se pudo leer una ficha no se conoce la ventana, aunque ya
+  // existan tres valores. Un xG marcado como estimado sí es una ausencia conocida.
+  return [...teams.values()].filter(t=>!t.matches.some(m=>m.r.incomplete)).map(({matches,...base}) => {
     const metric = field => {
       const sample = matches.filter(({r})=>r[field]);
       const n = sample.length;

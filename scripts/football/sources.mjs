@@ -40,7 +40,11 @@ export function selectHistory(past, next, limit) {
   // Partidos próximos primero. Cada bloque añade un rival previo por equipo.
   const targets = new Set(next.flatMap(g=>[g.h,g.a].map(id=>g.league+':'+id)));
   const sorted = [...past].sort((a,b)=>b.time-a.time);
-  for (const g of sorted) for (const id of [g.h,g.a]) targets.add(g.league+':'+id);
+  // Recuperar también las ventanas mexicanas entre torneos. Las demás
+  // ligas sin calendario no necesitan descargar estadísticas cada vez.
+  for (const g of sorted) if ([19,20,118].includes(g.league)) {
+    for (const id of [g.h,g.a]) targets.add(g.league+':'+id);
+  }
   const history = [...targets].map(k=>sorted.filter(g=>
     g.league+':'+g.h===k || g.league+':'+g.a===k).slice(0,5));
   const chosen = new Set();
@@ -63,7 +67,7 @@ export async function bzzoiro(token, now, fetcher, pause = delay) {
   const coverage = {calls:0,failed:0,estimated:0,withXg:0,withCorners:0,errors:{},truncated:[]};
   let stop = token ? null : 'missing';
   const deadline = Date.now()+130000;
-  const get = async path => {
+  const get = async (path, retry=true) => {
     if (stop) return null;
     if (coverage.calls >= 320 || Date.now() > deadline) { stop = 'budget'; return null; }
     coverage.calls++;
@@ -75,15 +79,23 @@ export async function bzzoiro(token, now, fetcher, pause = delay) {
       coverage.failed++;
       coverage.errors[error] = (coverage.errors[error] ?? 0)+1;
       if (['http_401','http_403','http_429'].includes(error) || coverage.failed >= 6) stop = error;
+      if (!stop && retry && error === 'network_or_json') {
+        await pause(750);
+        return get(path,false);
+      }
     }
     return data;
   };
   const batch = async (items,fn) => {
-    for (let i=0;i<items.length && !stop;i+=4) {
-      const start = Date.now();
-      await Promise.all(items.slice(i,i+4).map(fn));
-      await pause(Math.max(0,500-(Date.now()-start)));
+    let cursor = 0;
+    async function worker() {
+      while (cursor < items.length && !stop) {
+        const start = Date.now();
+        await fn(items[cursor++]);
+        await pause(Math.max(0,500-(Date.now()-start)));
+      }
     }
+    await Promise.all(Array.from({length:4},worker));
   };
   const games = [], upcoming = [];
   await batch(leagues,async league => {
@@ -110,16 +122,17 @@ export async function bzzoiro(token, now, fetcher, pause = delay) {
   const next = dedup(upcoming).sort((a,b)=>a.time-b.time || a.id-b.id);
   const past = dedup(games).sort((a,b)=>a.id-b.id);
   const selected = selectHistory(past,next,275);
-  const rows = new Map(past.map(g=>[g.id,g]));
+  const rows = new Map(past.map(g=>[g.id,{...g,incomplete:true}]));
   await batch(selected,async game=>{
     const data = await get('events/'+game.id+'/stats/');
     const result = observation(game,data);
-    if (!result) return;
+    if (!result || !data.stats?.home || !data.stats?.away) return;
     rows.set(game.id,result);
     if (result.estimated) coverage.estimated++;
     if (result.xg) coverage.withXg++;
     if (result.corners) coverage.withCorners++;
   });
+  coverage.incomplete = selected.filter(g=>rows.get(g.id).incomplete).length;
   return {next,rows:[...rows.values()],coverage:{...coverage,past:past.length,upcoming:next.length,
-    status:stop ?? (coverage.failed?'partial':coverage.withCorners||coverage.withXg?'ok':'empty')}};
+    status:stop ?? (coverage.incomplete || coverage.failed?'partial':coverage.withCorners||coverage.withXg?'ok':'empty')}};
 }

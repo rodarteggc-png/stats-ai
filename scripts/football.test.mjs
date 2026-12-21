@@ -127,3 +127,27 @@ test('muestra real inmutable del 21 de diciembre, sin asumir resultados futuros'
   }
   assert.equal(data.events.find(e=>e.id===657412).model,null);
 });
+
+test('ficha sin descargar invalida la ventana aunque existan cuatro partidos útiles',()=>{
+  assert.equal(profiles(games.map((g,i)=>({...g,incomplete:i===1})),now).length,0);
+  assert.equal(profiles(games.map((g,i)=>({...g,incomplete:i===5})),now).length,2);
+  assert.equal(profiles(games.map((g,i)=>i===1?{...g,xg:null}:g),now)[0].xg.n,4);
+});
+
+test('recupera una interrupción de red una vez sin sustituir el partido',async()=>{
+  let requests=0;
+  const fetcher=async path=>{
+    const url = new URL(path);
+    if (url.pathname.endsWith('/stats/')) {
+      if (++requests===1) throw Error('timeout');
+      const side={xg:{actual:0,estimated:false},corner_kicks:0};
+      return Response.json({event_id:9,xg_estimated:false,stats:{home:side,away:side}});
+    }
+    const wanted=url.searchParams.get('status')==='finished' && url.searchParams.get('league_id')==='19';
+    return Response.json({results:wanted?[{...row,league_id:19,event_date:iso(now-day),status:'finished',home_score:1,away_score:1}]:[]});
+  };
+  const result=await bzzoiro('test',now,fetcher,async()=>{});
+  assert.equal(requests,2);
+  assert.equal(result.coverage.incomplete,0);
+  assert.deepEqual(result.rows[0].xg,[0,0]);
+});
