@@ -1,0 +1,32 @@
+name: Vigilancia sin IA
+on:
+  schedule:
+    # Evitar el minuto cero. La programación de GitHub es aproximada.
+    - cron: '2-59/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+concurrency:
+  group: stats-watchdog-main
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    if: github.ref == 'refs/heads/main' && github.repository == 'rodarteggc-png/stats-ai'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/watchdog.mjs
+            /public/performance.json
+      - name: Decidir si corresponde una captura
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/watchdog.mjs --apply

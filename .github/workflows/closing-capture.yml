@@ -1,16 +1,14 @@
-# Auditoría cada 15 minutos UTC. Solo se importan alertas de Telegram
+# El horario se centraliza en watchdog.yml. Solo se importan alertas de Telegram
 # si se habilita AUDIT_SYNC_TELEGRAM y el secreto está configurado.
 name: closing-capture
 
 on:
-  schedule:
-    - cron: '*/15 * * * *'
   workflow_dispatch:
     inputs:
       origin:
         description: Origen declarado por el proceso que solicita la captura
         type: choice
-        options: [unspecified, external-ai, validation]
+        options: [unspecified, external-ai, validation, watchdog]
         default: unspecified
       force_scan:
         description: Solicitar escaneo completo sin esperar 150 minutos
@@ -129,6 +127,10 @@ jobs:
 
       - name: Comparativa prospectiva
         run: npm run compare
+
+      - name: Resumen diario de cobertura
+        if: always()
+        run: node scripts/watchReport.mjs
 
       - name: Señalar una sincronización incompleta
         if: steps.books.outcome == 'failure' || steps.audit.outcome == 'failure' || steps.monitor.outcome == 'failure' || steps.xg.outcome == 'failure' || steps.paper.outcome == 'failure'

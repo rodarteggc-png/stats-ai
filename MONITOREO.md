@@ -1,22 +1,44 @@
-# Operación de la IA que vigila Stats AI
+# Fase 12 · Vigilancia automática sin IA
 
-La vigilancia en tiempo real puede iniciar el flujo de GitHub. El evento `workflow_dispatch` indica el mecanismo de inicio. Por sí solo no identifica a una persona o una IA. La etiqueta opcional `origin=external-ai` permite que la IA se identifique en las próximas ejecuciones. Las invocaciones anteriores siguen funcionando.
+El único reloj activo previsto es [Vigilancia sin IA](https://github.com/rodarteggc-png/stats-ai/actions/workflows/watchdog.yml). Cada cinco minutos nominales, desde el minuto 2 UTC, consulta las últimas 50 ejecuciones de [closing-capture](https://github.com/rodarteggc-png/stats-ai/actions/workflows/closing-capture.yml) en main y la agenda de public/performance.json. GitHub puede retrasar u omitir ejecuciones. Una ejecución verde del vigilante solo acredita la comprobación o solicitud. Verifica además el resultado del flujo de captura.
 
-## Rutina del vigilante
+El vigilante utiliza el token efímero de Actions con lectura del repositorio y escritura de acciones. No invoca ChatGPT, Gemini ni servicios deportivos. Solo closing-capture escribe los datos. El monitor conserva los presupuestos y filtros de fuentes, no envía mensajes y no fuerza escaneos completos. Los escaneos completos siguen espaciados 150 minutos y el lote xG mantiene su límite diario. Las ventanas de la fase 11 guardan la primera observación válida por evento, horario, mercado y ventana. Una comprobación no equivale a un pronóstico nuevo.
 
-Trabaja en un clon actualizado de `rodarteggc-png/stats-ai` con Node 22.12 o posterior y GitHub CLI autenticado. Usa un único flujo para escribir datos en `main`. Conserva el horario de la vigilancia externa y evita lanzar dos capturas simultáneas. GitHub tiene una programación nominal cada 15 minutos que puede sufrir retrasos.
+| Próximo inicio conocido | Intervalo objetivo entre solicitudes |
+| --- | --- |
+| Más de 90 minutos o sin próximos eventos | 30 min |
+| Más de 30 y hasta 90 minutos | 15 min |
+| Más de 0 y hasta 30 minutos | 5 min |
 
-1. Consulta `npm run monitor:status`. El comando no modifica datos. Si `active=true`, espera la ejecución en curso. Si `overdue=true`, han pasado al menos 30 minutos sin éxito o faltan ejecuciones exitosas en las últimas 50. El código de salida es 2 en ese caso. Un error de acceso a GitHub requiere revisar la conexión.
-2. Cuando corresponda una captura y no haya otra en curso, ejecuta el siguiente comando desde el clon. Evita repetirlo inmediatamente si GitHub ya completó la captura de ese intervalo.
+La agenda combina los eventos de precisión y las selecciones sin resolver. Al inicio se retira ese evento del cálculo. La hora de referencia de un éxito es la creación de la ejecución, con un mínimo de un minuto tras su fin. En caso de fallo se espera 5 minutos tras el primer fallo, 15 tras el segundo y 60 tras el tercero y siguientes. Una nueva ejecución exitosa reinicia la cuenta. La espera depende de cuándo GitHub ejecute el siguiente control. El vigilante consulta de nuevo antes de despachar, se abstiene cuando hay trabajo sin terminar y falla ante una consulta inválida. Ambos flujos tienen grupos de concurrencia separados.
+
+## Consulta y recuperación manual
+
+En un clon actualizado con Node 22.12 o superior y GitHub CLI autenticado, ejecutar las consultas de lectura.
 
 ```bash
-gh workflow run closing-capture.yml --ref main -f origin=external-ai
-gh run list -w closing-capture.yml -b main -L 5
+npm run watch:check
+npm run watch:daily
+npm run monitor:status
+gh run list -w watchdog.yml -b main -L 10
+gh run list -w closing-capture.yml -b main -L 10
 ```
 
-3. Identifica la ejecución por hora, rama y evento. Sustituye RUN_ID por su número y usa `gh run watch RUN_ID --exit-status`. Si falla, revisa `gh run view RUN_ID --log-failed` y comprueba si guardó datos parciales antes de reintentar. No publiques credenciales ni respuestas completas de proveedores.
-4. Cada ejecución revisa precios pendientes, cierres de los últimos 90 minutos y resultados. El escaneo de nuevas selecciones usa una ventana de hasta 24 horas y se repite después de 150 minutos. Si hace falta comprobar una actualización de la cartelera, añade `-f force_scan=true` al comando de captura. Conserva la primera decisión. El resumen de cada ejecución incluye `checkedAt` y `lastScan` aunque no haya cambios para guardar.
-5. Tras una captura, actualiza el clon limpio con `git pull --ff-only` y consulta `npm run compare`. La [guía de fase 10](docs/FASE_10.md) explica las métricas y cómo informar exclusiones. Para consultar sin capturar, basta con actualizar el clon y ejecutar el resumen.
+La indicación dispatch en modo preview es la decisión calculada. El informe diario también se guarda en el resumen de cada captura y cubre el día anterior en Ciudad de México. Cuenta partidos conocidos por ventana, precios, cambios de línea, finales observados y fallos registrados por los escaneos completos. Las ausencias incluyen partidos sin evidencia suficiente. Un informe sin datos no acredita cobertura.
+
+Si GitHub retrasa el horario, se puede solicitar una comprobación segura sin saltarse los intervalos.
+
+```bash
+gh workflow run watchdog.yml --ref main
+```
+
+Consultar el resultado con `gh run view RUN_ID`. Si falla, revisar `gh run view RUN_ID --log-failed`. Una agenda con más de tres horas o tres fallos consecutivos genera un aviso en Actions. Si Actions deniega el despacho, revisar permisos de escritura de acciones del vigilante. No reactivar la automatización de ChatGPT. Para parar el reloj basta deshabilitar watchdog.yml. El escritor sigue disponible para recuperación manual.
+
+## Reloj externo opcional, sin activar
+
+Cron-job.org puede llamar al mismo vigilante con una petición POST cada cinco minutos. Usar la URL `https://api.github.com/repos/rodarteggc-png/stats-ai/actions/workflows/watchdog.yml/dispatches` y el cuerpo `{"ref":"main"}`. Configurar las cabeceras `Accept: application/vnd.github+json`, `Content-Type: application/json` y `Authorization: Bearer TOKEN`. Solo si se acepta confiar ese permiso a Cron-job.org, usar una credencial de corta duración limitada a stats-ai con Actions de escritura. Este permiso abarca otros flujos del repositorio. Proteger el encabezado, desactivar el almacenamiento de respuestas y nunca publicar credenciales en URL, código o logs. Revisar la caducidad y revocar al retirar el reloj. Para evitar compartir esa credencial, una alternativa futura es un intermediario autenticado que solo permita invocar watchdog.yml.
+
+No llamar a scan, al bot ni directamente al escritor. Comprobar una respuesta 2xx y verificar la ejecución en Actions antes de habilitar recurrencia. Este reloj también depende de la disponibilidad de runners. Puede convivir con el horario de respaldo por la concurrencia y la doble verificación.
 
 La cuota, el cierre y el marcador se almacenan por separado. Una selección experimental nunca implica una apuesta realizada. El monitor no envía a Telegram, no usa la memoria de alertas y no modifica el récord. La auditoría independiente de publicaciones oficiales solo lee Telegram si se habilitó `AUDIT_SYNC_TELEGRAM` y se configuró el secreto correspondiente. No actives esa opción para probar A/B.
 

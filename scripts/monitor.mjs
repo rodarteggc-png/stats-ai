@@ -26,7 +26,7 @@ function revision() {
 }
 const run = {revision:revision(),runId:process.env.GITHUB_RUN_ID ?? null,attempt:process.env.GITHUB_RUN_ATTEMPT ?? null,
   trigger:process.env.GITHUB_EVENT_NAME ?? 'local',
-  initiator:['external-ai','validation'].includes(process.env.CAPTURE_ORIGIN) ? process.env.CAPTURE_ORIGIN : 'unspecified'};
+  initiator:['external-ai','validation','watchdog'].includes(process.env.CAPTURE_ORIGIN) ? process.env.CAPTURE_ORIGIN : 'unspecified'};
 const minute = 60000;
 const iso = ms => new Date(ms).toISOString();
 function counts(values) {

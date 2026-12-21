@@ -1,0 +1,47 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {watch,plan} from './watchdog.mjs';
+import {daily} from './watchReport.mjs';
+
+const now=Date.parse('2026-12-21T12:00Z');
+const iso=m=>new Date(now+m*60000).toISOString();
+const report=m=>({shadow:[],health:{observedAt:iso(-1),precisionEvents:[{start:iso(m)}]}});
+const run=(m,conclusion='success')=>({headBranch:'main',status:'completed',conclusion,createdAt:iso(-m),updatedAt:iso(-m)});
+test('Intervalos adaptativos y fin de ventana al inicio',()=>{
+  for(const [remaining,wait] of [[91,30],[90,15],[31,15],[30,5],[1,5],[0,30],[-5,30]]) {
+    assert.equal(plan(report(remaining),[run(wait)],now).dispatch,true);
+    assert.equal(plan(report(remaining),[run(wait-1)],now).dispatch,false);
+  }
+  const d=report(200);
+  d.shadow.push({start:iso(6)});
+  assert.equal(plan(d,[{...run(5),updatedAt:iso(-4)}],now).dispatch,true);
+});
+test('No despachar ante cola, carrera, estado desconocido o fallo de consulta',()=>{
+  let calls=0;
+  const opts={report:report(10),clock:()=>now,send:()=>calls++};
+  for(const status of ['in_progress','queued','waiting','pending','requested']) {
+    let n=0;
+    watch({...opts,list:()=>++n===1?[run(20)]:[{...run(1),status}]});
+  }
+  for(const list of [()=>[],()=>[{}],()=>{throw Error('offline')}]) assert.throws(()=>watch({...opts,list}));
+  assert.throws(()=>watch({...opts,report:{},list:()=>[run(20)]}));
+  assert.equal(calls,0);
+  watch({...opts,list:()=>[run(20)]});
+  assert.equal(calls,1);
+});
+test('Tras dos reintentos se limita la recuperación a una sonda por hora',()=>{
+  for(const [n,wait] of [[1,5],[2,15],[3,60],[5,60]]) {
+    const failures=Array.from({length:n},(_,i)=>run(wait+i,'failure'));
+    assert.equal(plan(report(10),failures,now).dispatch,true);
+    assert.equal(plan(report(10),failures,now-1000).dispatch,false);
+  }
+});
+test('Informe CDMX agrupa mercados y excluye precios y lecturas tardíos',()=>{
+  const start=iso(-420);
+  const row={event:'a',start,observedAt:iso(-425),window:'T10'};
+  const d=daily({health:[{observedAt:iso(-450),precisionEvents:[{id:'a',start},{id:'b',start}]}],
+    precision:[row,row,{...row,event:'b',observedAt:start}],prices:[{gameDate:start,capturedAt:start,closingOdds:2}],results:[]},now);
+  assert.equal(d.day,'2026-12-20');
+  assert.deepEqual(d.coverage.T10,{observed:1,absent:1});
+  assert.equal(d.priorPrices,0);
+});
