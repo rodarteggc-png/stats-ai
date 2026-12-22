@@ -188,6 +188,7 @@ export async function prepareSlate(groups, fetchImpl = fetch, clock = Date.now) 
         if (kind === 'mlb') return { id:t.mlbId, starter:t.pitcher.id, whip:t.pitcher.whip,
           bullpenWhip:t.bullpenWhip, ops:t.ops, workload:t.workload };
         if (kind === 'soccer') return { ...common, venueGames:form.venueGames, venueWins:form.venueWins,
+          ...(m.teamXg.link?{xgSource:m.teamXg.source,xgLink:m.teamXg.link}:{}),
           xg:m.teamXg[side], xgAt:m.teamXg.generatedAt, lineupAt:m.lineups?.observedAt ?? null };
         const injury = m.injuryIntelligence?.[side];
         const availability = { injuriesAt:injury?.observedAt ?? null, reports:injury?.injuredList?.length ?? null };

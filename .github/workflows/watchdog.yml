@@ -8,12 +8,14 @@ on:
 permissions:
   actions: write
   contents: read
-concurrency:
-  group: stats-watchdog-main
-  cancel-in-progress: false
 
 jobs:
   watch:
+    concurrency:
+      group: stats-watchdog-main
+      cancel-in-progress: false
+    outputs:
+      follow: ${{ steps.check.outputs.follow }}
     if: github.ref == 'refs/heads/main' && github.repository == 'rodarteggc-png/stats-ai'
     runs-on: ubuntu-latest
     timeout-minutes: 2
@@ -26,7 +28,32 @@ jobs:
           sparse-checkout: |
             /scripts/watchdog.mjs
             /public/performance.json
+            /public/parlays.json
       - name: Decidir si corresponde una captura
+        id: check
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/watchdog.mjs --apply
+
+  checkpoints:
+    needs: watch
+    if: github.event_name == 'schedule' && needs.watch.outputs.follow == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 95
+    concurrency:
+      group: stats-watchdog-checkpoints
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/watchdog.mjs
+            /public/performance.json
+            /public/parlays.json
+      - name: Solicitar revisiones cerca del inicio sin bloquear el reloj normal
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/watchdog.mjs --apply --follow

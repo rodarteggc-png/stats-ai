@@ -1,5 +1,5 @@
 // La lectura por foto o texto nunca rellena precios, líneas o probabilidades.
-import {leg,study,norm,mxDay,when,fresh,version,sports} from './parlays.js';
+import {leg,marketState,study,norm,mxDay,when,fresh,version,sports} from './parlays.js';
 
 export function auditParlayLegs(selections, feed, now=Date.now()) {
   if (!Array.isArray(selections) || selections.length<2 || selections.length>8 ||
@@ -10,7 +10,7 @@ export function auditParlayLegs(selections, feed, now=Date.now()) {
     const found=feed.games.filter(g=>g.sport===s.sport && fresh(g.observedAt,now) &&
       when(g.start)>now && mxDay(when(g.start))===s.date &&
       norm(g.home)===norm(s.homeTeam) && norm(g.away)===norm(s.awayTeam));
-    if (found.length!==1) return null;
+    if (found.length!==1 || marketState(found[0],now)!=='ok') return null;
     let l;
     if (s.market==='double_chance' && s.line==null && ['home_draw','draw_away'].includes(s.selection))
       l=leg(found[0],'dc',s.selection==='home_draw'?'home':'away');

@@ -1,4 +1,5 @@
-// Cada captura lee el informe estático. Nunca solicita cuotas ni activa el bot.
+// Combina el informe estático y las líneas públicas de ESPN. No activa el bot.
+import {verifyLines,splitBoard} from '../api/_lib/parlayLines.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
@@ -33,7 +34,7 @@ export function confirm(tickets,previous,proofs,revision,now) {
 }
 
 export function run({dir=dataDir,output=path.join(dir,'../public'),apply=false,now=Date.now(),
-  report,revision,previous=[],mlbScores=[]}) {
+  report,revision,previous=[],mlbScores=[],verified=[]}) {
   const read=file=>readJsonLines(path.join(dir,file));
   const append=(file,rows)=>{
     if (apply && rows.length) fs.appendFileSync(path.join(dir,file),rows.map(t=>JSON.stringify(t)+'\n').join(''));
@@ -46,7 +47,9 @@ export function run({dir=dataDir,output=path.join(dir,'../public'),apply=false,n
   proofs.push(...confirmed);
   const valid=report?.version==='football-shadow-v1' && report.revision===revision && fresh(report.observedAt,now);
   const soccer=valid ? footballGames(report,now) : [];
-  const us=usGames(read('shadow_precision.jsonl'),read('shadow_markets.jsonl'),now);
+  const us=usGames(read('shadow_precision.jsonl'),read('shadow_markets.jsonl'),now).map(g=>({
+    ...g,...(g.line!=null?{check:verified.find(v=>v.event===g.event)?.check??null}:{})
+  }));
   const baseball=baseballGames(read('shadow_parlay_mlb.jsonl'),now);
   const games=[...soccer,...us,...baseball];
   const additions=newTickets(tickets,candidates(games,now,revision));
@@ -66,11 +69,12 @@ export function run({dir=dataDir,output=path.join(dir,'../public'),apply=false,n
   }
   const current=tickets.map(t=>review(t,games,now)).filter(Boolean);
   const summary=performance(tickets,results,proofs);
-  const board={version,asOf:iso(now),revision,mode:'experimental',timezone:'America/Mexico_City',
+  const board=splitBoard({version,asOf:iso(now),revision,mode:'experimental',timezone:'America/Mexico_City',
     coverage:{...Object.fromEntries(Object.keys(sports).map(s=>[s,games.filter(g=>g.sport===s).length])),
-      combinedQuotes:0},games,tickets:current};
+      combinedQuotes:0},games,tickets:current,withdrawn:tickets.filter(t=>open(t,now) && !current.some(c=>c.id===t.id))
+        .map(t=>({id:t.id,date:t.date,end:iso(Math.min(...t.legs.map(l=>when(l.start))))}))},now);
   const status={registered:tickets.length,new:additions.length,confirmed:confirmed.length,
-    graded:graded.length,active:current.length,coverage:board.coverage};
+    graded:graded.length,active:board.tickets.length,paused:board.paused.length,coverage:board.coverage};
   if (apply) {
     append(ledger,additions);
     append('parlay_publications.jsonl',confirmed);
@@ -78,9 +82,9 @@ export function run({dir=dataDir,output=path.join(dir,'../public'),apply=false,n
     const write=(file,value)=>fs.writeFileSync(path.join(output,file),JSON.stringify(value,null,2)+'\n');
     // Comparar el contenido sin provocar un commit por cada cambio de revisión.
     const shape=rows=>rows.map(t=>[t.id,t.p,t.legs.map(l=>[l.p,l.line])]);
-    const schedule=rows=>rows.map(g=>[g.event,g.start,g.ids,g.model,g.line,g.starters]);
+    const schedule=rows=>rows.map(g=>[g.event,g.start,g.ids,g.model,g.line,g.starters,g.alternative,g.check?.line,g.check?.status]);
     const changed=!old || !fresh(old.asOf,now) || !eq(old.coverage,board.coverage) ||
-      !eq(shape(old.tickets),shape(current)) || !eq(schedule(old.games),schedule(games)) ||
+      !eq(shape(old.tickets),shape(board.tickets)) || !eq(old.withdrawn,board.withdrawn) || !eq(schedule(old.games),schedule(games)) ||
       old.games.some(g=>!fresh(g.observedAt,now)) ||
       (now-when(old.asOf)>=6*3600000 && valid && games.length);
     if (changed || additions.length || graded.length) write('parlays.json',board);
@@ -106,6 +110,8 @@ if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
   if (report?.revision!==revision) console.warn('::warning::Corte de fútbol sin revisión coincidente');
   const mlbScores=await baseballFinals(readJsonLines(path.join(dataDir,ledger)),
     readJsonLines(path.join(dataDir,'parlay_results.jsonl')));
-  const {status,summary}=run({report,revision,apply,previous,mlbScores});
+  const verified=await verifyLines(usGames(readJsonLines(path.join(dataDir,'shadow_precision.jsonl')),
+    readJsonLines(path.join(dataDir,'shadow_markets.jsonl')),Date.now()));
+  const {status,summary}=run({report,revision,apply,previous,mlbScores,verified});
   console.log(JSON.stringify({apply,status,summary},null,2));
 }

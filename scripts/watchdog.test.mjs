@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {watch,plan} from './watchdog.mjs';
+import {watch,plan,agenda,checkpoints} from './watchdog.mjs';
 import {daily} from './watchReport.mjs';
 
 const now=Date.parse('2026-12-21T12:00Z');
@@ -44,4 +44,20 @@ test('Informe CDMX agrupa mercados y excluye precios y lecturas tardíos',()=>{
   assert.equal(d.day,'2026-12-20');
   assert.deepEqual(d.coverage.T10,{observed:1,absent:1});
   assert.equal(d.priorPrices,0);
+});
+
+test('vigila piernas de parlays y acota los refuerzos sin duplicar horarios',()=>{
+  const d=report(400), ticket={legs:[{start:iso(29)},{start:iso(29)}]};
+  d.parlays={version:'parlay-shadow-v1',asOf:iso(-2),tickets:[ticket],paused:[ticket]};
+  assert.deepEqual(agenda(d,now),[now+29*60000,now+400*60000]);
+  assert.deepEqual(checkpoints(d,now),[now+4*60000,now+21*60000]);
+  assert.equal(plan(d,[run(5)],now).dispatch,true);
+  d.parlays.asOf=iso(-1441);
+  assert.equal(plan(d,[run(5)],now).dispatch,false);
+  d.parlays.asOf=iso(-2);
+  ticket.legs[0].start='?';
+  assert.throws(()=>plan(d,[run(5)],now));
+  const many=report(290);
+  many.shadow=Array.from({length:100},(_,i)=>({start:iso(i+1)}));
+  assert.equal(checkpoints(many,now).length,6);
 });

@@ -4732,10 +4732,16 @@ export async function runAlertEngine(options = {}) {
       const { appliedTeams, stale } = fuseTeamXgIntoMatches(soccerMatches, xgTable);
       console.log(`📊 xG real (batch API-Sports): tabla ${xgTable.generatedAt || '?'} — ${appliedTeams} equipos con dato real en ${soccerMatches.length} partidos${stale ? ' — batch stale (>48 h), investigar' : ''}`);
     } else {
-      console.log('📊 xG real (batch API-Sports): sin tabla válida — sin publicación de fútbol');
+      console.log('📊 xG real (batch API-Sports): sin tabla válida para la fuente primaria');
     }
   } catch (e) {
     console.warn('📊 xG real (batch API-Sports): error al fusionar, sin publicación de fútbol:', e.message);
+  }
+
+  let footballBridge;
+  if (monitorOnly && options.applyFootballXg) {
+    try { footballBridge=options.applyFootballXg(soccerMatches); }
+    catch { footballBridge={status:'unavailable'}; }
   }
 
   // 3. Enriquecimiento de Bajas y Lesiones Oficiales (Sleeper API) para NFL y NBA
@@ -4848,6 +4854,7 @@ export async function runAlertEngine(options = {}) {
       upcoming: groups[kind].length, eligible: eligible[kind].length,
       providers: [...new Set(eligible[kind].map(m => m.market?.sharpBookmaker || m.market?.provider || m.vegas?.provider).filter(Boolean))]
     }]));
+    if (footballBridge) coverage.soccer.xgBridge=footballBridge;
     if (soccerRaw.missingBoards?.length) {
       coverage.soccer.missingBoards = soccerRaw.missingBoards;
       scheduleWarnings.push('Fútbol: calendarios incompletos');

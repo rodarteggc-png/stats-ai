@@ -26,11 +26,11 @@ export function snapshot(report, revision, now) {
   return {status:rows.length?'observed':'empty',version:report.version,observedAt:new Date(at).toISOString(),rows};
 }
 
-export async function collectFootball(revision,clock) {
+export async function loadFootball(revision) {
   try {
-    const response = await fetch('https://stats-ai-pi.vercel.app/football-shadow.json',{
+    const response = await fetch('https://stats-ai-pi.vercel.app/football-shadow.json?rev='+revision,{
       signal:AbortSignal.timeout(6000),redirect:'error'});
-    if (response.ok) return snapshot(await response.json(),revision,clock());
+    if (response.ok) return await response.json();
   } catch { /* El piloto no bloquea las capturas. */ }
-  return {status:'unavailable'};
+  return null;
 }

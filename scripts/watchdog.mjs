@@ -1,11 +1,49 @@
 // Único iniciador automático de closing-capture. Sin IA, proveedores deportivos ni Telegram.
 import {appendFileSync,readFileSync} from 'node:fs';
+import {setTimeout as sleep} from 'node:timers/promises';
 import {fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
 
 const minute=60000;
 const workflow='closing-capture.yml';
 const repo='rodarteggc-png/stats-ai';
+
+export function agenda(report,now) {
+  if (!Array.isArray(report?.health?.precisionEvents) || !Array.isArray(report.shadow) ||
+      !(Date.parse(report.health.observedAt)<=now)) throw new Error('Agenda no verificable');
+  const starts=[...report.health.precisionEvents,...report.shadow.filter(r=>!r.result)]
+    .map(r=>Date.parse(r.start));
+  if (starts.some(t=>!Number.isFinite(t))) throw new Error('Horario no verificable');
+  const board=report.parlays;
+  if (board) {
+    const age=now-Date.parse(board.asOf);
+    if (board.version!=='parlay-shadow-v1' || !(age>=0) || !Array.isArray(board.tickets))
+      throw Error('Corte de parlays no verificable');
+    if (age<1440*minute) {
+      for (const t of [...board.tickets,...(board.paused??[])]) {
+        if (!Array.isArray(t.legs) || t.legs.length<2) throw Error('Boleto no verificable');
+        for (const leg of t.legs) {
+          const time=Date.parse(leg.start);
+          if (!Number.isFinite(time) || !/(?:Z|[+-]\d\d:\d\d)$/.test(leg.start)) throw Error('Horario de parlay no verificable');
+          starts.push(time);
+        }
+      }
+    }
+  }
+  return [...new Set(starts.filter(t=>t>now))].sort((a,b)=>a-b);
+}
+
+// Refuerzos acotados solo desde schedule. Cada aviso pasa por el mismo
+// control de concurrencia y vuelve a leer main antes de decidir.
+export function checkpoints(report,now) {
+  const targets=agenda(report,now).flatMap(t=>[85,25,8].map(m=>t-m*minute))
+    .filter(t=>t>now && t<=now+90*minute).sort((a,b)=>a-b);
+  const selected=[];
+  for (const t of targets) {
+    if (!selected.length || t-selected.at(-1)>=5*minute) selected.push(t);
+  }
+  return selected.slice(0,6);
+}
 
 export function plan(report,runs,now=Date.now()) {
   if (!Array.isArray(runs) || !runs.length || runs.some(r=>r.headBranch!=='main' ||
@@ -14,11 +52,7 @@ export function plan(report,runs,now=Date.now()) {
   if (runs.some(r=>r.status!=='completed')) return {dispatch:false,reason:'active'};
   if (runs.some(r=>!r.conclusion || !(Date.parse(r.updatedAt)<=now) || Date.parse(r.updatedAt)<Date.parse(r.createdAt)))
     throw new Error('Conclusión o fecha no verificable');
-  if (!Array.isArray(report?.health?.precisionEvents) || !Array.isArray(report.shadow) ||
-      !(Date.parse(report.health.observedAt)<=now)) throw new Error('Agenda no verificable');
-  const starts=[...report.health.precisionEvents,...report.shadow.filter(r=>!r.result)]
-    .map(r=>Date.parse(r.start));
-  if (starts.some(t=>!Number.isFinite(t))) throw new Error('Horario no verificable');
+  const starts=agenda(report,now);
   const next=Math.min(...starts.filter(t=>t>now));
   const remaining=(next-now)/minute;
   const sorted=[...runs].sort((a,b)=>Date.parse(b.updatedAt)-Date.parse(a.updatedAt));
@@ -54,13 +88,26 @@ if (process.argv[1]===fileURLToPath(import.meta.url)) {
   const apply=process.argv.includes('--apply');
   if (apply && !(process.env.GITHUB_ACTIONS==='true' && process.env.GITHUB_REF==='refs/heads/main'
       && process.env.GITHUB_REPOSITORY===repo)) throw new Error('Despacho reservado al flujo en main');
+  const report={...JSON.parse(readFileSync('public/performance.json','utf8')),
+    parlays:JSON.parse(readFileSync('public/parlays.json','utf8'))};
+  if (process.argv.includes('--follow')) {
+    if (!apply || process.env.GITHUB_EVENT_NAME!=='schedule') throw Error('Solo el horario puede armar refuerzos');
+    for (const target of checkpoints(report,Date.now())) {
+      console.log('Próxima revisión UTC',new Date(target).toISOString());
+      await sleep(Math.max(0,target-Date.now()));
+      if (Date.now()-target<2*minute) gh(['workflow','run','watchdog.yml','-R',repo,'--ref','main']);
+    }
+    process.exit(0);
+  }
   const result=watch({
-    report:JSON.parse(readFileSync('public/performance.json','utf8')),
+    report,
     list:()=>JSON.parse(gh(['run','list','-R',repo,'-w',workflow,'-b','main','-L','50',
       '--json','headBranch,status,conclusion,createdAt,updatedAt'])),
     send:apply?()=>gh(['workflow','run',workflow,'-R',repo,'--ref','main','-f','origin=watchdog']):null
   });
-  const output=JSON.stringify({...result,mode:apply?'automatic':'preview'},null,2);
+  const times=checkpoints(report,Date.now()).map(t=>new Date(t).toISOString());
+  if (apply && process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT,'follow='+(times.length>0)+'\n');
+  const output=JSON.stringify({...result,checkpoints:times,mode:apply?'automatic':'preview'},null,2);
   console.log(output);
   if (result.stale) console.warn('::warning::Agenda de más de tres horas');
   if (result.streak>=3) console.warn('::warning::Fallos consecutivos de captura. Revisar closing-capture');

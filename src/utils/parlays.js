@@ -115,9 +115,89 @@ export function currentTickets(feed,now=Date.now()) {
   if (feed?.version!==version || !fresh(feed.asOf,now) || !Array.isArray(feed.tickets)) return [];
   if (!Array.isArray(feed.games)) return [];
   return feed.tickets.filter(t=>{
-    if (!open(t,now) || !probability(t.p) || !Object.hasOwn(labels,t.kind) ||
+    if (!open(t,now) || blockReason(t,feed.games,now) || !probability(t.p) || !Object.hasOwn(labels,t.kind) ||
         !t.legs.every(l=>fresh(l.observedAt,now) && mxDay(when(l.start))===t.date)) return false;
     const stats=study(t.legs,feed.games);
     return stats?.p===t.p && stats.method===t.method && stats.without.every((v,i)=>t.without?.[i]===v);
+  }).sort((a,b)=>a.date.localeCompare(b.date) ||
+    Math.min(...a.legs.map(l=>when(l.start)))-Math.min(...b.legs.map(l=>when(l.start))) || a.id.localeCompare(b.id));
+}
+
+// El modelo y la comprobación de mercado tienen relojes independientes.
+export function marketState(g,now) {
+  if (!g || !fresh(g.observedAt,now) || !(when(g.start)>now)) return 'expired';
+  if (!spreadSport(g.sport)) return 'ok';
+  const c=g.check, age=now-when(c?.at);
+  if (when(c?.at)<when(g.observedAt) || !(age>=0 && age<(when(g.start)-now<=30*60000?5:15)*60000)) return 'unverified';
+  if (c.status==='changed') return 'changed';
+  if (c.status!=='observed' || !Number.isFinite(c.line) || c.event!==g.event ||
+      c.start!==g.start || c.book!==g.book || JSON.stringify(c.ids)!==JSON.stringify(g.ids)) return 'unverified';
+  return c.line===g.line?'ok':'moved';
+}
+
+export const reasons={expired:'datos vencidos o juego iniciado',changed:'cambio de evento u horario',
+  moved:'cambió el hándicap',unverified:'hándicap sin confirmar',missing:'sin modelo compatible con el boleto original'};
+
+export function blockReason(t,games,now) {
+  for (const l of t.legs) {
+    const g=games.find(x=>matches(x,l));
+    if (!g) return 'missing';
+    if (l.market==='spread' && l.line!==(l.side==='home'?g.line:-g.line)) return 'moved';
+    const reason=marketState(g,now);
+    if (reason!=='ok') return reason;
+  }
+  return null;
+}
+
+// Un juego compartido se cuenta una vez por boleto, también en mismo juego.
+export function exposure(tickets) {
+  const events=new Map(), selections=new Set();
+  let total=0;
+  for (const t of tickets) {
+    const seen=new Set();
+    for (const l of t.legs) {
+      total++;
+      selections.add(JSON.stringify([l.event,l.market,l.period,l.side,l.line]));
+      if (seen.has(l.event)) continue;
+      seen.add(l.event);
+      const item=events.get(l.event)??{event:l.event,home:l.home,away:l.away,count:0};
+      item.count++;
+      events.set(l.event,item);
+    }
+  }
+  const shared=[...events.values()].filter(x=>x.count>1).sort((a,b)=>b.count-a.count||a.event.localeCompare(b.event));
+  return {tickets:tickets.length,games:events.size,total,unique:selections.size,shared};
+}
+
+export function quality(l,g,now) {
+  const minutes=Math.floor((now-when(l.observedAt))/60000);
+  const items=[(minutes>=60?Math.floor(minutes/60)+' h ':'')+minutes%60+' min desde el modelo'];
+  if (l.sport==='football') items.push(g?.n?.length===2?'xG en '+g.n.join('/')+' partidos (local/visita)':'muestra pendiente');
+  if (l.market==='spread') items.push(marketState(g,now)==='ok'?'hándicap revisado '+hourMX(when(g.check.at)):'hándicap pendiente');
+  if (l.sport==='mlb') items.push('abridores del corte');
+  if ((l.sport==='nba' || l.market==='spread') && !probability(g?.alternative?.p)) items.push('sin referencia adicional');
+  if (probability(g?.alternative?.p)) {
+    const p=l.side==='away'?1-g.alternative.p:g.alternative.p;
+    items.push((g.alternative.kind==='defense'?'modelo defensivo ':'mercado sin margen al corte ')+pct(p));
+  }
+  return items.join(' · ');
+}
+
+// Cambiar una sola probabilidad, conservando lado, mercado y línea. No hay
+// comparación para eventos correlacionados ni para selecciones sin referencia.
+export function sensitivity(t,games) {
+  if (t.method!=='independence' || new Set(t.legs.map(l=>l.event)).size!==t.legs.length) return [];
+  return t.legs.flatMap((l,i)=>{
+    const g=games.find(g=>matches(g,l));
+    const alt=g?.alternative;
+    if (!probability(alt?.p) || !probability(t.without[i]) || !['home','away'].includes(l.side)) return [];
+    const market=l.sport==='nba' && l.market==='winner' && alt.kind==='market';
+    const defense=spreadSport(l.sport) && l.market==='spread' && alt.kind==='defense' &&
+      l.line===(l.side==='home'?g.line:-g.line);
+    if (!market && !defense) return [];
+    const p=round(t.without[i]*(l.side==='away'?1-alt.p:alt.p));
+    if (!probability(p)) return [];
+    return ['Con '+(defense?'el modelo defensivo':'el mercado sin margen del corte')+
+      ' solo en la selección '+(i+1)+', el boleto pasa de '+pct(t.p)+' a '+pct(p)+'.'];
   });
 }

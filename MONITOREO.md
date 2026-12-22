@@ -1,6 +1,6 @@
 # Fase 12 · Vigilancia automática sin IA
 
-El único reloj activo previsto es [Vigilancia sin IA](https://github.com/rodarteggc-png/stats-ai/actions/workflows/watchdog.yml). Cada cinco minutos nominales, desde el minuto 2 UTC, consulta las últimas 50 ejecuciones de [closing-capture](https://github.com/rodarteggc-png/stats-ai/actions/workflows/closing-capture.yml) en main y la agenda de public/performance.json. GitHub puede retrasar u omitir ejecuciones. Una ejecución verde del vigilante solo acredita la comprobación o solicitud. Verifica además el resultado del flujo de captura.
+El único reloj activo previsto es [Vigilancia sin IA](https://github.com/rodarteggc-png/stats-ai/actions/workflows/watchdog.yml). Cada cinco minutos nominales, desde el minuto 2 UTC, consulta las últimas 50 ejecuciones de [closing-capture](https://github.com/rodarteggc-png/stats-ai/actions/workflows/closing-capture.yml) en main y las agendas de `public/performance.json` y `public/parlays.json`. GitHub puede retrasar u omitir ejecuciones. Una ejecución verde del vigilante solo acredita la comprobación o solicitud. Verifica además el resultado del flujo de captura.
 
 El vigilante utiliza el token efímero de Actions con lectura del repositorio y escritura de acciones. No invoca ChatGPT, Gemini ni servicios deportivos. Solo closing-capture escribe los datos. El monitor conserva los presupuestos y filtros de fuentes, no envía mensajes y no fuerza escaneos completos. Los escaneos completos siguen espaciados 150 minutos y el lote xG mantiene su límite diario. Las ventanas de la fase 11 guardan la primera observación válida por evento, horario, mercado y ventana. Una comprobación no equivale a un pronóstico nuevo.
 
@@ -11,6 +11,12 @@ El vigilante utiliza el token efímero de Actions con lectura del repositorio y 
 | Más de 0 y hasta 30 minutos | 5 min |
 
 La agenda combina los eventos de precisión y las selecciones sin resolver. Al inicio se retira ese evento del cálculo. La hora de referencia de un éxito es la creación de la ejecución, con un mínimo de un minuto tras su fin. En caso de fallo se espera 5 minutos tras el primer fallo, 15 tras el segundo y 60 tras el tercero y siguientes. Una nueva ejecución exitosa reinicia la cuenta. La espera depende de cuándo GitHub ejecute el siguiente control. El vigilante consulta de nuevo antes de despachar, se abstiene cuando hay trabajo sin terminar y falla ante una consulta inválida. Ambos flujos tienen grupos de concurrencia separados.
+
+## Refuerzos de GitHub para las ventanas previas
+
+El reloj considera cada hora de inicio futura de los parlays vigentes o suspendidos por línea, además de los eventos experimentales de precisión y las selecciones pendientes. Agrupa los inicios coincidentes. Si hay una ejecución programada, el trabajo `checkpoints` puede solicitar hasta seis revisiones en los próximos 90 minutos, con objetivos a 85, 25 y 8 minutos del inicio y al menos cinco minutos entre objetivos. El trabajo de espera está separado del control habitual. Consume minutos del ejecutor estándar de GitHub Actions del repositorio público y cero tokens de IA.
+
+Cada refuerzo solicita únicamente otra ejecución de `watchdog.yml` por `workflow_dispatch`. Esta lee de nuevo `main`, aplica los mismos intervalos y comprueba dos veces las ejecuciones antes de solicitar una captura. Los despachos manuales y los refuerzos no pueden armar nuevos refuerzos. Si GitHub omite el evento programado o se retrasa, pueden quedar ventanas vacías. El historial conserva esas ausencias. El resumen de `npm run watch:check` muestra los objetivos posibles en UTC, sin programarlos.
 
 ## Consulta y recuperación manual
 

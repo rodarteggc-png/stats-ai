@@ -1,5 +1,138 @@
 {
   "version": "parlay-shadow-v1",
+  "exposure": {
+    "2026-12-21": {
+      "tickets": 1,
+      "games": 2,
+      "total": 2,
+      "unique": 2,
+      "shared": []
+    },
+    "2026-12-22": {
+      "tickets": 7,
+      "games": 6,
+      "total": 14,
+      "unique": 7,
+      "shared": [
+        {
+          "event": "bz-215608",
+          "home": "Sporting CP",
+          "away": "Estoril Praia",
+          "count": 4
+        },
+        {
+          "event": "nba-401910169",
+          "home": "Washington Wizards",
+          "away": "Toronto Raptors",
+          "count": 3
+        },
+        {
+          "event": "ncaaf-401874410",
+          "home": "Georgia Southern Eagles",
+          "away": "Toledo Rockets",
+          "count": 3
+        }
+      ]
+    },
+    "2026-12-26": {
+      "tickets": 4,
+      "games": 4,
+      "total": 11,
+      "unique": 5,
+      "shared": [
+        {
+          "event": "bz-209699",
+          "home": "Fulham",
+          "away": "Brighton & Hove Albion",
+          "count": 4
+        },
+        {
+          "event": "bz-209703",
+          "home": "Newcastle United",
+          "away": "Manchester City",
+          "count": 3
+        },
+        {
+          "event": "bz-209701",
+          "home": "Ipswich Town",
+          "away": "Brentford",
+          "count": 2
+        }
+      ]
+    },
+    "2026-12-27": {
+      "tickets": 4,
+      "games": 4,
+      "total": 11,
+      "unique": 5,
+      "shared": [
+        {
+          "event": "bz-209696",
+          "home": "Coventry City",
+          "away": "Chelsea",
+          "count": 4
+        },
+        {
+          "event": "bz-209697",
+          "home": "Crystal Palace",
+          "away": "Arsenal",
+          "count": 3
+        },
+        {
+          "event": "bz-215615",
+          "home": "Santa Clara",
+          "away": "CF Estrela Amadora",
+          "count": 2
+        }
+      ]
+    },
+    "2026-12-28": {
+      "tickets": 3,
+      "games": 3,
+      "total": 7,
+      "unique": 4,
+      "shared": [
+        {
+          "event": "bz-215609",
+          "home": "CS Marítimo",
+          "away": "Sporting Braga",
+          "count": 3
+        },
+        {
+          "event": "bz-215612",
+          "home": "FC Porto",
+          "away": "CD Nacional",
+          "count": 2
+        }
+      ]
+    },
+    "2026-12-29": {
+      "tickets": 4,
+      "games": 4,
+      "total": 11,
+      "unique": 5,
+      "shared": [
+        {
+          "event": "bz-213437",
+          "home": "Benfica",
+          "away": "Sporting CP",
+          "count": 4
+        },
+        {
+          "event": "bz-209710",
+          "home": "Hull City",
+          "away": "Leeds United",
+          "count": 3
+        },
+        {
+          "event": "bz-209708",
+          "home": "Everton",
+          "away": "Manchester City",
+          "count": 2
+        }
+      ]
+    }
+  },
   "total": {
     "registered": 23,
     "confirmed": 23,

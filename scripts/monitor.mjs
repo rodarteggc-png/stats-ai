@@ -1,4 +1,5 @@
-import {collectFootball} from "./football/snapshot.mjs";
+import {bridgeXg} from './football/bridge.mjs';
+import {loadFootball,snapshot} from "./football/snapshot.mjs";
 import {teamLabel} from '../src/utils/espnEvidence.js';
 import {finalEvidence} from './shadowFinal.mjs';
 // Observaciones prospectivas. No se importan en el récord ni se envían al bot.
@@ -158,7 +159,10 @@ export async function monitor({dir=dataDir, apply=false, clock=Date.now, fetchIm
   const summary={...run,requests,checkedAt:iso(now),lastScan:history.at(-1)?.observedAt ?? null,retried:missing.length,confirmations:confirmations.length,due:due.length,quotes:quotes.length,graded:added.length,pendingReview:skipped.length};
   const previous=read("precision");
   if (force || !fresh(history.at(-1)?.observedAt,now,150*minute)) {
-    const slate=await scan({monitorOnly:true,dateRange:'hoy_y_manana',maxHoursAhead:24});
+    const report=football?await loadFootball(run.revision):null;
+    const footballPilot=football?(report?snapshot(report,run.revision,clock()):{status:'unavailable'}):undefined;
+    const slate=await scan({monitorOnly:true,dateRange:'hoy_y_manana',maxHoursAhead:24,
+      ...(football?{applyFootballXg:matches=>bridgeXg(matches,report,run.revision,clock())}:{})});
     const decisions=[...slate.approvedOpps,...slate.vetoedOpps];
     const entries=[], omitted=[], checks=new Map();
     for (const opp of decisions) {
@@ -188,7 +192,6 @@ export async function monitor({dir=dataDir, apply=false, clock=Date.now, fetchIm
     rows.push(...entries);
     const file=path.join(dir,'team_xg.json');
     const xg=xgHealth(fs.existsSync(file) ? JSON.parse(fs.readFileSync(file,'utf8')) : null,clock());
-    const footballPilot = football ? await collectFootball(run.revision,clock) : undefined;
     summary.lastScan=iso(clock());
     if (slate.eligible?.mlb) {
       const at=clock();

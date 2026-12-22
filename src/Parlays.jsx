@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react';
-import {comparePrice,currentTickets,day,fresh,hourMX,labels,pairName,sports,title,mxDay,pct,selection,version,when} from './utils/parlays.js';
+import {comparePrice,currentTickets,day,fresh,hourMX,labels,pairName,sports,title,mxDay,pct,selection,version,when,sensitivity,exposure,quality,open,marketState,blockReason,reasons,spreadSport} from './utils/parlays.js';
 import './parlays.css';
 
 const dayFormat=new Intl.DateTimeFormat('es-MX',{day:'numeric',weekday:'long',month:'short',timeZone:'UTC'});
@@ -8,10 +8,29 @@ function dateLabel(date,now) {
   return prefix+dayFormat.format(new Date(date+'T12:00:00Z'));
 }
 
-function Ticket({ticket:t}) {
+function Exposure({active,feed,now,date}) {
+  const r=exposure(active.filter(t=>t.date===date));
+  const blocked=[...feed.tickets,...(feed.paused??[])].filter(t=>open(t,now) && blockReason(t,feed.games,now));
+  const missing=(feed.withdrawn??[]).filter(t=>when(t.end)>now);
+  if (!fresh(feed.asOf,now)) return null;
+  return <aside className="pl-risk">
+    {!!r.tickets && <>
+      <b>Riesgo compartido · {date}</b>
+      <p>{r.tickets} boletos en la jornada · {r.games} partidos · {r.unique} selecciones distintas de {r.total}</p>
+      {r.shared.map(g=><p key={g.event}>{g.home} vs {g.away} aparece en <strong>{g.count} de {r.tickets}</strong>.</p>)}
+    </>}
+    {!!(blocked.length+missing.length) && <details>
+      <summary>Boletos suspendidos en todas las fechas ({blocked.length+missing.length})</summary>
+      {[...blocked,...missing].map(t=><p key={t.id}>{t.date} · {t.id} · {reasons[t.legs?blockReason(t,feed.games,now):'missing']}</p>)}
+    </details>}
+  </aside>;
+}
+
+function Ticket({ticket:t,games,now}) {
   const [price,setPrice]=useState('');
   const comparison=comparePrice(t.p,price);
   const same=t.kind==='same';
+  const comparisons=sensitivity(t,games);
   return <article className="pl-ticket">
     <div className="pl-row">
       <h3>{title(t)}</h3>
@@ -30,9 +49,15 @@ function Ticket({ticket:t}) {
         <span>{hourMX(when(l.start))} · {sports[l.sport]} · {l.home} vs {l.away}</span>
         <b>{selection(l)}</b>
         <span>{l.source} · {mxDay(when(l.observedAt))} {hourMX(when(l.observedAt))}</span>
+        <span>{quality(l,games.find(g=>g.event===l.event),now)}</span>
       </div>
       <div><b>{pct(l.p)}</b><span>Sin esta {pct(t.without[i])}</span></div>
     </li>)}</ol>
+    {comparisons.length>0 && <details className="pl-comparison">
+      <summary>Sensibilidad de la estimación</summary>
+      {comparisons.map(line=><p key={line}>{line}</p>)}
+    </details>}
+    {Number.isFinite(t.initial) && t.initial!==t.p && <p>Estimación registrada al publicar · {pct(t.initial)}</p>}
     <div className="pl-bottom">
       <details>
         <summary>Comparar con la cuota de mi boleto</summary>
@@ -78,19 +103,23 @@ export default function Parlays() {
   useEffect(()=>{
     const ctrl=new AbortController();
     const get=async path=>{
-      const r=await fetch('/'+path+'.json',{cache:'no-store',signal:ctrl.signal});
+      const r=await fetch('/'+path+(path==='api/parlays'?'':'.json'),{cache:'no-store',signal:ctrl.signal});
       if (!r.ok) throw Error('Sin informe');
       const json=await r.json();
       if (json.version!==version) throw Error('Versión incompatible');
       return json;
     };
-    Promise.all([get('parlays'),get('parlay-performance')]).then(([feed,stats])=>{
+    const board=get('api/parlays').catch(async ()=>{
+      const feed=await get('parlays');
+      return {...feed,games:feed.games.map(g=>spreadSport(g.sport)?{...g,check:null}:g)};
+    });
+    Promise.all([board,get('parlay-performance')]).then(([feed,stats])=>{
       if (!ctrl.signal.aborted) { setNow(Date.now()); setData({feed,stats}); }
     }).catch(()=>{if (!ctrl.signal.aborted) setData({error:true});});
     const timer=setInterval(()=>setNow(Date.now()),1000);
-    const wake=()=>setNow(Date.now());
+    const wake=()=>{setNow(Date.now());if (!document.hidden) setRefresh(n=>n+1);};
     document.addEventListener("visibilitychange",wake);
-    const poll=setInterval(()=>setRefresh(n=>n+1),300000);
+    const poll=setInterval(()=>{if (!document.hidden) setRefresh(n=>n+1);},180000);
     return ()=>{ctrl.abort();document.removeEventListener("visibilitychange",wake);clearInterval(timer);clearInterval(poll);};
   },[refresh]);
   if (!data) return <p role="status">Consultando combinaciones…</p>;
@@ -115,15 +144,16 @@ export default function Parlays() {
     <div className="pl-coverage" aria-label="Partidos con modelo vigente">
       <b>Partidos con datos</b>
       {Object.entries(sports).map(([s,label])=><span key={s}>{label} <b>{fresh(feed.asOf,now)?
-        feed.games.filter(g=>g.sport===s && when(g.start)>now && fresh(g.observedAt,now)).length:'—'}</b></span>)}
+        feed.games.filter(g=>g.sport===s && marketState(g,now)==='ok').length:'—'}</b></span>)}
     </div>
     <div className="pl-types">{Object.entries({all:'Todos',same:labels.same,...labels}).map(([k,title])=>
       <button key={k} type="button" aria-pressed={kind===k} onClick={()=>{setKind(k);setDate(selected??'');}}>{title}</button>)}</div>
     {kind==='mixed' && <p>Los mixtos combinan dos deportes en la misma fecha CDMX. Se guarda un boleto por pareja de deportes y fecha.</p>}
+    <Exposure active={active} feed={feed} now={now} date={selected}/>
     <p>Sin cuota conjunta verificada. El equilibrio es teórico. «Sin esta» muestra el acierto estimado si quitas esa selección.</p>
-    {tickets.length?<div className="pl-grid">{tickets.map(t=><Ticket key={t.id} ticket={t}/>)}</div>:
+    {tickets.length?<div className="pl-grid">{tickets.map(t=><Ticket key={t.id} ticket={t} games={feed.games} now={now}/>)}</div>:
       <p role="status" className="pl-empty">{fresh(feed.asOf,now)?'Sin combinaciones previas al partido con datos suficientes para este filtro.':'El corte venció. Esperando una actualización de las fuentes.'}</p>}
     <History stats={stats}/>
-    <p>En tu chat privado usa <code>/parlay mixto</code>, <code>/parlay mismo</code> o <code>/parlay validar ID</code> para consultar el último corte. <a href="https://github.com/rodarteggc-png/stats-ai/blob/main/docs/PARLAY_AI.md">Guía del piloto</a></p>
+    <p>En tu chat privado usa <code>/parlay riesgo</code>, <code>/parlay mixto</code>, <code>/parlay mismo</code> o <code>/parlay validar ID</code> para consultar el último corte. <a href="https://github.com/rodarteggc-png/stats-ai/blob/main/docs/PARLAY_AI.md">Guía del piloto</a></p>
   </section>;
 }

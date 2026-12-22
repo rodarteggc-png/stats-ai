@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto';
-import {day, fresh, iso, when, mxDay, norm, leg, study, probability, version, sports, spreadSport, duo} from '../src/utils/parlays.js';
+import {day, fresh, iso, when, mxDay, norm, leg, study, probability, version, sports, spreadSport, duo, marketState, exposure} from '../src/utils/parlays.js';
 import {unique,validId} from './football/history.mjs';
 import {decimal} from '../src/utils/espnEvidence.js';
 import {forecast} from './football/pilot.mjs';
@@ -69,7 +69,10 @@ export function usGames(rows,boards,now) {
     const names=options[0];
     if (!Array.isArray(names) || names.length!==2 || !names.every(safeTeam) ||
         norm(names[0])===norm(names[1]) || !options.every(o=>eq(o,names))) continue;
-    const g={event:r.event,sport:r.sport,league:r.sport,home:names[0],away:names[1],ids,
+    const [a,b]=r.prices.map(decimal);
+    const alternative=gridiron && probability(r.defense)?{kind:'defense',p:r.defense}:
+      !gridiron && r.marketProbability===b/(a+b)?{kind:'market',p:r.marketProbability}:null;
+    const g={alternative,event:r.event,sport:r.sport,league:r.sport,home:names[0],away:names[1],ids,
       start:r.start,source:'espn-'+r.sport,observedAt:r.observedAt,model:[r.base,null,1-r.base],
       ...(gridiron?{line:r.line}:{}),book:r.provider,oddsAt:r.evidence.oddsFetchedAt};
     const old=latest.get(r.event);
@@ -86,7 +89,7 @@ const identity = t=>[t.date,t.kind,t.kind==='mixed'?duo(t):''].join('/');
 export function candidates(games,now,revision) {
   const tickets=[];
   for (const [date,group] of Object.entries(Object.groupBy(games,g=>mxDay(when(g.start))))) {
-    const ranked=group.map(best).filter(Boolean).sort(rank);
+    const ranked=group.filter(g=>marketState(g,now)==='ok').map(best).filter(Boolean).sort(rank);
     const soccer=ranked.filter(l=>l.sport==='football');
     const groups=Object.groupBy(ranked,l=>l.sport);
     const add=(kind,legs)=>{
@@ -183,7 +186,8 @@ export function performance(tickets,results,proofs) {
       legHitRate:singles.length?singles.filter(r=>r.won).length/singles.length:null,roi:null};
   };
   const byPair=Object.groupBy(tickets.filter(t=>t.kind==='mixed'),duo);
-  return {version,total:summarize(tickets),byPair:Object.fromEntries(
+  const byDate=Object.groupBy(tickets,t=>t.date);
+  return {version,exposure:Object.fromEntries(Object.entries(byDate).map(([k,v])=>[k,exposure(v)])),total:summarize(tickets),byPair:Object.fromEntries(
     Object.entries(byPair).map(([k,v])=>[k,summarize(v)])),byKind:Object.fromEntries(
     Object.entries(Object.groupBy(tickets,t=>t.kind)).map(([k,v])=>[k,summarize(v)]))};
 }

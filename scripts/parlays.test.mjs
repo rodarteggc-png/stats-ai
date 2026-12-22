@@ -1,10 +1,12 @@
+import {liveBoard,verifyLines,inspectLine} from '../api/_lib/parlayLines.js';
+import {bridgeXg} from './football/bridge.mjs';
 // Casos de software aislados. Ningún ejemplo alimenta las publicaciones o el rendimiento.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtempSync,readFileSync,existsSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {leg,joint,study,version,when,iso,day,mxDay,comparePrice,currentTickets} from '../src/utils/parlays.js';
+import {leg,joint,study,version,when,iso,day,mxDay,comparePrice,currentTickets,sensitivity,exposure,quality,marketState} from '../src/utils/parlays.js';
 import {auditParlayLegs} from '../src/utils/parlayAuditor.js';
 import {forecast,finalEvidence} from './football/pilot.mjs';
 import {candidates,footballGames,usGames,usFinals,newTickets,settle,performance} from './parlayEngine.mjs';
@@ -204,7 +206,7 @@ test('NFL y NCAAF solo aceptan datos previos completos, hándicap de medio punto
 });
 
 test('no cambia el hándicap registrado y liquida la línea de cada lado incluso con empate NFL',()=>{
-  const gs=usGames([gridironSample(),gridironSample('nfl','8',0.7)],[],now);
+  const gs=usGames([gridironSample(),gridironSample('nfl','8',0.7)],[],now).map(checked);
   const [ticket]=candidates(gs,now,revision);
   assert.equal(ticket.kind,'nfl');
   assert.deepEqual(ticket.legs.map(l=>l.line),[-3.5,3.5]);
@@ -267,7 +269,7 @@ test('MLB no admite datos ausentes, juegos ambiguos, abridores distintos ni marc
 });
 
 test('cinco deportes, diez parejas distintas, consulta por deporte y fecha, sin mezclar mercados del mismo partido',()=>{
-  const gs=[game,...usGames([gridironSample(),gridironSample('ncaaf','7')],[],now),
+  const gs=[game,...usGames([gridironSample(),gridironSample('ncaaf','7')],[],now).map(checked),
     ...baseballSnapshots([mlbSample()],now),
     {...game,event:'nba-7',sport:'nba',league:'nba',source:'espn-nba',home:'Verde',away:'Blanco',model:[0.6,null,0.4]}];
   const ts=candidates(gs,now,revision);
@@ -282,4 +284,106 @@ test('cinco deportes, diez parejas distintas, consulta por deporte y fecha, sin 
   assert.match(menu('mixto mlb ncaaf',now,data),/MLB \+ NCAAF/);
   assert.match(menu('mixto nba nfl mañana',now,data),/Sin combinaciones/);
   assert.match(menu('cobertura',now,data),/Mixtos disponibles · 10/);
+});
+
+function eventFor(g,line=g.line) {
+  const point=x=>({close:{line:String(x),odds:'-110'}});
+  return {id:g.event.split('-')[1],date:g.start,competitions:[{
+    status:{type:{state:'pre'}},
+    competitors:g.ids.map((id,i)=>({team:{id},homeAway:i?'away':'home'})),
+    odds:[{provider:{name:g.book},pointSpread:{home:point(line),away:point(-line)}}]
+  }]};
+}
+function checked(g) {return {...g,check:inspectLine(g,[eventFor(g)],now)};}
+
+test('consulta CDMX devuelve la fecha más próxima aunque el registro sea anterior',()=>{
+  const later=games.map(g=>({...g,event:g.event+'0',start:iso(when(start)+day)}));
+  const upcoming=candidates(later,now,revision);
+  const data={...feed,games:[...games,...later],tickets:[...upcoming,...tickets]};
+  for (const cmd of ['','2','fútbol','hoy']) {
+    assert.match(menu(cmd,now,data),new RegExp(tickets[0].id));
+    assert.ok(!menu(cmd,now,data).includes(upcoming[0].id));
+  }
+  assert.match(menu('mañana',now,data),new RegExp(upcoming[0].id));
+  assert.match(menu('2026-02-30',now,data),/Fecha inválida/);
+  assert.match(menu('mixto nba desconocido',now,data),/Laboratorio/);
+  assert.match(menu('riesgo hoy',now,data),/2 de 2/);
+  const r=exposure(tickets);
+  assert.deepEqual([r.games,r.total,r.unique,r.shared.length,r.shared[0].count],[2,4,3,1,2]);
+  assert.deepEqual(performance(tickets,[],[]).exposure[date],r);
+  assert.match(quality(same.legs[0],game,now),/5\/4 partidos/);
+});
+
+test('suspende el spread vencido, entero, cambiado o sin confirmar y protege el original', async()=>{
+  const rows=[gridironSample(),gridironSample('nfl','8',0.7)];
+  const gs=usGames(rows,[],now).map(checked);
+  const original=candidates(gs,now,revision);
+  const data={...feed,games:gs,tickets:original};
+  const before=JSON.stringify(data);
+  assert.equal(original.length,1);
+  assert.equal(marketState(gs[0],now+900000),'unverified');
+  assert.equal(marketState({...gs[0],check:{...gs[0].check,at:iso(when(start)-15*60000)}},when(start)-10*60000),'unverified');
+  assert.equal(marketState({...gs[0],check:{...gs[0].check,at:iso(now+1)}},now),'unverified');
+  assert.equal(marketState({...gs[0],check:gs[1].check},now),'unverified');
+  const selected=original[0].legs.map(l=>({sport:l.sport,market:'spread',selection:l.side,line:l.line,
+    date,homeTeam:l.home,awayTeam:l.away}));
+  let calls=0;
+  const read=line=>async()=>{calls++;return Response.json({events:gs.map(g=>eventFor(g,line))});};
+  for (const line of [-3,-4.5,3.5]) {
+    const result=await liveBoard(data,read(line),()=>now);
+    assert.equal(result.tickets.length,0);
+    assert.equal(result.paused.length,1);
+    assert.equal(candidates(result.games,now,revision).length,0);
+    assert.equal(auditParlayLegs(selected,result,now),null);
+    assert.match(menu('validar '+original[0].id,now,result),/cambió el hándicap/);
+    assert.equal((await liveBoard(result,read(-3.5),()=>now)).tickets[0].id,original[0].id);
+  }
+  assert.equal(calls,6);
+  const outage=await liveBoard(data,async()=>{throw Error('offline')},()=>now);
+  assert.equal(outage.tickets.length,0);
+  assert.equal(JSON.stringify(data),before);
+});
+
+test('revisión exige el mismo evento, hora, lados, casa y ambos precios anteriores al inicio',async()=>{
+  const [g]=usGames([gridironSample()],[],now);
+  for(const mutate of [
+    e=>e.id='1', e=>e.date=iso(when(start)+1000), (_,c)=>c.status.type.state='in',
+    (_,c)=>c.status.type.name='STATUS_POSTPONED',
+    (_,c)=>c.competitors[0].team.id='1',(_,c)=>c.odds[0].provider.name='other',
+    (_,c)=>c.odds.push(...c.odds),(_,c)=>delete c.odds[0].pointSpread.away.close.odds,
+    (_,c)=>c.odds[0].pointSpread.away.close.line='-3.5'
+  ]) {
+    const e=eventFor(g);
+    mutate(e,e.competitions[0]);
+    assert.notEqual(inspectLine(g,[e],now).status,'observed');
+  }
+  const [stale]=await verifyLines([g],async()=>Response.json({events:[eventFor(g)]},{headers:{age:'1800'}}),()=>now);
+  assert.equal(marketState(stale,now),'unverified');
+});
+
+test('el enlace de xG respeta revisión, muestra, liga, orden, identidad única y fuente primaria',()=>{
+  const m={id:'soccer-101',gameDate:start,leagueCode:'por.1',home:{name:game.home,espnId:'11'},away:{name:game.away,espnId:'12'}};
+  const input=structuredClone(report);
+  input.events[0].teamIds=game.ids;
+  const apply=(rows,d=input)=>bridgeXg(rows,d,revision,now);
+  const row={...m};
+  assert.equal(apply([row]).linked.length,1);
+  assert.equal(row.teamXg.home.xgFor,rates[0]);
+  assert.equal(row.teamXg.away.id,game.ids[1]);
+  assert.equal(apply([row]).primary,1);
+  for(const extra of [{leagueCode:'mex.w.1'},{gameDate:iso(when(start)+1)},{home:m.away,away:m.home},
+    {isPostponed:true},{home:{...m.home,espnId:'2994'}}]) assert.equal(apply([{...m,...extra}]).linked.length,0);
+  assert.equal(apply([{...m},{...m}]).linked.length,0);
+  for(const extra of [{revision:'b'.repeat(40)},{observedAt:iso(now-day)},{events:report.events},
+    {tables:[...input.tables,input.tables[0]]},{events:[...input.events,{...input.events[0],id:811}]}])
+    assert.equal(apply([{...m}],{...input,...extra}).linked.length,0);
+});
+
+test('sensibilidad usa el mismo lado y línea, sin completar ausencias ni mezclar juegos correlacionados',()=>{
+  const sample={...gridironSample(),defense:0.3};
+  const gs=usGames([sample,gridironSample('nfl','8',0.7)],[],now).map(checked);
+  const [t]=candidates(gs,now,revision);
+  assert.deepEqual(sensitivity(t,gs),['Con el modelo defensivo solo en la selección 2, el boleto pasa de 42.0% a 49.0%.']);
+  assert.deepEqual(sensitivity(same,games),[]);
+  assert.deepEqual(sensitivity(t,gs.map(g=>({...g,line:4.5}))),[]);
 });

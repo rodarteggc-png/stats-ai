@@ -1,6 +1,6 @@
 // api/webhook.js - Webhook interactivo de Telegram para Stats-AI Pro
 import { runAlertEngine, runDailyTelegramAudit, sendTelegramMessage, answerTelegramCallback, generateCheatsheetReport } from '../scripts/alertEngine.js';
-import {auditModel,menu} from './_lib/parlayMenu.js';
+import {auditLiveModel,menuLive} from './_lib/parlayMenu.js';
 import { getApiSportsStatusAll } from '../src/services/apiSports.js';
 import { getOddsApiKeys } from '../src/services/sportsApi.js';
 import { extractTicketSelections, auditTicketLive, formatLiveTicketReport } from './_lib/parlayLive.js';
@@ -62,7 +62,7 @@ const INLINE_FUTURE_MENU = {
 
 async function respondWithLiveTicket(input, chatId, keyboard) {
   const selections = await extractTicketSelections(input, process.env.GEMINI_API_KEY || FALLBACK_GEMINI_KEY);
-  const model = auditModel(selections);
+  const model = await auditLiveModel(selections);
   let report;
   try { report=formatLiveTicketReport(await auditTicketLive(selections)); }
   catch { report='No se pudieron contrastar las cuotas individuales.'; }
@@ -392,7 +392,7 @@ export default async function handler(req, res) {
         return res.status(200).send('OK');
       }
       const cleanArgs=rawText.slice(parlayCommand[0].length).trim();
-      const output=menu(cleanArgs);
+      const output=await menuLive(cleanArgs);
       if (output!==null) {
         await sendReport(output,chatId,KEYBOARD_MENU);
         return res.status(200).send('OK');
