@@ -1,11 +1,11 @@
 {
   "version": "parlay-shadow-v1",
-  "asOf": "2026-12-22T14:39:23.371Z",
-  "revision": "14c1cd7ebb786eaf3cbe004ee4e3ce8d2e73521a",
+  "asOf": "2026-12-22T14:42:29.863Z",
+  "revision": "eb43789b33551b1ef6294c99220683dd6a092835",
   "mode": "experimental",
   "timezone": "America/Mexico_City",
   "coverage": {
-    "football": 21,
+    "football": 19,
     "nba": 3,
     "nfl": 0,
     "ncaaf": 2,
@@ -21,7 +21,7 @@
       "away": "Académico Viseu FC",
       "start": "2026-12-22T18:45:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-22T14:26:52.266Z",
+      "observedAt": "2026-12-22T14:41:41.835Z",
       "model": [
         0.3812,
         0.23022,
@@ -41,33 +41,6 @@
       ]
     },
     {
-      "event": "bz-215608",
-      "sport": "football",
-      "league": 2,
-      "home": "Sporting CP",
-      "away": "Estoril Praia",
-      "start": "2026-12-22T20:45:00.000Z",
-      "source": "bzzoiro",
-      "observedAt": "2026-12-22T14:26:52.266Z",
-      "model": [
-        0.55817,
-        0.22586,
-        0.21597
-      ],
-      "rates": [
-        1.8595000000000002,
-        1.0705
-      ],
-      "n": [
-        4,
-        5
-      ],
-      "ids": [
-        22,
-        33
-      ]
-    },
-    {
       "event": "bz-209695",
       "sport": "football",
       "league": 1,
@@ -75,7 +48,7 @@
       "away": "Leeds United",
       "start": "2026-12-26T12:30:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-22T14:26:52.266Z",
+      "observedAt": "2026-12-22T14:41:41.835Z",
       "model": [
         0.3899,
         0.23933,
@@ -102,7 +75,7 @@
       "away": "Sunderland",
       "start": "2026-12-26T15:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-22T14:26:52.266Z",
+      "observedAt": "2026-12-22T14:41:41.835Z",
       "model": [
         0.41971,
         0.23333,
@@ -129,7 +102,7 @@
       "away": "Brighton & Hove Albion",
       "start": "2026-12-26T15:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-22T14:26:52.266Z",
+      "observedAt": "2026-12-22T14:41:41.835Z",
       "model": [
         0.2413,
         0.21727,
@@ -156,7 +129,7 @@
       "away": "Brentford",
       "start": "2026-12-26T15:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-22T14:26:52.266Z",
+      "observedAt": "2026-12-22T14:41:41.835Z",
       "model": [
         0.31917,
         0.21543,
@@ -183,7 +156,7 @@
       "away": "Bournemouth",
       "start": "2026-12-26T15:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-22T14:26:52.266Z",
+      "observedAt": "2026-12-22T14:41:41.835Z",
       "model": [
         0.42323,
         0.24751,
@@ -210,7 +183,7 @@
       "away": "Liverpool FC",
       "start": "2026-12-26T17:30:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-22T14:26:52.266Z",
+      "observedAt": "2026-12-22T14:41:41.835Z",
       "model": [
         0.32042,
         0.24475,
@@ -237,7 +210,7 @@
       "away": "Manchester City",
       "start": "2026-12-26T20:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-22T14:26:52.266Z",
+      "observedAt": "2026-12-22T14:41:41.835Z",
       "model": [
         0.31856,
         0.25169,
@@ -264,7 +237,7 @@
       "away": "Chelsea",
       "start": "2026-12-27T14:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-22T14:26:52.266Z",
+      "observedAt": "2026-12-22T14:41:41.835Z",
       "model": [
         0.22348,
         0.21108,
@@ -291,7 +264,7 @@
       "away": "CF Estrela Amadora",
       "start": "2026-12-27T15:30:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-22T14:26:52.266Z",
+      "observedAt": "2026-12-22T14:41:41.835Z",
       "model": [
         0.4122,
         0.26453,
@@ -318,7 +291,7 @@
       "away": "Nottingham Forest",
       "start": "2026-12-27T16:30:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-22T14:26:52.266Z",
+      "observedAt": "2026-12-22T14:41:41.835Z",
       "model": [
         0.44546,
         0.21792,
@@ -345,7 +318,7 @@
       "away": "Arsenal",
       "start": "2026-12-27T19:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-22T14:26:52.266Z",
+      "observedAt": "2026-12-22T14:41:41.835Z",
       "model": [
         0.25751,
         0.21682,
@@ -372,7 +345,7 @@
       "away": "Sporting Braga",
       "start": "2026-12-28T18:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-22T14:26:52.266Z",
+      "observedAt": "2026-12-22T14:41:41.835Z",
       "model": [
         0.45745,
         0.24216,
@@ -399,7 +372,7 @@
       "away": "FC Arouca",
       "start": "2026-12-28T18:45:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-22T14:26:52.266Z",
+      "observedAt": "2026-12-22T14:41:41.835Z",
       "model": [
         0.3841,
         0.25683,
@@ -426,7 +399,7 @@
       "away": "CD Nacional",
       "start": "2026-12-28T20:45:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-22T14:26:52.266Z",
+      "observedAt": "2026-12-22T14:41:41.835Z",
       "model": [
         0.53572,
         0.26668,
@@ -453,7 +426,7 @@
       "away": "Famalicão",
       "start": "2026-12-29T18:45:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-22T14:26:52.266Z",
+      "observedAt": "2026-12-22T14:41:41.835Z",
       "model": [
         0.43473,
         0.24934,
@@ -480,7 +453,7 @@
       "away": "Leeds United",
       "start": "2026-12-29T19:30:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-22T14:26:52.266Z",
+      "observedAt": "2026-12-22T14:41:41.835Z",
       "model": [
         0.25031,
         0.25371,
@@ -507,7 +480,7 @@
       "away": "Brighton & Hove Albion",
       "start": "2026-12-29T19:30:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-22T14:26:52.266Z",
+      "observedAt": "2026-12-22T14:41:41.835Z",
       "model": [
         0.32764,
         0.25356,
@@ -534,7 +507,7 @@
       "away": "Manchester City",
       "start": "2026-12-29T20:15:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-22T14:26:52.266Z",
+      "observedAt": "2026-12-22T14:41:41.835Z",
       "model": [
         0.31093,
         0.23073,
@@ -551,33 +524,6 @@
       "ids": [
         20,
         12
-      ]
-    },
-    {
-      "event": "bz-213437",
-      "sport": "football",
-      "league": 2,
-      "home": "Benfica",
-      "away": "Sporting CP",
-      "start": "2026-12-29T20:45:00.000Z",
-      "source": "bzzoiro",
-      "observedAt": "2026-12-22T14:26:52.266Z",
-      "model": [
-        0.58264,
-        0.20282,
-        0.21454
-      ],
-      "rates": [
-        2.1775,
-        1.2605
-      ],
-      "n": [
-        4,
-        4
-      ],
-      "ids": [
-        37,
-        22
       ]
     },
     {
@@ -691,124 +637,6 @@
   "tickets": [
     {
       "version": "parlay-shadow-v1",
-      "id": "d5227cedfe73",
-      "revision": "58003122abaad1c06f38086bc6aba5289ca73ee3",
-      "date": "2026-12-22",
-      "kind": "double",
-      "createdAt": "2026-12-21T22:44:17.692Z",
-      "legs": [
-        {
-          "event": "bz-215608",
-          "sport": "football",
-          "league": 2,
-          "start": "2026-12-22T20:45:00.000Z",
-          "home": "Sporting CP",
-          "away": "Estoril Praia",
-          "source": "bzzoiro",
-          "observedAt": "2026-12-22T14:26:52.266Z",
-          "ids": [
-            22,
-            33
-          ],
-          "market": "dc",
-          "side": "home",
-          "line": null,
-          "p": 0.78403,
-          "period": "90min"
-        },
-        {
-          "event": "bz-215607",
-          "sport": "football",
-          "league": 2,
-          "start": "2026-12-22T18:45:00.000Z",
-          "home": "Sporting Braga",
-          "away": "Académico Viseu FC",
-          "source": "bzzoiro",
-          "observedAt": "2026-12-22T14:26:52.266Z",
-          "ids": [
-            31,
-            3402
-          ],
-          "market": "dc",
-          "side": "away",
-          "line": null,
-          "p": 0.6188,
-          "period": "90min"
-        }
-      ],
-      "p": 0.485158,
-      "without": [
-        0.6188,
-        0.78403
-      ],
-      "method": "independence",
-      "offeredOdds": null,
-      "ev": null,
-      "stake": null,
-      "approved": false,
-      "initial": 0.485158
-    },
-    {
-      "version": "parlay-shadow-v1",
-      "id": "a95ff4a1b7a7",
-      "revision": "58003122abaad1c06f38086bc6aba5289ca73ee3",
-      "date": "2026-12-22",
-      "kind": "same",
-      "createdAt": "2026-12-21T22:44:17.692Z",
-      "legs": [
-        {
-          "event": "bz-215608",
-          "sport": "football",
-          "league": 2,
-          "start": "2026-12-22T20:45:00.000Z",
-          "home": "Sporting CP",
-          "away": "Estoril Praia",
-          "source": "bzzoiro",
-          "observedAt": "2026-12-22T14:26:52.266Z",
-          "ids": [
-            22,
-            33
-          ],
-          "market": "dc",
-          "side": "home",
-          "line": null,
-          "p": 0.78403,
-          "period": "90min"
-        },
-        {
-          "event": "bz-215608",
-          "sport": "football",
-          "league": 2,
-          "start": "2026-12-22T20:45:00.000Z",
-          "home": "Sporting CP",
-          "away": "Estoril Praia",
-          "source": "bzzoiro",
-          "observedAt": "2026-12-22T14:26:52.266Z",
-          "ids": [
-            22,
-            33
-          ],
-          "market": "goals",
-          "side": "over",
-          "line": 1.5,
-          "p": 0.79015,
-          "period": "90min"
-        }
-      ],
-      "p": 0.631341,
-      "without": [
-        0.79015,
-        0.78403
-      ],
-      "method": "score",
-      "offeredOdds": null,
-      "ev": null,
-      "stake": null,
-      "approved": false,
-      "initial": 0.631341
-    },
-    {
-      "version": "parlay-shadow-v1",
       "id": "c76dcd072c68",
       "revision": "58003122abaad1c06f38086bc6aba5289ca73ee3",
       "date": "2026-12-26",
@@ -823,7 +651,7 @@
           "home": "Fulham",
           "away": "Brighton & Hove Albion",
           "source": "bzzoiro",
-          "observedAt": "2026-12-22T14:26:52.266Z",
+          "observedAt": "2026-12-22T14:41:41.835Z",
           "ids": [
             6,
             5
@@ -842,7 +670,7 @@
           "home": "Newcastle United",
           "away": "Manchester City",
           "source": "bzzoiro",
-          "observedAt": "2026-12-22T14:26:52.266Z",
+          "observedAt": "2026-12-22T14:41:41.835Z",
           "ids": [
             4,
             12
@@ -882,7 +710,7 @@
           "home": "Fulham",
           "away": "Brighton & Hove Albion",
           "source": "bzzoiro",
-          "observedAt": "2026-12-22T14:26:52.266Z",
+          "observedAt": "2026-12-22T14:41:41.835Z",
           "ids": [
             6,
             5
@@ -901,7 +729,7 @@
           "home": "Newcastle United",
           "away": "Manchester City",
           "source": "bzzoiro",
-          "observedAt": "2026-12-22T14:26:52.266Z",
+          "observedAt": "2026-12-22T14:41:41.835Z",
           "ids": [
             4,
             12
@@ -920,7 +748,7 @@
           "home": "Ipswich Town",
           "away": "Brentford",
           "source": "bzzoiro",
-          "observedAt": "2026-12-22T14:26:52.266Z",
+          "observedAt": "2026-12-22T14:41:41.835Z",
           "ids": [
             200,
             16
@@ -939,7 +767,7 @@
           "home": "Hull City",
           "away": "Liverpool FC",
           "source": "bzzoiro",
-          "observedAt": "2026-12-22T14:26:52.266Z",
+          "observedAt": "2026-12-22T14:41:41.835Z",
           "ids": [
             204,
             1
@@ -981,7 +809,7 @@
           "home": "Fulham",
           "away": "Brighton & Hove Albion",
           "source": "bzzoiro",
-          "observedAt": "2026-12-22T14:26:52.266Z",
+          "observedAt": "2026-12-22T14:41:41.835Z",
           "ids": [
             6,
             5
@@ -1000,7 +828,7 @@
           "home": "Fulham",
           "away": "Brighton & Hove Albion",
           "source": "bzzoiro",
-          "observedAt": "2026-12-22T14:26:52.266Z",
+          "observedAt": "2026-12-22T14:41:41.835Z",
           "ids": [
             6,
             5
@@ -1040,7 +868,7 @@
           "home": "Fulham",
           "away": "Brighton & Hove Albion",
           "source": "bzzoiro",
-          "observedAt": "2026-12-22T14:26:52.266Z",
+          "observedAt": "2026-12-22T14:41:41.835Z",
           "ids": [
             6,
             5
@@ -1059,7 +887,7 @@
           "home": "Newcastle United",
           "away": "Manchester City",
           "source": "bzzoiro",
-          "observedAt": "2026-12-22T14:26:52.266Z",
+          "observedAt": "2026-12-22T14:41:41.835Z",
           "ids": [
             4,
             12
@@ -1078,7 +906,7 @@
           "home": "Ipswich Town",
           "away": "Brentford",
           "source": "bzzoiro",
-          "observedAt": "2026-12-22T14:26:52.266Z",
+          "observedAt": "2026-12-22T14:41:41.835Z",
           "ids": [
             200,
             16
@@ -1119,7 +947,7 @@
           "home": "Coventry City",
           "away": "Chelsea",
           "source": "bzzoiro",
-          "observedAt": "2026-12-22T14:26:52.266Z",
+          "observedAt": "2026-12-22T14:41:41.835Z",
           "ids": [
             203,
             13
@@ -1138,7 +966,7 @@
           "home": "Crystal Palace",
           "away": "Arsenal",
           "source": "bzzoiro",
-          "observedAt": "2026-12-22T14:26:52.266Z",
+          "observedAt": "2026-12-22T14:41:41.835Z",
           "ids": [
             14,
             18
@@ -1178,7 +1006,7 @@
           "home": "Coventry City",
           "away": "Chelsea",
           "source": "bzzoiro",
-          "observedAt": "2026-12-22T14:26:52.266Z",
+          "observedAt": "2026-12-22T14:41:41.835Z",
           "ids": [
             203,
             13
@@ -1197,7 +1025,7 @@
           "home": "Crystal Palace",
           "away": "Arsenal",
           "source": "bzzoiro",
-          "observedAt": "2026-12-22T14:26:52.266Z",
+          "observedAt": "2026-12-22T14:41:41.835Z",
           "ids": [
             14,
             18
@@ -1216,7 +1044,7 @@
           "home": "Santa Clara",
           "away": "CF Estrela Amadora",
           "source": "bzzoiro",
-          "observedAt": "2026-12-22T14:26:52.266Z",
+          "observedAt": "2026-12-22T14:41:41.835Z",
           "ids": [
             28,
             34
@@ -1235,7 +1063,7 @@
           "home": "Manchester United",
           "away": "Nottingham Forest",
           "source": "bzzoiro",
-          "observedAt": "2026-12-22T14:26:52.266Z",
+          "observedAt": "2026-12-22T14:41:41.835Z",
           "ids": [
             17,
             15
@@ -1277,7 +1105,7 @@
           "home": "Coventry City",
           "away": "Chelsea",
           "source": "bzzoiro",
-          "observedAt": "2026-12-22T14:26:52.266Z",
+          "observedAt": "2026-12-22T14:41:41.835Z",
           "ids": [
             203,
             13
@@ -1296,7 +1124,7 @@
           "home": "Coventry City",
           "away": "Chelsea",
           "source": "bzzoiro",
-          "observedAt": "2026-12-22T14:26:52.266Z",
+          "observedAt": "2026-12-22T14:41:41.835Z",
           "ids": [
             203,
             13
@@ -1336,7 +1164,7 @@
           "home": "Coventry City",
           "away": "Chelsea",
           "source": "bzzoiro",
-          "observedAt": "2026-12-22T14:26:52.266Z",
+          "observedAt": "2026-12-22T14:41:41.835Z",
           "ids": [
             203,
             13
@@ -1355,7 +1183,7 @@
           "home": "Crystal Palace",
           "away": "Arsenal",
           "source": "bzzoiro",
-          "observedAt": "2026-12-22T14:26:52.266Z",
+          "observedAt": "2026-12-22T14:41:41.835Z",
           "ids": [
             14,
             18
@@ -1374,7 +1202,7 @@
           "home": "Santa Clara",
           "away": "CF Estrela Amadora",
           "source": "bzzoiro",
-          "observedAt": "2026-12-22T14:26:52.266Z",
+          "observedAt": "2026-12-22T14:41:41.835Z",
           "ids": [
             28,
             34
@@ -1415,7 +1243,7 @@
           "home": "FC Porto",
           "away": "CD Nacional",
           "source": "bzzoiro",
-          "observedAt": "2026-12-22T14:26:52.266Z",
+          "observedAt": "2026-12-22T14:41:41.835Z",
           "ids": [
             35,
             23
@@ -1434,7 +1262,7 @@
           "home": "CS Marítimo",
           "away": "Sporting Braga",
           "source": "bzzoiro",
-          "observedAt": "2026-12-22T14:26:52.266Z",
+          "observedAt": "2026-12-22T14:41:41.835Z",
           "ids": [
             1311,
             31
@@ -1474,7 +1302,7 @@
           "home": "CS Marítimo",
           "away": "Sporting Braga",
           "source": "bzzoiro",
-          "observedAt": "2026-12-22T14:26:52.266Z",
+          "observedAt": "2026-12-22T14:41:41.835Z",
           "ids": [
             1311,
             31
@@ -1493,7 +1321,7 @@
           "home": "CS Marítimo",
           "away": "Sporting Braga",
           "source": "bzzoiro",
-          "observedAt": "2026-12-22T14:26:52.266Z",
+          "observedAt": "2026-12-22T14:41:41.835Z",
           "ids": [
             1311,
             31
@@ -1533,7 +1361,7 @@
           "home": "FC Porto",
           "away": "CD Nacional",
           "source": "bzzoiro",
-          "observedAt": "2026-12-22T14:26:52.266Z",
+          "observedAt": "2026-12-22T14:41:41.835Z",
           "ids": [
             35,
             23
@@ -1552,7 +1380,7 @@
           "home": "CS Marítimo",
           "away": "Sporting Braga",
           "source": "bzzoiro",
-          "observedAt": "2026-12-22T14:26:52.266Z",
+          "observedAt": "2026-12-22T14:41:41.835Z",
           "ids": [
             1311,
             31
@@ -1571,7 +1399,7 @@
           "home": "Gil Vicente",
           "away": "FC Arouca",
           "source": "bzzoiro",
-          "observedAt": "2026-12-22T14:26:52.266Z",
+          "observedAt": "2026-12-22T14:41:41.835Z",
           "ids": [
             24,
             25
@@ -1595,361 +1423,6 @@
       "stake": null,
       "approved": false,
       "initial": 0.362366
-    },
-    {
-      "version": "parlay-shadow-v1",
-      "id": "b6c1a2b4436d",
-      "revision": "58003122abaad1c06f38086bc6aba5289ca73ee3",
-      "date": "2026-12-29",
-      "kind": "double",
-      "createdAt": "2026-12-21T22:44:17.692Z",
-      "legs": [
-        {
-          "event": "bz-213437",
-          "sport": "football",
-          "league": 2,
-          "start": "2026-12-29T20:45:00.000Z",
-          "home": "Benfica",
-          "away": "Sporting CP",
-          "source": "bzzoiro",
-          "observedAt": "2026-12-22T14:26:52.266Z",
-          "ids": [
-            37,
-            22
-          ],
-          "market": "dc",
-          "side": "home",
-          "line": null,
-          "p": 0.78546,
-          "period": "90min"
-        },
-        {
-          "event": "bz-209710",
-          "sport": "football",
-          "league": 1,
-          "start": "2026-12-29T19:30:00.000Z",
-          "home": "Hull City",
-          "away": "Leeds United",
-          "source": "bzzoiro",
-          "observedAt": "2026-12-22T14:26:52.266Z",
-          "ids": [
-            204,
-            19
-          ],
-          "market": "dc",
-          "side": "away",
-          "line": null,
-          "p": 0.74969,
-          "period": "90min"
-        }
-      ],
-      "p": 0.588852,
-      "without": [
-        0.74969,
-        0.78546
-      ],
-      "method": "independence",
-      "offeredOdds": null,
-      "ev": null,
-      "stake": null,
-      "approved": false,
-      "initial": 0.588852
-    },
-    {
-      "version": "parlay-shadow-v1",
-      "id": "458dd95f5c2a",
-      "revision": "58003122abaad1c06f38086bc6aba5289ca73ee3",
-      "date": "2026-12-29",
-      "kind": "four",
-      "createdAt": "2026-12-21T22:44:17.692Z",
-      "legs": [
-        {
-          "event": "bz-213437",
-          "sport": "football",
-          "league": 2,
-          "start": "2026-12-29T20:45:00.000Z",
-          "home": "Benfica",
-          "away": "Sporting CP",
-          "source": "bzzoiro",
-          "observedAt": "2026-12-22T14:26:52.266Z",
-          "ids": [
-            37,
-            22
-          ],
-          "market": "dc",
-          "side": "home",
-          "line": null,
-          "p": 0.78546,
-          "period": "90min"
-        },
-        {
-          "event": "bz-209710",
-          "sport": "football",
-          "league": 1,
-          "start": "2026-12-29T19:30:00.000Z",
-          "home": "Hull City",
-          "away": "Leeds United",
-          "source": "bzzoiro",
-          "observedAt": "2026-12-22T14:26:52.266Z",
-          "ids": [
-            204,
-            19
-          ],
-          "market": "dc",
-          "side": "away",
-          "line": null,
-          "p": 0.74969,
-          "period": "90min"
-        },
-        {
-          "event": "bz-209708",
-          "sport": "football",
-          "league": 1,
-          "start": "2026-12-29T20:15:00.000Z",
-          "home": "Everton",
-          "away": "Manchester City",
-          "source": "bzzoiro",
-          "observedAt": "2026-12-22T14:26:52.266Z",
-          "ids": [
-            20,
-            12
-          ],
-          "market": "dc",
-          "side": "away",
-          "line": null,
-          "p": 0.68907,
-          "period": "90min"
-        },
-        {
-          "event": "bz-209714",
-          "sport": "football",
-          "league": 1,
-          "start": "2026-12-29T19:30:00.000Z",
-          "home": "Tottenham Hotspur",
-          "away": "Brighton & Hove Albion",
-          "source": "bzzoiro",
-          "observedAt": "2026-12-22T14:26:52.266Z",
-          "ids": [
-            9,
-            5
-          ],
-          "market": "dc",
-          "side": "away",
-          "line": null,
-          "p": 0.67236,
-          "period": "90min"
-        }
-      ],
-      "p": 0.272817,
-      "without": [
-        0.347334,
-        0.363906,
-        0.39592,
-        0.40576
-      ],
-      "method": "independence",
-      "offeredOdds": null,
-      "ev": null,
-      "stake": null,
-      "approved": false,
-      "initial": 0.272817
-    },
-    {
-      "version": "parlay-shadow-v1",
-      "id": "b309036b4747",
-      "revision": "58003122abaad1c06f38086bc6aba5289ca73ee3",
-      "date": "2026-12-29",
-      "kind": "same",
-      "createdAt": "2026-12-21T22:44:17.692Z",
-      "legs": [
-        {
-          "event": "bz-213437",
-          "sport": "football",
-          "league": 2,
-          "start": "2026-12-29T20:45:00.000Z",
-          "home": "Benfica",
-          "away": "Sporting CP",
-          "source": "bzzoiro",
-          "observedAt": "2026-12-22T14:26:52.266Z",
-          "ids": [
-            37,
-            22
-          ],
-          "market": "dc",
-          "side": "home",
-          "line": null,
-          "p": 0.78546,
-          "period": "90min"
-        },
-        {
-          "event": "bz-213437",
-          "sport": "football",
-          "league": 2,
-          "start": "2026-12-29T20:45:00.000Z",
-          "home": "Benfica",
-          "away": "Sporting CP",
-          "source": "bzzoiro",
-          "observedAt": "2026-12-22T14:26:52.266Z",
-          "ids": [
-            37,
-            22
-          ],
-          "market": "goals",
-          "side": "over",
-          "line": 1.5,
-          "p": 0.857412,
-          "period": "90min"
-        }
-      ],
-      "p": 0.68337,
-      "without": [
-        0.857412,
-        0.78546
-      ],
-      "method": "score",
-      "offeredOdds": null,
-      "ev": null,
-      "stake": null,
-      "approved": false,
-      "initial": 0.68337
-    },
-    {
-      "version": "parlay-shadow-v1",
-      "id": "30caf61ca3c8",
-      "revision": "58003122abaad1c06f38086bc6aba5289ca73ee3",
-      "date": "2026-12-29",
-      "kind": "triple",
-      "createdAt": "2026-12-21T22:44:17.692Z",
-      "legs": [
-        {
-          "event": "bz-213437",
-          "sport": "football",
-          "league": 2,
-          "start": "2026-12-29T20:45:00.000Z",
-          "home": "Benfica",
-          "away": "Sporting CP",
-          "source": "bzzoiro",
-          "observedAt": "2026-12-22T14:26:52.266Z",
-          "ids": [
-            37,
-            22
-          ],
-          "market": "dc",
-          "side": "home",
-          "line": null,
-          "p": 0.78546,
-          "period": "90min"
-        },
-        {
-          "event": "bz-209710",
-          "sport": "football",
-          "league": 1,
-          "start": "2026-12-29T19:30:00.000Z",
-          "home": "Hull City",
-          "away": "Leeds United",
-          "source": "bzzoiro",
-          "observedAt": "2026-12-22T14:26:52.266Z",
-          "ids": [
-            204,
-            19
-          ],
-          "market": "dc",
-          "side": "away",
-          "line": null,
-          "p": 0.74969,
-          "period": "90min"
-        },
-        {
-          "event": "bz-209708",
-          "sport": "football",
-          "league": 1,
-          "start": "2026-12-29T20:15:00.000Z",
-          "home": "Everton",
-          "away": "Manchester City",
-          "source": "bzzoiro",
-          "observedAt": "2026-12-22T14:26:52.266Z",
-          "ids": [
-            20,
-            12
-          ],
-          "market": "dc",
-          "side": "away",
-          "line": null,
-          "p": 0.68907,
-          "period": "90min"
-        }
-      ],
-      "p": 0.40576,
-      "without": [
-        0.516589,
-        0.541237,
-        0.588852
-      ],
-      "method": "independence",
-      "offeredOdds": null,
-      "ev": null,
-      "stake": null,
-      "approved": false,
-      "initial": 0.40576
-    },
-    {
-      "version": "parlay-shadow-v1",
-      "id": "61aa3b8c2ad1",
-      "revision": "e1850733dafaea57572e626683e39d4a2968b774",
-      "date": "2026-12-22",
-      "kind": "mixed",
-      "createdAt": "2026-12-22T04:26:40.805Z",
-      "legs": [
-        {
-          "event": "bz-215608",
-          "sport": "football",
-          "league": 2,
-          "start": "2026-12-22T20:45:00.000Z",
-          "home": "Sporting CP",
-          "away": "Estoril Praia",
-          "source": "bzzoiro",
-          "observedAt": "2026-12-22T14:26:52.266Z",
-          "ids": [
-            22,
-            33
-          ],
-          "market": "dc",
-          "side": "home",
-          "line": null,
-          "p": 0.78403,
-          "period": "90min"
-        },
-        {
-          "event": "nba-401910169",
-          "sport": "nba",
-          "league": "nba",
-          "start": "2026-12-23T00:00Z",
-          "home": "Washington Wizards",
-          "away": "Toronto Raptors",
-          "source": "espn-nba",
-          "observedAt": "2026-12-22T04:26:39.692Z",
-          "ids": [
-            "27",
-            "28"
-          ],
-          "market": "winner",
-          "side": "away",
-          "line": null,
-          "p": 0.586,
-          "period": "incl_ot"
-        }
-      ],
-      "p": 0.459442,
-      "without": [
-        0.586,
-        0.78403
-      ],
-      "method": "independence",
-      "offeredOdds": null,
-      "ev": null,
-      "stake": null,
-      "approved": false,
-      "initial": 0.459442
     },
     {
       "version": "parlay-shadow-v1",
@@ -2009,65 +1482,6 @@
       "stake": null,
       "approved": false,
       "initial": 0.317026
-    },
-    {
-      "version": "parlay-shadow-v1",
-      "id": "a2faef68a551",
-      "revision": "14c1cd7ebb786eaf3cbe004ee4e3ce8d2e73521a",
-      "date": "2026-12-22",
-      "kind": "mixed",
-      "createdAt": "2026-12-22T14:39:23.371Z",
-      "legs": [
-        {
-          "event": "bz-215608",
-          "sport": "football",
-          "league": 2,
-          "start": "2026-12-22T20:45:00.000Z",
-          "home": "Sporting CP",
-          "away": "Estoril Praia",
-          "source": "bzzoiro",
-          "observedAt": "2026-12-22T14:26:52.266Z",
-          "ids": [
-            22,
-            33
-          ],
-          "market": "dc",
-          "side": "home",
-          "line": null,
-          "p": 0.78403,
-          "period": "90min"
-        },
-        {
-          "event": "ncaaf-401874410",
-          "sport": "ncaaf",
-          "league": "ncaaf",
-          "start": "2026-12-22T22:00Z",
-          "home": "Georgia Southern Eagles",
-          "away": "Toledo Rockets",
-          "source": "espn-ncaaf",
-          "observedAt": "2026-12-21T22:56:34.398Z",
-          "ids": [
-            "290",
-            "2649"
-          ],
-          "market": "spread",
-          "side": "away",
-          "line": 10.5,
-          "p": 0.634,
-          "period": "incl_ot"
-        }
-      ],
-      "p": 0.497075,
-      "without": [
-        0.634,
-        0.78403
-      ],
-      "method": "independence",
-      "offeredOdds": null,
-      "ev": null,
-      "stake": null,
-      "approved": false,
-      "initial": 0.497075
     },
     {
       "version": "parlay-shadow-v1",

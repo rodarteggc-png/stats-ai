@@ -2,7 +2,7 @@
   "version": "parlay-shadow-v1",
   "total": {
     "registered": 23,
-    "confirmed": 19,
+    "confirmed": 23,
     "settled": 1,
     "pending": 22,
     "wins": 1,
@@ -31,7 +31,7 @@
     },
     "football+ncaaf": {
       "registered": 1,
-      "confirmed": 0,
+      "confirmed": 1,
       "settled": 0,
       "pending": 1,
       "wins": 0,
@@ -45,7 +45,7 @@
     },
     "nba+ncaaf": {
       "registered": 1,
-      "confirmed": 0,
+      "confirmed": 1,
       "settled": 0,
       "pending": 1,
       "wins": 0,
@@ -61,7 +61,7 @@
   "byKind": {
     "nba": {
       "registered": 2,
-      "confirmed": 1,
+      "confirmed": 2,
       "settled": 1,
       "pending": 1,
       "wins": 1,
@@ -131,7 +131,7 @@
     },
     "mixed": {
       "registered": 3,
-      "confirmed": 1,
+      "confirmed": 3,
       "settled": 0,
       "pending": 3,
       "wins": 0,
@@ -145,7 +145,7 @@
     },
     "ncaaf": {
       "registered": 1,
-      "confirmed": 0,
+      "confirmed": 1,
       "settled": 0,
       "pending": 1,
       "wins": 0,
