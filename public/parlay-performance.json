@@ -131,20 +131,46 @@
           "count": 2
         }
       ]
+    },
+    "2026-12-30": {
+      "tickets": 4,
+      "games": 4,
+      "total": 11,
+      "unique": 5,
+      "shared": [
+        {
+          "event": "bz-209711",
+          "home": "Ipswich Town",
+          "away": "Chelsea",
+          "count": 4
+        },
+        {
+          "event": "bz-215611",
+          "home": "Estoril Praia",
+          "away": "FC Alverca",
+          "count": 3
+        },
+        {
+          "event": "bz-209709",
+          "home": "Fulham",
+          "away": "Arsenal",
+          "count": 2
+        }
+      ]
     }
   },
   "total": {
-    "registered": 23,
+    "registered": 27,
     "confirmed": 23,
-    "settled": 1,
-    "pending": 22,
-    "wins": 1,
-    "losses": 0,
-    "hitRate": 1,
-    "expected": 0.626046,
-    "brier": 0.139841594116,
-    "missedOne": 0,
-    "legHitRate": 1,
+    "settled": 3,
+    "pending": 24,
+    "wins": 2,
+    "losses": 1,
+    "hitRate": 0.6666666666666666,
+    "expected": 0.5808483333333333,
+    "brier": 0.17037644578699998,
+    "missedOne": 1,
+    "legHitRate": 0.8333333333333334,
     "roi": null
   },
   "byPair": {
@@ -207,38 +233,38 @@
       "roi": null
     },
     "double": {
-      "registered": 5,
+      "registered": 6,
       "confirmed": 5,
-      "settled": 0,
+      "settled": 1,
       "pending": 5,
       "wins": 0,
-      "losses": 0,
-      "hitRate": null,
-      "expected": null,
-      "brier": null,
-      "missedOne": 0,
-      "legHitRate": null,
+      "losses": 1,
+      "hitRate": 0,
+      "expected": 0.485158,
+      "brier": 0.23537828496399998,
+      "missedOne": 1,
+      "legHitRate": 0.5,
       "roi": null
     },
     "same": {
-      "registered": 5,
+      "registered": 6,
       "confirmed": 5,
-      "settled": 0,
+      "settled": 1,
       "pending": 5,
-      "wins": 0,
+      "wins": 1,
       "losses": 0,
-      "hitRate": null,
-      "expected": null,
-      "brier": null,
+      "hitRate": 1,
+      "expected": 0.631341,
+      "brier": 0.13590945828099996,
       "missedOne": 0,
-      "legHitRate": null,
+      "legHitRate": 1,
       "roi": null
     },
     "four": {
-      "registered": 3,
+      "registered": 4,
       "confirmed": 3,
       "settled": 0,
-      "pending": 3,
+      "pending": 4,
       "wins": 0,
       "losses": 0,
       "hitRate": null,
@@ -249,10 +275,10 @@
       "roi": null
     },
     "triple": {
-      "registered": 4,
+      "registered": 5,
       "confirmed": 4,
       "settled": 0,
-      "pending": 4,
+      "pending": 5,
       "wins": 0,
       "losses": 0,
       "hitRate": null,
