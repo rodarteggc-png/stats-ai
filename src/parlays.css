@@ -42,3 +42,5 @@
   .pl-types button{font-size:13px;padding:8px 11px}
   .pl-lab input{font-size:16px}
 }
+.pl-coverage{display:flex;gap:8px 18px;align-items:center;flex-wrap:wrap;margin:0 0 18px;padding:12px 0;border-block:1px solid var(--pl-line);font-size:13px}
+.pl-coverage span b{color:var(--pl-mint);padding-left:4px}

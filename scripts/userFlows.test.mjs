@@ -619,7 +619,9 @@ test('el boton de 48 horas muestra el menú por deporte y el callback ejecuta en
     assert.ok(menu.reply_markup.inline_keyboard.flat().some((button) => button.callback_data === 'futuro_nfl'));
     assert.ok(menu.reply_markup.inline_keyboard.flat().some((button) => button.callback_data === 'futuro_all'));
     assert.match(menu.text, /48 HORAS/);
-    // El callback futuro_all corre el escaneo (futbol + NFL + NBA) y entrega el reporte.
+    for (const id of ['futuro_ncaaf','futuro_mlb']) {
+      assert.ok(menu.reply_markup.inline_keyboard.flat().some(button=>button.callback_data===id));
+    }
     const firstReport = sent.length;
     await deliverCallback('futuro_all');
     assert.ok(mock.calls.length > 0 && mock.calls.length <= 30);
@@ -627,6 +629,8 @@ test('el boton de 48 horas muestra el menú por deporte y el callback ejecuta en
     assert.ok(privateReports.every(payload => payload.chat_id === 123 && payload.text.length < 4096));
     assert.ok(privateReports.some(payload => payload.text.includes('VIP | PROXIMAS 48 HORAS')));
     assert.ok(privateReports.some(payload => payload.text.includes('MULTIDEPORTE')));
+    assert.ok(privateReports.some(payload => payload.text.includes('NCAAF') && payload.text.includes('MLB')));
+    assert.ok(privateReports.every(payload=>!payload.text.includes('Cuota multiplicada')));
     assert.ok(privateReports.some(payload => payload.text.includes('no picks oficiales')));
   } finally {
     globalThis.fetch = originalFetch;
@@ -804,7 +808,7 @@ test('el futuro carga solo los deportes pedidos y marca los demas como no solici
   assert.ok(requested.some((u) => u.includes('football/nfl/scoreboard')));
 });
 
-test('futuro_all carga futbol, NFL y NBA y excluye NCAAF y MLB', async () => {
+test('un filtro limitado a futbol, NFL y NBA excluye NCAAF y MLB', async () => {
   const requested = [];
   const emptyFetch = async (input) => {
     const url = new URL(input);

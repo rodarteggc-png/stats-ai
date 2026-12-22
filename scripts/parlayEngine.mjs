@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto';
-import {day, fresh, iso, when, mxDay, norm, leg, study, probability, version} from '../src/utils/parlays.js';
+import {day, fresh, iso, when, mxDay, norm, leg, study, probability, version, sports, spreadSport, duo} from '../src/utils/parlays.js';
 import {unique,validId} from './football/history.mjs';
 import {decimal} from '../src/utils/espnEvidence.js';
 import {forecast} from './football/pilot.mjs';
@@ -34,41 +34,61 @@ export function footballGames(report,now) {
   return result;
 }
 
-export function nbaGames(rows,boards,now) {
+// El modelo congelado del fútbol americano mide cobertura del hándicap.
+// Una línea de medio punto garantiza que ambos lados sean complementarios.
+function gridironEvidence(r,now) {
+  const e=r.evidence;
+  if (e?.sport!==r.sport || e.espnLeague!==(r.sport==='nfl'?'nfl':'college-football') ||
+      r.market!=='spread' || !Number.isFinite(r.line) || Math.abs(r.line%1)!==0.5 ||
+      !fresh(e.observedAt,now) || when(e.observedAt)>when(r.observedAt) ||
+      !Array.isArray(e.teams) || !e.teams.every(t=>t && [t.ypp,t.yppAllowed,t.hoursBetweenStarts].every(x=>Number.isFinite(x)&&x>0) &&
+        Number.isFinite(t.turnoverDiff) && fresh(t.statsAt,when(r.observedAt)) &&
+        (r.sport!=='nfl' || (fresh(t.injuriesAt,when(r.observedAt)) && when(r.observedAt)-when(t.injuriesAt)<=10800000)))) return false;
+  return true;
+}
+
+export function usGames(rows,boards,now) {
   const latest=new Map();
   for (const r of rows) {
-    if (!Array.isArray(r?.evidence?.teams) || !Array.isArray(r?.ratings?.teams)) continue;
+    if (!r || !['nba','nfl','ncaaf'].includes(r.sport) || !Array.isArray(r.evidence?.teams)) continue;
     const ids=r.evidence.teams.map(t=>t?.id);
-    if (r.sport!=='nba' || r.event!=='nba-'+r.evidence?.espnEventId || r.event!==r.evidence?.eventId ||
-        r.market!=='moneyline' || r.line!==null || r.side!=='home' || !probability(r.base) ||
+    const gridiron=spreadSport(r.sport);
+    if (gridiron ? !gridironEvidence(r,now) :
+      (r.market!=='moneyline' || r.line!==null || !Array.isArray(r.ratings?.teams) ||
+       !r.ratings.teams.every(t=>t?.source==='live-espn') || r.ratings.teams.length!==2)) continue;
+    if (!/^\d+$/.test(r.evidence.espnEventId) || r.event!==r.sport+'-'+r.evidence.espnEventId ||
+        r.event!==r.evidence.eventId || r.side!=='home' || !probability(r.base) ||
         !upcoming(r.start,now) || !fresh(r.observedAt,now) || !r.provider ||
         !Array.isArray(r.prices) || r.prices.length!==2 || !r.prices.every(n=>decimal(n)) ||
-        ids?.length!==2 || !ids.every(x=>/^\d+$/.test(x)) || ids[0]===ids[1] ||
-        !r.ratings.teams.every(t=>t?.source==='live-espn') || r.ratings.teams.length!==2) continue;
+        ids.length!==2 || !ids.every(x=>/^\d+$/.test(x)) || ids[0]===ids[1]) continue;
     const age=when(r.observedAt)-when(r.evidence.oddsFetchedAt);
     if (!(age>=0 && age<=900000)) continue;
-    const options=boards.filter(b=>b.sport==='nba' && 'nba-'+b.event===r.event &&
+    const options=boards.filter(b=>b.sport===r.sport && b.sport+'-'+b.event===r.event &&
       b.gameDate===r.start && eq(b.ids,ids) && when(b.capturedAt)<=now && when(b.capturedAt)<when(r.start)).map(b=>b.teams);
     if (r.teamNames) options.push(r.teamNames);
     const names=options[0];
     if (!Array.isArray(names) || names.length!==2 || !names.every(safeTeam) ||
         norm(names[0])===norm(names[1]) || !options.every(o=>eq(o,names))) continue;
-    if (latest.has(r.event) && when(latest.get(r.event).observedAt)>=when(r.observedAt)) continue;
-    latest.set(r.event,{event:r.event,sport:'nba',league:'nba',home:names[0],away:names[1],ids,
-      start:r.start,source:'espn-nba',observedAt:r.observedAt,model:[r.base,null,1-r.base]});
+    const g={event:r.event,sport:r.sport,league:r.sport,home:names[0],away:names[1],ids,
+      start:r.start,source:'espn-'+r.sport,observedAt:r.observedAt,model:[r.base,null,1-r.base],
+      ...(gridiron?{line:r.line}:{}),book:r.provider,oddsAt:r.evidence.oddsFetchedAt};
+    const old=latest.get(r.event);
+    if (!old || when(g.observedAt)>when(old.game.observedAt)) latest.set(g.event,{game:g});
+    else if (when(g.observedAt)===when(old.game.observedAt) && !eq(old.game,g)) old.conflict=true;
   }
-  return [...latest.values()];
+  return [...latest.values()].filter(x=>!x.conflict).map(x=>x.game);
 }
 
-const best = g=>leg(g,g.sport==='football'?'dc':'winner',g.model[0]>=g.model[2]?'home':'away');
+const best=g=>leg(g,g.sport==='football'?'dc':spreadSport(g.sport)?'spread':'winner',
+  g.model[0]>=g.model[2]?'home':'away');
 const rank = (a,b)=>b.p-a.p || a.event.localeCompare(b.event);
-const identity = t=>[t.date,t.kind].join('/');
+const identity = t=>[t.date,t.kind,t.kind==='mixed'?duo(t):''].join('/');
 export function candidates(games,now,revision) {
   const tickets=[];
   for (const [date,group] of Object.entries(Object.groupBy(games,g=>mxDay(when(g.start))))) {
     const ranked=group.map(best).filter(Boolean).sort(rank);
     const soccer=ranked.filter(l=>l.sport==='football');
-    const nba=ranked.filter(l=>l.sport==='nba');
+    const groups=Object.groupBy(ranked,l=>l.sport);
     const add=(kind,legs)=>{
       const stats=study(legs,group);
       if (!stats) return;
@@ -78,8 +98,11 @@ export function candidates(games,now,revision) {
     for (const [kind,n] of [['double',2],['triple',3],['four',4]]) {
       if (soccer.length>=n) add(kind,soccer.slice(0,n));
     }
-    if (nba.length>=2) add('nba',nba.slice(0,2));
-    if (soccer.length && nba.length) add('mixed',[soccer[0],nba[0]]);
+    const available=Object.keys(sports).filter(s=>groups[s]?.length);
+    for (const [i,s] of available.entries()) {
+      if (s!=='football' && groups[s].length>=2) add(s,groups[s].slice(0,2));
+      for (const other of available.slice(i+1)) add('mixed',[groups[s][0],groups[other][0]]);
+    }
     const same=soccer.map(l=>{
       const goal=leg(group.find(g=>g.event===l.event),'goals','over');
       const stats=study([l,goal],group);
@@ -99,12 +122,12 @@ export function newTickets(existing,planned) {
   });
 }
 
-export function nbaFinals(results) {
+export function usFinals(results) {
   return results.flatMap(f=>{
-    if (f.source!=='espn' || !/^nba-\d+$/.test(f.event) || !Array.isArray(f.score) || f.score.length!==2 ||
-        !f.score.every(s=>Number.isSafeInteger(s)&&s>=0) || f.score[0]===f.score[1]) return [];
+    if (f.source!=='espn' || !/^(nba|nfl|ncaaf)-\d+$/.test(f.event) || !Array.isArray(f.score) || f.score.length!==2 ||
+        !f.score.every(s=>Number.isSafeInteger(s)&&s>=0) || (f.event.startsWith('nba-') && f.score[0]===f.score[1])) return [];
     return [{event:f.event,ids:f.teamIds,start:f.start,source:f.source,observedAt:f.observedAt,
-      winner:f.score[0]>f.score[1]?'home':'away'}];
+      score:f.score,winner:f.score[0]===f.score[1]?'draw':f.score[0]>f.score[1]?'home':'away'}];
   });
 }
 
@@ -123,13 +146,23 @@ export function settle(ticket,finals,proof,now) {
     if (l.sport==='football') {
       if (f.source!=='bzzoiro' || l.league!==f.league || f.home!==l.home || f.away!==l.away ||
           l.period!=='90min' || (l.source==='bzzoiro' && !eq(l.ids,f.ids))) return null;
-    } else if (l.sport!=='nba' || l.period!=='incl_ot' || f.source!=='espn' || !eq(l.ids,f.ids)) return null;
+    } else if (l.sport==='mlb') {
+      if (l.period!=='incl_extra' || f.source!=='mlb' || f.winner==='draw' ||
+          !eq(l.ids,f.ids) || !l.starters || !eq(l.starters,f.starters)) return null;
+    } else if (!['nba','nfl','ncaaf'].includes(l.sport) || !l.event.startsWith(l.sport+'-') ||
+        l.period!=='incl_ot' || f.source!=='espn' || !eq(l.ids,f.ids)) return null;
     let won;
-    if (l.sport==='football' && l.market==='goals' && l.line===1.5 && l.side==='over' && typeof f.over15==='boolean') won=f.over15;
+    if (spreadSport(l.sport)) {
+      if (l.market!=='spread' || !Number.isFinite(l.line) || Math.abs(l.line%1)!==0.5 ||
+          !['home','away'].includes(l.side) || !Array.isArray(f.score) || f.score.length!==2 ||
+          !f.score.every(v=>Number.isSafeInteger(v)&&v>=0)) return null;
+      const margin=f.score[0]-f.score[1];
+      won=(l.side==='home'?margin:-margin)+l.line>0;
+    } else if (l.sport==='football' && l.market==='goals' && l.line===1.5 && l.side==='over' && typeof f.over15==='boolean') won=f.over15;
     else if (l.sport==='football' && l.market==='dc' && ['home','away'].includes(l.side) && l.line===null) won=f.winner==='draw'||f.winner===l.side;
     else if (l.market==='winner' && ['home','away','draw'].includes(l.side) && l.line===null) won=f.winner===l.side;
     else return null;
-    outcomes.push({event:l.event,source:f.source,observedAt:f.observedAt,won});
+    outcomes.push({event:l.event,source:f.source,observedAt:f.observedAt,...(f.score?{score:f.score}:{}),won});
   }
   return {id:ticket.id,at:iso(now),won:outcomes.every(r=>r.won),outcomes};
 }
@@ -149,6 +182,8 @@ export function performance(tickets,results,proofs) {
       missedOne:settled.filter(r=>r.outcomes.filter(o=>!o.won).length===1).length,
       legHitRate:singles.length?singles.filter(r=>r.won).length/singles.length:null,roi:null};
   };
-  return {version,total:summarize(tickets),byKind:Object.fromEntries(
+  const byPair=Object.groupBy(tickets.filter(t=>t.kind==='mixed'),duo);
+  return {version,total:summarize(tickets),byPair:Object.fromEntries(
+    Object.entries(byPair).map(([k,v])=>[k,summarize(v)])),byKind:Object.fromEntries(
     Object.entries(Object.groupBy(tickets,t=>t.kind)).map(([k,v])=>[k,summarize(v)]))};
 }

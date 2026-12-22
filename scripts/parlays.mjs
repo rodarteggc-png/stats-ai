@@ -4,8 +4,9 @@ import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {execFileSync} from 'node:child_process';
 import {readJsonLines,dataDir} from './ledgerReport.mjs';
-import {version,open,when,iso,fresh,leg,matches,study} from '../src/utils/parlays.js';
-import {footballGames,nbaGames,candidates,newTickets,nbaFinals,performance,settle} from './parlayEngine.mjs';
+import {baseballGames,baseballFinals} from './parlayBaseball.mjs';
+import {version,sports,open,when,iso,fresh,leg,matches,study} from '../src/utils/parlays.js';
+import {footballGames,usGames,candidates,newTickets,usFinals,performance,settle} from './parlayEngine.mjs';
 
 const git=(...args)=>execFileSync('git',args,{encoding:'utf8',maxBuffer:64*1024*1024}).trim();
 const ledger='parlay_ledger.jsonl';
@@ -15,7 +16,9 @@ export function review(ticket,games,now) {
   if (!open(ticket,now)) return null;
   const legs=ticket.legs.map(l=>{
     const g=games.find(x=>matches(x,l) && eq(x.ids,l.ids) && fresh(x.observedAt,now));
-    return g ? leg(g,l.market,l.side):null;
+    const updated=g ? leg(g,l.market,l.side):null;
+    return updated && updated.line===l.line && updated.period===l.period &&
+      eq(updated.starters,l.starters) ? updated:null;
   });
   const stats=study(legs,games);
   return stats?{...ticket,initial:ticket.p,legs,...stats}:null;
@@ -30,7 +33,7 @@ export function confirm(tickets,previous,proofs,revision,now) {
 }
 
 export function run({dir=dataDir,output=path.join(dir,'../public'),apply=false,now=Date.now(),
-  report,revision,previous=[]}) {
+  report,revision,previous=[],mlbScores=[]}) {
   const read=file=>readJsonLines(path.join(dir,file));
   const append=(file,rows)=>{
     if (apply && rows.length) fs.appendFileSync(path.join(dir,file),rows.map(t=>JSON.stringify(t)+'\n').join(''));
@@ -43,19 +46,29 @@ export function run({dir=dataDir,output=path.join(dir,'../public'),apply=false,n
   proofs.push(...confirmed);
   const valid=report?.version==='football-shadow-v1' && report.revision===revision && fresh(report.observedAt,now);
   const soccer=valid ? footballGames(report,now) : [];
-  const nba=nbaGames(read('shadow_precision.jsonl'),read('shadow_markets.jsonl'),now);
-  const games=[...soccer,...nba];
+  const us=usGames(read('shadow_precision.jsonl'),read('shadow_markets.jsonl'),now);
+  const baseball=baseballGames(read('shadow_parlay_mlb.jsonl'),now);
+  const games=[...soccer,...us,...baseball];
   const additions=newTickets(tickets,candidates(games,now,revision));
   tickets.push(...additions);
-  const finals=nbaFinals(read('shadow_precision_results.jsonl'));
+  const finals=usFinals(read('shadow_precision_results.jsonl'));
+  finals.push(...mlbScores);
   if (valid && Array.isArray(report.parlayFinals)) finals.push(...report.parlayFinals);
   const graded=tickets.filter(t=>!results.some(r=>r.id===t.id))
     .map(t=>settle(t,finals,proofs.find(p=>p.id===t.id),now)).filter(Boolean);
   results.push(...graded);
+  const target=path.join(output,'parlays.json');
+  const old=fs.existsSync(target)?JSON.parse(fs.readFileSync(target,'utf8')):null;
+  // Conservar solo para consulta durante un despliegue. Nunca crear boletos
+  // usando un corte de fútbol que pertenece a otra revisión.
+  if (!valid && old && fresh(old.asOf,now)) {
+    games.push(...old.games.filter(g=>g.sport==='football' && fresh(g.observedAt,now) && when(g.start)>now));
+  }
   const current=tickets.map(t=>review(t,games,now)).filter(Boolean);
   const summary=performance(tickets,results,proofs);
   const board={version,asOf:iso(now),revision,mode:'experimental',timezone:'America/Mexico_City',
-    coverage:{football:soccer.length,nba:nba.length,combinedQuotes:0},games,tickets:current};
+    coverage:{...Object.fromEntries(Object.keys(sports).map(s=>[s,games.filter(g=>g.sport===s).length])),
+      combinedQuotes:0},games,tickets:current};
   const status={registered:tickets.length,new:additions.length,confirmed:confirmed.length,
     graded:graded.length,active:current.length,coverage:board.coverage};
   if (apply) {
@@ -63,25 +76,14 @@ export function run({dir=dataDir,output=path.join(dir,'../public'),apply=false,n
     append('parlay_publications.jsonl',confirmed);
     append('parlay_results.jsonl',graded);
     const write=(file,value)=>fs.writeFileSync(path.join(output,file),JSON.stringify(value,null,2)+'\n');
-    const target=path.join(output,'parlays.json');
-    const old=fs.existsSync(target)?JSON.parse(fs.readFileSync(target,'utf8')):null;
-    // La simple lectura de una nueva revisión no debe producir commits en bucle.
-    // No borrar una cartelera vigente por el retraso de Vercel al desplegar main.
-    // Tampoco conservar un partido retirado cuando llega una revisión coincidente.
-    const shape=rows=>rows.map(t=>[t.id,t.p,t.legs.map(l=>l.p)]);
-    const changed=!old || !fresh(old.asOf,now) ||
-      (valid && !eq(shape(old.tickets),shape(current))) ||
-      old.tickets.some(t=>!open(t,now) || t.legs.some(l=>!fresh(l.observedAt,now))) ||
+    // Comparar el contenido sin provocar un commit por cada cambio de revisión.
+    const shape=rows=>rows.map(t=>[t.id,t.p,t.legs.map(l=>[l.p,l.line])]);
+    const schedule=rows=>rows.map(g=>[g.event,g.start,g.ids,g.model,g.line,g.starters]);
+    const changed=!old || !fresh(old.asOf,now) || !eq(old.coverage,board.coverage) ||
+      !eq(shape(old.tickets),shape(current)) || !eq(schedule(old.games),schedule(games)) ||
+      old.games.some(g=>!fresh(g.observedAt,now)) ||
       (now-when(old.asOf)>=6*3600000 && valid && games.length);
-    if (!valid && old && fresh(old.asOf,now)) {
-      const retained=old.games.filter(g=>g.sport==='football' && fresh(g.observedAt,now) && when(g.start)>now);
-      board.games.push(...retained);
-      board.coverage.football=retained.length;
-      board.tickets=tickets.map(t=>review(t,board.games,now)).filter(Boolean);
-      status.active=board.tickets.length;
-    }
-    if (changed || additions.length || graded.length || (valid && !old.coverage.football && soccer.length))
-      write('parlays.json',board);
+    if (changed || additions.length || graded.length) write('parlays.json',board);
     write('parlay-performance.json',summary);
   }
   return {board,summary,status};
@@ -102,6 +104,8 @@ if (process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href) {
     if (res.ok) report=await res.json();
   } catch { /* Conservar resultados válidos de otras fuentes. */ }
   if (report?.revision!==revision) console.warn('::warning::Corte de fútbol sin revisión coincidente');
-  const {status,summary}=run({report,revision,apply,previous});
+  const mlbScores=await baseballFinals(readJsonLines(path.join(dataDir,ledger)),
+    readJsonLines(path.join(dataDir,'parlay_results.jsonl')));
+  const {status,summary}=run({report,revision,apply,previous,mlbScores});
   console.log(JSON.stringify({apply,status,summary},null,2));
 }

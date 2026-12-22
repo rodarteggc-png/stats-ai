@@ -1,11 +1,12 @@
 import board from '../../public/parlays.json' with {type:'json'};
 import stats from '../../public/parlay-performance.json' with {type:'json'};
-import {labels,selection,pct,hourMX,mxDay,day,norm,currentTickets,comparePrice,when,fresh} from '../../src/utils/parlays.js';
+import {labels,title,pairName,sports,selection,pct,hourMX,mxDay,day,norm,currentTickets,comparePrice,when,fresh} from '../../src/utils/parlays.js';
 import {auditParlayLegs} from '../../src/utils/parlayAuditor.js';
 
 const help = [
   '*/parlay* · Laboratorio privado',
-  'Usa 2, 3, 4, futbol, nba, mixto o mismo. Añade hoy, mañana o una fecha AAAA-MM-DD para filtrar en CDMX.',
+  'Usa 2, 3, 4, futbol, nba, nfl, ncaaf, mlb, mixto o mismo. Añade hoy, mañana o una fecha AAAA-MM-DD para filtrar en CDMX.',
+  'Para combinar dos deportes usa /parlay mixto seguido de sus nombres. Consulta /parlay cobertura para ver las fuentes disponibles.',
   'Para revisar un boleto usa /parlay validar ID seguido de la cuota decimal total si la tienes.',
   'También puedes enviar foto o texto con equipos, fecha CDMX, mercado y selección. No incluyas datos personales.',
   '/parlay historial · Seguimiento separado del récord oficial.'
@@ -15,10 +16,11 @@ const fmt = ms=>mxDay(ms)+' '+hourMX(ms);
 const terms = 'Experimental · Sin cuota conjunta verificada. Sin recomendación de importe.';
 
 function details(t,price) {
-  const lines=[t.kind ? '*'+labels[t.kind]+'* · '+t.date+' · '+t.id : '*Boleto leído*'];
+  const lines=[t.kind ? '*'+title(t)+'* · '+t.date+' · '+t.id : '*Boleto leído*'];
   t.legs.forEach((l,i)=>{
-    lines.push((i+1)+'. '+safe(l.home)+' vs '+safe(l.away)+' · '+fmt(when(l.start)),
-      safe(selection(l))+' · '+pct(l.p)+' · Sin esta selección '+pct(t.without[i]));
+    lines.push((i+1)+'. '+sports[l.sport]+' · '+safe(l.home)+' vs '+safe(l.away)+' · '+fmt(when(l.start)),
+      safe(selection(l))+' · '+pct(l.p)+' · Sin esta selección '+pct(t.without[i]),
+      'Datos de '+safe(l.source)+' · '+fmt(when(l.observedAt))+' CDMX');
   });
   lines.push('Acierto estimado '+pct(t.p)+' · Riesgo de perder '+pct(1-t.p),
     'Equilibrio teórico ≈ '+(1/t.p).toFixed(3)+' · '+
@@ -48,9 +50,18 @@ export function menu(input,now=Date.now(),feed=board,performance=stats) {
     return ['*Historial experimental*',t.registered+' registrados · '+t.confirmed+' con publicación acreditada',
       t.settled+' resueltos · '+t.pending+' pendientes',
       ...Object.entries(performance.byKind).map(([k,r])=>labels[k]+' · '+r.wins+' aciertos de '+r.settled+' resueltos · '+r.pending+' pendientes'),
+      ...Object.entries(performance.byPair??{}).map(([k,r])=>'  '+pairName(k)+' · '+r.settled+' resueltos de '+r.registered),
       'Retorno sin calcular por falta de cuotas y montos verificados.'].join('\n');
   }
   const active=currentTickets(feed,now);
+  if (cmd==='cobertura') {
+    if (!fresh(feed.asOf,now)) return 'Corte vencido. Espera la siguiente actualización.';
+    return ['*Partidos con modelo vigente* · '+fmt(when(feed.asOf))+' CDMX',
+      ...Object.entries(sports).map(([key,name])=>{
+        const count=feed.games.filter(g=>g.sport===key && fresh(g.observedAt,now) && when(g.start)>now).length;
+        return name+' · '+count;
+      }), 'Mixtos disponibles · '+active.filter(t=>t.kind==='mixed').length,terms].join('\n');
+  }
   if (cmd==='validar') {
     if (!args[1]) return 'Usa /parlay validar ID y, opcionalmente, la cuota total decimal del boleto.';
     const match=active.find(t=>t.id===args[1]);
@@ -61,11 +72,13 @@ export function menu(input,now=Date.now(),feed=board,performance=stats) {
   }
   const filters={
     '2':t=>t.legs.length===2 && t.kind!=='same','3':t=>t.kind==='triple','4':t=>t.kind==='four',
-    doble:t=>['double','nba'].includes(t.kind),triple:t=>t.kind==='triple',
-    futbol:t=>t.legs.every(l=>l.sport==='football'),nba:t=>t.kind==='nba',
+    doble:t=>t.legs.length===2 && !['mixed','same'].includes(t.kind),triple:t=>t.kind==='triple',
     mixto:t=>t.kind==='mixed',mismo:t=>t.kind==='same',sgp:t=>t.kind==='same',
     juego:t=>t.kind==='same',hoy:t=>t.date===mxDay(now),manana:t=>t.date===mxDay(now+day)
   };
+  for (const sport of Object.keys(sports)) {
+    filters[sport==='football'?'futbol':sport]=t=>t.legs.some(l=>l.sport===sport);
+  }
   for (const w of args) {
     if (/^\d{4}-\d{2}-\d{2}$/.test(w)) filters[norm(w)]=t=>t.date===w;
     else if (!Object.hasOwn(filters,norm(w))) {

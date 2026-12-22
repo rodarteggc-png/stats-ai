@@ -1,10 +1,10 @@
 {
   "version": "parlay-shadow-v1",
   "total": {
-    "registered": 20,
+    "registered": 23,
     "confirmed": 19,
     "settled": 1,
-    "pending": 19,
+    "pending": 22,
     "wins": 1,
     "losses": 0,
     "hitRate": 1,
@@ -13,6 +13,50 @@
     "missedOne": 0,
     "legHitRate": 1,
     "roi": null
+  },
+  "byPair": {
+    "football+nba": {
+      "registered": 1,
+      "confirmed": 1,
+      "settled": 0,
+      "pending": 1,
+      "wins": 0,
+      "losses": 0,
+      "hitRate": null,
+      "expected": null,
+      "brier": null,
+      "missedOne": 0,
+      "legHitRate": null,
+      "roi": null
+    },
+    "football+ncaaf": {
+      "registered": 1,
+      "confirmed": 0,
+      "settled": 0,
+      "pending": 1,
+      "wins": 0,
+      "losses": 0,
+      "hitRate": null,
+      "expected": null,
+      "brier": null,
+      "missedOne": 0,
+      "legHitRate": null,
+      "roi": null
+    },
+    "nba+ncaaf": {
+      "registered": 1,
+      "confirmed": 0,
+      "settled": 0,
+      "pending": 1,
+      "wins": 0,
+      "losses": 0,
+      "hitRate": null,
+      "expected": null,
+      "brier": null,
+      "missedOne": 0,
+      "legHitRate": null,
+      "roi": null
+    }
   },
   "byKind": {
     "nba": {
@@ -86,8 +130,22 @@
       "roi": null
     },
     "mixed": {
-      "registered": 1,
+      "registered": 3,
       "confirmed": 1,
+      "settled": 0,
+      "pending": 3,
+      "wins": 0,
+      "losses": 0,
+      "hitRate": null,
+      "expected": null,
+      "brier": null,
+      "missedOne": 0,
+      "legHitRate": null,
+      "roi": null
+    },
+    "ncaaf": {
+      "registered": 1,
+      "confirmed": 0,
       "settled": 0,
       "pending": 1,
       "wins": 0,

@@ -36,7 +36,7 @@ export function buildConservativeCombination(candidates) {
   if (legs.length !== 2) return null;
   const probability = legs.reduce((product, leg) => product * parseFloat(leg.prob) / 100, 1);
   if (probability < 0.60) return null;
-  return { legs, probability: probability * 100, odds: legs.reduce((product, leg) => product * Number(leg.odds), 1) };
+  return { legs, probability: probability * 100, odds: null };
 }
 
 export function evaluateFutureModels(matches, start, end, evaluate = buildOpportunitiesAndTopSlate) {
@@ -116,15 +116,16 @@ export function formatFutureMultiSport(report) {
   if (!report.candidates.length) lines.push('Sin candidatos que cumplan alta probabilidad y los filtros con los datos disponibles. No se fuerzan selecciones.', '');
   if (report.combination) {
     const combo = report.combination;
-    lines.push('*COMBINACION OPCIONAL | DOS PARTIDOS*');
+    lines.push('*SIMULACIÓN PRELIMINAR | DOS PARTIDOS*');
     combo.legs.forEach(leg => lines.push(`${safeText(leg.game)}: ${safeText(leg.pick)} @ ${Number(leg.odds).toFixed(2)}`));
     // R5 (2026-11-24): la conjunta MOSTRADA se calcula con las patas ya
     // topadas en 80% (máx. 64%). La conjunta interna de
     // buildConservativeCombination, usada para el gate >= 60%, no se toca.
     const comboProbShown = combo.legs.reduce((acc, leg) => acc * capDisplayedProb(parseFloat(leg.prob)) / 100, 1) * 100;
-    lines.push(`Cuota multiplicada estimada: ${combo.odds.toFixed(2)}. Probabilidad conjunta: ${comboProbShown.toFixed(1)}%.`,
+    lines.push(`Probabilidad conjunta: ${comboProbShown.toFixed(1)}%.`,
       'Estimacion bajo independencia, no garantia ni cuota cotizada de una combinada. Dos patas siempre reducen la probabilidad frente a jugar cada una por separado.', '');
   } else lines.push('No se construye combinada: faltan dos partidos de equipos distintos cuya probabilidad conjunta estimada alcance 60%.', '');
+  lines.push('Consulta /parlay mixto para ver los cruces registrados o /parlay cobertura para revisar la cartelera.', '');
   for (const notice of [...new Set(report.notices)].slice(0, 6)) lines.push(safeText(notice));
   lines.push(
     `Red: ${report.usage.requests}/60 peticiones. API-Football: ${report.usage.apiFootball?.requests ?? 0}/30; saldo ${report.usage.apiFootball?.remaining ?? '?'}; reserva observada 10.`,

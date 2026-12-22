@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react';
-import {comparePrice,currentTickets,day,fresh,hourMX,labels,mxDay,pct,selection,version,when} from './utils/parlays.js';
+import {comparePrice,currentTickets,day,fresh,hourMX,labels,pairName,sports,title,mxDay,pct,selection,version,when} from './utils/parlays.js';
 import './parlays.css';
 
 const dayFormat=new Intl.DateTimeFormat('es-MX',{day:'numeric',weekday:'long',month:'short',timeZone:'UTC'});
@@ -14,7 +14,7 @@ function Ticket({ticket:t}) {
   const same=t.kind==='same';
   return <article className="pl-ticket">
     <div className="pl-row">
-      <h3>{labels[t.kind]}</h3>
+      <h3>{title(t)}</h3>
       <small>{t.id}</small>
     </div>
     <div className="pl-metrics">
@@ -24,11 +24,12 @@ function Ticket({ticket:t}) {
     </div>
     <div className="pl-bar"><div style={{width:(100*t.p)+'%'}} /></div>
     <p>{same?'Probabilidad conjunta calculada sobre los marcadores a 90 minutos.':
-      'Se asume independencia entre los partidos. Los partidos de NBA incluyen prórroga.'}</p>
+      'Se asume independencia entre partidos. Fútbol a 90 min, NBA, NFL y NCAAF con prórroga y MLB con entradas extra.'}</p>
     <ol>{t.legs.map((l,i)=><li key={l.event+l.market}>
       <div>
-        <span>{hourMX(when(l.start))} · {l.sport==='nba'?'NBA':'Fútbol'} · {l.home} vs {l.away}</span>
+        <span>{hourMX(when(l.start))} · {sports[l.sport]} · {l.home} vs {l.away}</span>
         <b>{selection(l)}</b>
+        <span>{l.source} · {mxDay(when(l.observedAt))} {hourMX(when(l.observedAt))}</span>
       </div>
       <div><b>{pct(l.p)}</b><span>Sin esta {pct(t.without[i])}</span></div>
     </li>)}</ol>
@@ -59,6 +60,10 @@ function History({stats}) {
         <td>{v.settled} / {v.registered}</td><td>{v.settled?v.wins:'—'}</td><td>{pct(v.hitRate)}</td>
         <td>{pct(v.expected)}</td><td>{v.settled?v.missedOne:'—'}</td><td>{v.brier?.toFixed(3)??'—'}</td></tr>)}</tbody>
     </table></div>
+    {Object.keys(stats.byPair??{}).length>0 && <details>
+      <summary>Ver resultados por cruce de deportes</summary>
+      {Object.entries(stats.byPair).map(([k,v])=><p key={k}>{pairName(k)} · {v.settled} resueltos de {v.registered} · Acierto {pct(v.hitRate)}</p>)}
+    </details>}
     <p>La comparación usa la estimación inicial de los boletos resueltos. Un Brier más bajo indica menor error.
       Las combinaciones pueden compartir partidos. El retorno queda pendiente hasta verificar precios e importes.</p>
   </section>;
@@ -107,12 +112,18 @@ export default function Parlays() {
         {dates.map(d=><option key={d} value={d}>{dateLabel(d,now)}</option>)}
       </select>}
     </div>
+    <div className="pl-coverage" aria-label="Partidos con modelo vigente">
+      <b>Partidos con datos</b>
+      {Object.entries(sports).map(([s,label])=><span key={s}>{label} <b>{fresh(feed.asOf,now)?
+        feed.games.filter(g=>g.sport===s && when(g.start)>now && fresh(g.observedAt,now)).length:'—'}</b></span>)}
+    </div>
     <div className="pl-types">{Object.entries({all:'Todos',same:labels.same,...labels}).map(([k,title])=>
       <button key={k} type="button" aria-pressed={kind===k} onClick={()=>{setKind(k);setDate(selected??'');}}>{title}</button>)}</div>
+    {kind==='mixed' && <p>Los mixtos combinan dos deportes en la misma fecha CDMX. Se guarda un boleto por pareja de deportes y fecha.</p>}
     <p>Sin cuota conjunta verificada. El equilibrio es teórico. «Sin esta» muestra el acierto estimado si quitas esa selección.</p>
     {tickets.length?<div className="pl-grid">{tickets.map(t=><Ticket key={t.id} ticket={t}/>)}</div>:
       <p role="status" className="pl-empty">{fresh(feed.asOf,now)?'Sin combinaciones previas al partido con datos suficientes para este filtro.':'El corte venció. Esperando una actualización de las fuentes.'}</p>}
     <History stats={stats}/>
-    <p>En tu chat privado usa <code>/parlay mismo</code> o <code>/parlay validar ID</code> para consultar el último corte. <a href="https://github.com/rodarteggc-png/stats-ai/blob/main/docs/PARLAY_AI.md">Guía del piloto</a></p>
+    <p>En tu chat privado usa <code>/parlay mixto</code>, <code>/parlay mismo</code> o <code>/parlay validar ID</code> para consultar el último corte. <a href="https://github.com/rodarteggc-png/stats-ai/blob/main/docs/PARLAY_AI.md">Guía del piloto</a></p>
   </section>;
 }

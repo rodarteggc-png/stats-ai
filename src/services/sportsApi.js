@@ -761,18 +761,21 @@ async function fetchRealMlbSchedule(dateRange) {
         }
 
         // Cruzar contra el Scoreboard de ESPN/DraftKings para tener cuotas reales de Apertura vs Cierre y Runline gratis
-        const matchedEspnEv = espnMlbEvents.find(ev => {
+        const matchingEspn = espnMlbEvents.filter(ev => {
           const comp = ev.competitions?.[0];
           const eHome = comp?.competitors?.find(c => c.homeAway === 'home')?.team?.displayName;
           const eAway = comp?.competitors?.find(c => c.homeAway === 'away')?.team?.displayName;
           return Math.abs(Date.parse(ev.date) - Date.parse(g.gameDate)) <= 15 * 60000 && eHome && eAway && isTeamMatch(eHome, homeTeam.team.name) && isTeamMatch(eAway, awayTeam.team.name);
         });
+        const matchedEspnEv = matchingEspn[0];
         const espnOddsObj = matchedEspnEv?.competitions?.[0]?.odds?.find(Boolean);
         const espnSharp = extractEspnSharpMarket(espnOddsObj, homeTeam.team.name, awayTeam.team.name);
 
         return {
           id: `mlb-${g.gamePk}`,
           espnEventId: matchedEspnEv?.id ?? null,
+          parlayEvidence: { type:g.gameType, espnStart:matchedEspnEv?.date, matches:matchingEspn.length,
+            records:[homeTeam.leagueRecord,awayTeam.leagueRecord] },
           espnBook:espnBook(espnOddsObj),
           espnTeamIds:['home','away'].map(side=>matchedEspnEv?.competitions?.[0]?.competitors?.find(c=>c.homeAway===side)?.team?.id ?? null),
           venue: g.venue ?? null,

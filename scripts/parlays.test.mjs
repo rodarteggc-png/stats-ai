@@ -7,7 +7,7 @@ import {join} from 'node:path';
 import {leg,joint,study,version,when,iso,day,mxDay,comparePrice,currentTickets} from '../src/utils/parlays.js';
 import {auditParlayLegs} from '../src/utils/parlayAuditor.js';
 import {forecast,finalEvidence} from './football/pilot.mjs';
-import {candidates,footballGames,nbaGames,nbaFinals,newTickets,settle,performance} from './parlayEngine.mjs';
+import {candidates,footballGames,usGames,usFinals,newTickets,settle,performance} from './parlayEngine.mjs';
 import {review,confirm,run} from './parlays.mjs';
 import {menu,digest,auditModel} from '../api/_lib/parlayMenu.js';
 import {extractTicketSelections} from '../api/_lib/parlayLive.js';
@@ -72,15 +72,15 @@ test('NBA solo con respaldo de equipos, hora, cuotas y ratings. Mixto independie
     observedAt,prices:[-145,125],start,teamNames:['Equipo E','Equipo F'],
     evidence:{eventId:'nba-7',espnEventId:'7',teams:[{id:'1'},{id:'2'}],oddsFetchedAt:observedAt},
     ratings:{teams:[{source:'live-espn'},{source:'live-espn'}]}};
-  const valid=nbaGames([r],[],now);
+  const valid=usGames([r],[],now);
   assert.equal(valid.length,1);
   for (const change of [{teamNames:null},{prices:[]},{ratings:null},{evidence:{}},{observedAt:iso(now-day)}])
-    assert.deepEqual(nbaGames([{...r,...change}],[],now),[]);
+    assert.deepEqual(usGames([{...r,...change}],[],now),[]);
   const mixed=candidates([...games,...valid],now,revision).find(t=>t.kind==='mixed');
   assert.equal(mixed.method,'independence');
   assert.equal(mixed.p,Number((mixed.legs[0].p*0.65).toFixed(6)));
   assert.ok(!candidates([...games,{...valid[0],start:iso(now+day)}],now,revision).some(t=>t.kind==='mixed'));
-  assert.deepEqual(nbaFinals([{source:'espn',event:'nba-7',score:[91,91]}]),[]);
+  assert.deepEqual(usFinals([{source:'espn',event:'nba-7',score:[91,91]}]),[]);
 });
 
 test('caducidad, reloj CDMX, precio decimal manual sin guardar y comandos sin IA',()=>{
@@ -173,4 +173,113 @@ test('webhook privado responde desde el corte sin consultar IA ni enviar a grupo
   assert.ok(sent.every(r=>String(r.chat_id)==='123'));
   assert.match(sent[0].text,/Laboratorio/);
   assert.match(sent[1].text,/Historial experimental/);
+});
+
+import {baseballSnapshots,baseballGames,baseballFinal,baseballFinals} from './parlayBaseball.mjs';
+
+function gridironSample(sport='nfl',id='9',base=0.4) {
+  const event=sport+'-'+id;
+  return {event,sport,market:'spread',line:-3.5,side:'home',base,provider:'espn',
+    observedAt,prices:[-110,-110],start,teamNames:['Local '+id,'Visita '+id],
+    evidence:{sport,eventId:event,espnEventId:id,observedAt,oddsFetchedAt:observedAt,
+      espnLeague:sport==='nfl'?'nfl':'college-football',
+      teams:['1','2'].map(k=>({id:id+k,ypp:5,yppAllowed:6,turnoverDiff:0,hoursBetweenStarts:100,
+        statsAt:observedAt,injuriesAt:sport==='nfl'?observedAt:null}))}};
+}
+
+test('NFL y NCAAF solo aceptan datos previos completos, hándicap de medio punto y evidencia inequívoca',()=>{
+  const r=gridironSample(), [g]=usGames([r],[],now);
+  assert.equal(leg(g,'winner','home'),null);
+  assert.equal(leg(g,'spread','away').line,3.5);
+  for (const change of [{line:0},{line:-3},{line:'-3.5'},{market:'moneyline'},{prices:[null,-110]},
+    {evidence:{...r.evidence,teams:[]}},{evidence:{...r.evidence,oddsFetchedAt:iso(now-1000000)}}])
+    assert.deepEqual(usGames([{...r,...change}],[],now),[]);
+  for (const field of ['statsAt','ypp','yppAllowed','turnoverDiff','injuriesAt','hoursBetweenStarts']) {
+    const bad=structuredClone(r);
+    bad.evidence.teams[0][field]=null;
+    assert.deepEqual(usGames([bad],[],now),[]);
+  }
+  assert.deepEqual(usGames([r,{...r,line:5.5}],[],now),[]);
+  assert.equal(usGames([gridironSample('ncaaf')],[],now).length,1);
+});
+
+test('no cambia el hándicap registrado y liquida la línea de cada lado incluso con empate NFL',()=>{
+  const gs=usGames([gridironSample(),gridironSample('nfl','8',0.7)],[],now);
+  const [ticket]=candidates(gs,now,revision);
+  assert.equal(ticket.kind,'nfl');
+  assert.deepEqual(ticket.legs.map(l=>l.line),[-3.5,3.5]);
+  assert.equal(review(ticket,[{...gs[0],line:-4.5},gs[1]],now),null);
+  const [proof]=confirm([ticket],[ticket],[],revision,now);
+  const end=when(start)+5*3600000;
+  const result=homeScore=>usFinals(gs.map((g,i)=>({source:'espn',event:g.event,start,teamIds:g.ids,
+    observedAt:iso(end),score:i?[homeScore,20]:[17,17]})));
+  assert.equal(settle(ticket,result(24),proof,end).won,true);
+  assert.equal(settle(ticket,result(23),proof,end).won,false);
+  assert.equal(settle(ticket,result(23).slice(0,1),proof,end),null);
+  const data={...feed,games:gs,tickets:[ticket]};
+  const parsed=ticket.legs.map(l=>({date,sport:l.sport,homeTeam:l.home,awayTeam:l.away,market:'spread',
+    selection:l.side,line:l.line}));
+  assert.equal(auditParlayLegs(parsed,data,now).p,ticket.p);
+  parsed[0].line*=-1;
+  assert.equal(auditParlayLegs(parsed,data,now),null);
+  assert.match(menu('nfl',now,data),/\+3.5 puntos/);
+});
+
+function mlbSample() {
+  return {id:'mlb-90',gameDate:start,home:{mlbId:5,name:'Rojo',pitcher:{id:17}},
+    away:{mlbId:6,name:'Azul',pitcher:{id:18}},
+    parlayEvidence:{type:'R',espnStart:start,matches:1,records:[{wins:12,losses:8},{wins:10,losses:9}]},
+    espnBook:{provider:'book',moneyline:{home:{line:null,american:-110},away:{line:null,american:105}}},
+    evidence:{sport:'mlb',eventId:'mlb-90',espnEventId:'80',espnTeamIds:['1','2'],observedAt,
+      oddsFetchedAt:observedAt,teams:[5,6].map(id=>({id,starter:id+12,whip:1.2,bullpenWhip:1.3,ops:0.65}))}};
+}
+
+test('MLB no admite datos ausentes, juegos ambiguos, abridores distintos ni marcadores provisionales',async()=>{
+  const m=mlbSample();
+  const [g]=baseballSnapshots([m],now);
+  assert.deepEqual(g.starters,[17,18]);
+  for (const change of [{type:'S'},{matches:2},{espnStart:iso(now)},{records:[{},{}]}])
+    assert.deepEqual(baseballSnapshots([{...m,parlayEvidence:{...m.parlayEvidence,...change}}],now),[]);
+  for (const field of ['starter','ops','whip','bullpenWhip']) {
+    const bad=mlbSample();
+    bad.evidence.teams[0][field]=null;
+    assert.deepEqual(baseballSnapshots([bad],now),[]);
+  }
+  assert.deepEqual(baseballGames([{observedAt:iso(now),games:[g]},{observedAt:iso(now),games:[]}],now),[]);
+  const mixed=candidates([game,g],now,revision).find(t=>t.kind==='mixed');
+  assert.equal(review(mixed,[game,{...g,starters:[77,18]}],now),null);
+  const end=when(start)+5*3600000;
+  const payload={gamePk:90,gameData:{game:{type:'R',pk:90},datetime:{dateTime:start},
+    status:{abstractGameState:'Final',detailedState:'Final'},teams:{home:{id:5},away:{id:6}}},
+    liveData:{linescore:{currentInning:10,teams:{home:{runs:2},away:{runs:1}}},
+      boxscore:{teams:{home:{team:{id:5},pitchers:[17]},away:{team:{id:6},pitchers:[18]}}}}};
+  const [final]=await baseballFinals([mixed],[],()=>end,async()=>Response.json(payload));
+  assert.equal(final.winner,'home');
+  const [proof]=confirm([mixed],[mixed],[],revision,now);
+  const soccer={...game,observedAt:iso(end),winner:'home'};
+  assert.equal(settle(mixed,[soccer,final],proof,end).won,true);
+  assert.equal(settle(mixed,[soccer,{...final,starters:[99,18]}],proof,end),null);
+  payload.liveData.linescore.currentInning=7;
+  assert.equal(baseballFinal(payload,end),null);
+  payload.liveData.linescore.currentInning=9;
+  payload.gameData.status.detailedState='Suspended';
+  assert.equal(baseballFinal(payload,end),null);
+});
+
+test('cinco deportes, diez parejas distintas, consulta por deporte y fecha, sin mezclar mercados del mismo partido',()=>{
+  const gs=[game,...usGames([gridironSample(),gridironSample('ncaaf','7')],[],now),
+    ...baseballSnapshots([mlbSample()],now),
+    {...game,event:'nba-7',sport:'nba',league:'nba',source:'espn-nba',home:'Verde',away:'Blanco',model:[0.6,null,0.4]}];
+  const ts=candidates(gs,now,revision);
+  const mixed=ts.filter(t=>t.kind==='mixed');
+  const data={...feed,tickets:ts,games:gs};
+  assert.equal(mixed.length,10);
+  assert.equal(Object.keys(performance(ts,[],[]).byPair).length,10);
+  assert.equal(newTickets(ts,candidates([...gs].reverse(),now,revision)).length,0);
+  assert.equal(currentTickets(data,now).length,ts.length);
+  assert.equal(ts.filter(t=>t.kind==='same').length,1);
+  assert.match(menu('mixto nfl nba hoy',now,data),/NBA \+ NFL/);
+  assert.match(menu('mixto mlb ncaaf',now,data),/MLB \+ NCAAF/);
+  assert.match(menu('mixto nba nfl mañana',now,data),/Sin combinaciones/);
+  assert.match(menu('cobertura',now,data),/Mixtos disponibles · 10/);
 });

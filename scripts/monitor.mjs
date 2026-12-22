@@ -14,6 +14,7 @@ import { captureForPick, duePicks } from './captureClosingOdds.mjs';
 import { gradePendingPicks } from './gradeLedger.mjs';
 import { evidenceExclusion } from './backtest.js';
 import {collectFinals} from './precisionReport.mjs';
+import {baseballSnapshots} from './parlayBaseball.mjs';
 import { snapshots, dueEvents } from './precision.mjs';
 import { fresh } from '../src/services/sportEvidence.js';
 import { isTeamXgStale, isValidTeamXgTable, TEAM_XG_MIN_N } from '../src/services/teamXgTable.js';
@@ -189,6 +190,12 @@ export async function monitor({dir=dataDir, apply=false, clock=Date.now, fetchIm
     const xg=xgHealth(fs.existsSync(file) ? JSON.parse(fs.readFileSync(file,'utf8')) : null,clock());
     const footballPilot = football ? await collectFootball(run.revision,clock) : undefined;
     summary.lastScan=iso(clock());
+    if (slate.eligible?.mlb) {
+      const at=clock();
+      const games=baseballSnapshots(slate.eligible.mlb,at);
+      if (games.length || read('parlay_mlb').at(-1)?.games?.length)
+        append('parlay_mlb',[{observedAt:iso(at),games}]);
+    }
     const pre=snapshots(slate.eligible,previous,clock(),run);
     append('precision',pre);
     summary.health={...run,footballPilot,precisionEvents:slate.precisionEvents,precisionRows:pre.length,observedAt:summary.lastScan,challenger:counts(entries.map(r=>r.challenger.reason ?? 'predicted')),coverage:slate.coverage,sources:{...slate.sources,...requests},scheduleWarnings:slate.scheduleWarnings,

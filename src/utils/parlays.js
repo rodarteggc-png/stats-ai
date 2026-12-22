@@ -8,7 +8,12 @@ export const hourMX = ms => new Intl.DateTimeFormat('es-MX',{timeZone:'America/M
 export const pct = p => Number.isFinite(p) ? (p*100).toFixed(1)+'%' : 'pendiente';
 export const probability = p => Number.isFinite(p) && p>0 && p<1;
 export const round = n => Math.round(n*1e6)/1e6;
-export const labels = {double:'Doble',triple:'Triple',four:'Cuádruple',same:'Mismo juego',mixed:'Mixto',nba:'Doble NBA'};
+export const labels = {double:'Doble',triple:'Triple',four:'Cuádruple',same:'Mismo juego',mixed:'Mixto',nba:'Doble NBA',nfl:'Doble NFL',ncaaf:'Doble NCAAF',mlb:'Doble MLB'};
+export const sports={football:'Fútbol',nba:'NBA',nfl:'NFL',ncaaf:'NCAAF',mlb:'MLB'};
+export const spreadSport=s=>s==='nfl'||s==='ncaaf';
+export const duo=t=>[...new Set(t.legs.map(l=>l.sport))].sort().join('+');
+export const pairName=key=>key.split('+').map(s=>sports[s]).join(' + ');
+export const title=t=>t.kind==='mixed'?'Mixto · '+pairName(duo(t)):labels[t.kind];
 export const norm = s => typeof s === 'string' ? s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[^a-z0-9]/g,'') : '';
 export const fresh = (at,now) => when(at)<=now && now-when(at)<day;
 export const open = (ticket,now) => Array.isArray(ticket?.legs) && ticket.legs.length>=2 && ticket.legs.every(l=>when(l?.start)>now);
@@ -18,14 +23,19 @@ export const matches = (a,b) => a.event===b.event && a.sport===b.sport && a.leag
 export function selection(l) {
   if (l.market==='goals') return 'Más de 1.5 goles';
   const name = l.side==='home'?l.home:l.side==='away'?l.away:'Empate';
+  if (l.market==='spread') return name+' '+(l.line>0?'+':'')+l.line+' puntos';
   return name+(l.market==='dc'?' o empate':'');
 }
 
 export function leg(game,market,side) {
-  if (!game || !['football','nba'].includes(game.sport) || !['home','away','draw','over'].includes(side)) return null;
+  if (!game || !Object.hasOwn(sports,game.sport) || !['home','away','draw','over'].includes(side)) return null;
   const i = {home:0,draw:1,away:2}[side];
   let p, line=null;
-  if (market==='winner' && i!=null && (game.sport==='football'||side!=='draw')) p=game.model?.[i];
+  if (market==='spread' && spreadSport(game.sport) && [0,2].includes(i) &&
+      Number.isFinite(game.line) && Math.abs(game.line%1)===0.5) {
+    line=side==='home'?game.line:-game.line;
+    p=game.model?.[i];
+  } else if (market==='winner' && !spreadSport(game.sport) && i!=null && (game.sport==='football'||side!=='draw')) p=game.model?.[i];
   else if (game.sport==='football') {
     if (market==='dc' && [0,2].includes(i)) p=game.model?.[i]+game.model?.[1];
     if (market==='goals' && side==='over' && validRates(game.rates)) {
@@ -37,7 +47,8 @@ export function leg(game,market,side) {
   if (!probability(p) || !probability(round(p))) return null;
   const {event,sport,league,start,home,away,source,observedAt,ids}=game;
   return {event,sport,league,start,home,away,source,observedAt,ids,market,side,line,p:round(p),
-    period:sport==='nba'?'incl_ot':'90min'};
+    ...(game.starters?{starters:game.starters}:{}),
+    period:sport==='football'?'90min':sport==='mlb'?'incl_extra':'incl_ot'};
 }
 
 function validRates(r) {
@@ -63,7 +74,7 @@ export function joint(legs, games) {
     if (candidates.length!==1 || !list.every(l=>{
       const check=leg(g,l.market,l.side);
       return check && matches(g,l) && check.observedAt===l.observedAt && check.source===l.source &&
-        JSON.stringify(check.ids)===JSON.stringify(l.ids) && check.p===l.p && check.line===l.line && check.period===l.period;
+        JSON.stringify(check.ids)===JSON.stringify(l.ids) && JSON.stringify(check.starters)===JSON.stringify(l.starters) && check.p===l.p && check.line===l.line && check.period===l.period;
     })) return null;
     for (const team of [g.home,g.away]) {
       const id=g.sport+'|'+norm(team);

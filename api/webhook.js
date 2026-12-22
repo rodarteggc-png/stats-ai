@@ -42,9 +42,7 @@ const INLINE_SPORT_MENU = {
   ]
 };
 
-// Menú de /futuro (2026-11-16): un deporte por escaneo para no gastar el
-// presupuesto en cinco deportes a la vez. 'Todos' = fútbol + NFL + NBA
-// (sin NCAAF ni MLB: MLB fuera de temporada).
+// Consulta manual por liga o las cinco bajo el mismo presupuesto de solicitudes.
 const INLINE_FUTURE_MENU = {
   inline_keyboard: [
     [
@@ -53,7 +51,11 @@ const INLINE_FUTURE_MENU = {
     ],
     [
       { text: '🏈 NFL', callback_data: 'futuro_nfl' },
-      { text: '🌐 Todos (Fútbol + NFL + NBA)', callback_data: 'futuro_all' }
+      { text: '🎓 NCAAF', callback_data: 'futuro_ncaaf' }
+    ],
+    [
+      { text: '⚾ MLB', callback_data: 'futuro_mlb' },
+      { text: '🌐 Todos (5 deportes)', callback_data: 'futuro_all' }
     ]
   ]
 };
@@ -197,7 +199,9 @@ export default async function handler(req, res) {
     if (command === 'futuro_futbol') { futureSports = ['futbol']; futureLabel = '⚽ Fútbol'; }
     else if (command === 'futuro_nba') { futureSports = ['nba']; futureLabel = '🏀 NBA'; }
     else if (command === 'futuro_nfl') { futureSports = ['nfl']; futureLabel = '🏈 NFL'; }
-    else if (command === 'futuro_all') { futureSports = ['futbol', 'nfl', 'nba']; futureLabel = '🌐 Todos (Fútbol + NFL + NBA)'; }
+    else if (command === 'futuro_ncaaf') { futureSports = ['ncaaf']; futureLabel = '🎓 NCAAF'; }
+    else if (command === 'futuro_mlb') { futureSports = ['mlb']; futureLabel = '⚾ MLB'; }
+    else if (command === 'futuro_all') { futureSports = ['futbol', 'nfl', 'nba', 'ncaaf', 'mlb']; futureLabel = '🌐 Todos (5 deportes)'; }
 
     if (futureSports) {
       if (!isPrivateVip) {

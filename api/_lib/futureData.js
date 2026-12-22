@@ -212,6 +212,7 @@ export async function loadFutureModelData(options = {}) {
     const upcoming = fixtures.filter(game => game.pending && Date.parse(game.date) > start && Date.parse(game.date) < end)
       .sort((first, second) => Date.parse(first.date) - Date.parse(second.date));
     coverage[sport] = { scheduled: upcoming.length, evaluated: 0, skipped: 0 };
+    if (!upcoming.length) return;
     let odds;
     try {
       odds = await oddsFor(sport);
