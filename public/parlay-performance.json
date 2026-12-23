@@ -181,7 +181,7 @@
   },
   "total": {
     "registered": 30,
-    "confirmed": 27,
+    "confirmed": 30,
     "settled": 8,
     "pending": 22,
     "wins": 4,
@@ -224,7 +224,7 @@
     },
     "nba+ncaaf": {
       "registered": 2,
-      "confirmed": 1,
+      "confirmed": 2,
       "settled": 1,
       "pending": 1,
       "wins": 0,
@@ -240,7 +240,7 @@
   "byKind": {
     "nba": {
       "registered": 3,
-      "confirmed": 2,
+      "confirmed": 3,
       "settled": 2,
       "pending": 1,
       "wins": 1,
@@ -310,7 +310,7 @@
     },
     "mixed": {
       "registered": 4,
-      "confirmed": 3,
+      "confirmed": 4,
       "settled": 3,
       "pending": 1,
       "wins": 1,
@@ -324,7 +324,7 @@
     },
     "ncaaf": {
       "registered": 2,
-      "confirmed": 1,
+      "confirmed": 2,
       "settled": 1,
       "pending": 1,
       "wins": 1,
