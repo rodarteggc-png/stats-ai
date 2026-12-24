@@ -57,3 +57,5 @@
 {"event":"nba-401910174","start":"2026-12-24T00:00Z","teamIds":["27","5"],"score":[112,125],"source":"espn","observedAt":"2026-12-24T02:47:27.250Z"}
 {"event":"nba-401910173","start":"2026-12-24T00:00Z","teamIds":["19","30"],"score":[114,129],"source":"espn","observedAt":"2026-12-24T02:47:27.291Z"}
 {"event":"nba-401910172","start":"2026-12-24T00:00Z","teamIds":["1","8"],"score":[129,102],"source":"espn","observedAt":"2026-12-24T02:47:27.427Z"}
+{"event":"nba-401910177","start":"2026-12-24T00:30Z","teamIds":["14","4"],"score":[110,143],"source":"espn","observedAt":"2026-12-24T03:05:30.935Z"}
+{"event":"nba-401910178","start":"2026-12-24T00:30Z","teamIds":["18","26"],"score":[114,127],"source":"espn","observedAt":"2026-12-24T03:05:31.047Z"}
