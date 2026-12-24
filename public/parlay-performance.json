@@ -177,13 +177,27 @@
           "count": 2
         }
       ]
+    },
+    "2026-12-24": {
+      "tickets": 2,
+      "games": 3,
+      "total": 4,
+      "unique": 3,
+      "shared": [
+        {
+          "event": "ncaaf-401874416",
+          "home": "UNLV Rebels",
+          "away": "San Diego State Aztecs",
+          "count": 2
+        }
+      ]
     }
   },
   "total": {
-    "registered": 30,
+    "registered": 32,
     "confirmed": 30,
     "settled": 11,
-    "pending": 19,
+    "pending": 21,
     "wins": 4,
     "losses": 7,
     "hitRate": 0.36363636363636365,
@@ -234,6 +248,20 @@
       "brier": 0.19836982290049998,
       "missedOne": 2,
       "legHitRate": 0.5,
+      "roi": null
+    },
+    "ncaaf+nfl": {
+      "registered": 1,
+      "confirmed": 0,
+      "settled": 0,
+      "pending": 1,
+      "wins": 0,
+      "losses": 0,
+      "hitRate": null,
+      "expected": null,
+      "brier": null,
+      "missedOne": 0,
+      "legHitRate": null,
       "roi": null
     }
   },
@@ -309,10 +337,10 @@
       "roi": null
     },
     "mixed": {
-      "registered": 4,
+      "registered": 5,
       "confirmed": 4,
       "settled": 4,
-      "pending": 0,
+      "pending": 1,
       "wins": 1,
       "losses": 3,
       "hitRate": 0.25,
@@ -323,10 +351,10 @@
       "roi": null
     },
     "ncaaf": {
-      "registered": 2,
+      "registered": 3,
       "confirmed": 2,
       "settled": 2,
-      "pending": 0,
+      "pending": 1,
       "wins": 1,
       "losses": 1,
       "hitRate": 0.5,
