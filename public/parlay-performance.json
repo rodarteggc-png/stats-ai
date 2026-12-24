@@ -191,13 +191,20 @@
           "count": 2
         }
       ]
+    },
+    "2026-12-25": {
+      "tickets": 1,
+      "games": 2,
+      "total": 2,
+      "unique": 2,
+      "shared": []
     }
   },
   "total": {
-    "registered": 32,
+    "registered": 33,
     "confirmed": 32,
     "settled": 11,
-    "pending": 21,
+    "pending": 22,
     "wins": 4,
     "losses": 7,
     "hitRate": 0.36363636363636365,
@@ -267,10 +274,10 @@
   },
   "byKind": {
     "nba": {
-      "registered": 3,
+      "registered": 4,
       "confirmed": 3,
       "settled": 3,
-      "pending": 0,
+      "pending": 1,
       "wins": 1,
       "losses": 2,
       "hitRate": 0.3333333333333333,
