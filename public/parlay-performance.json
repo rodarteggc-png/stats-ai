@@ -198,13 +198,20 @@
       "total": 2,
       "unique": 2,
       "shared": []
+    },
+    "2027-01-01": {
+      "tickets": 1,
+      "games": 1,
+      "total": 2,
+      "unique": 2,
+      "shared": []
     }
   },
   "total": {
-    "registered": 33,
-    "confirmed": 32,
+    "registered": 34,
+    "confirmed": 33,
     "settled": 11,
-    "pending": 22,
+    "pending": 23,
     "wins": 4,
     "losses": 7,
     "hitRate": 0.36363636363636365,
@@ -275,7 +282,7 @@
   "byKind": {
     "nba": {
       "registered": 4,
-      "confirmed": 3,
+      "confirmed": 4,
       "settled": 3,
       "pending": 1,
       "wins": 1,
@@ -302,10 +309,10 @@
       "roi": null
     },
     "same": {
-      "registered": 6,
+      "registered": 7,
       "confirmed": 6,
       "settled": 1,
-      "pending": 5,
+      "pending": 6,
       "wins": 1,
       "losses": 0,
       "hitRate": 1,
