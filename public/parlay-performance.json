@@ -248,7 +248,7 @@
   },
   "total": {
     "registered": 40,
-    "confirmed": 36,
+    "confirmed": 40,
     "settled": 13,
     "pending": 27,
     "wins": 4,
@@ -349,7 +349,7 @@
     },
     "double": {
       "registered": 7,
-      "confirmed": 6,
+      "confirmed": 7,
       "settled": 1,
       "pending": 6,
       "wins": 0,
@@ -363,7 +363,7 @@
     },
     "same": {
       "registered": 8,
-      "confirmed": 7,
+      "confirmed": 8,
       "settled": 1,
       "pending": 7,
       "wins": 1,
@@ -377,7 +377,7 @@
     },
     "four": {
       "registered": 5,
-      "confirmed": 4,
+      "confirmed": 5,
       "settled": 0,
       "pending": 5,
       "wins": 0,
@@ -391,7 +391,7 @@
     },
     "triple": {
       "registered": 6,
-      "confirmed": 5,
+      "confirmed": 6,
       "settled": 0,
       "pending": 6,
       "wins": 0,
