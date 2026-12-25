@@ -218,13 +218,39 @@
       "total": 2,
       "unique": 2,
       "shared": []
+    },
+    "2027-01-02": {
+      "tickets": 4,
+      "games": 4,
+      "total": 11,
+      "unique": 5,
+      "shared": [
+        {
+          "event": "bz-209715",
+          "home": "Arsenal",
+          "away": "Ipswich Town",
+          "count": 4
+        },
+        {
+          "event": "bz-209721",
+          "home": "Liverpool FC",
+          "away": "Coventry City",
+          "count": 3
+        },
+        {
+          "event": "bz-215692",
+          "home": "Levante UD",
+          "away": "Valencia",
+          "count": 2
+        }
+      ]
     }
   },
   "total": {
-    "registered": 36,
-    "confirmed": 35,
+    "registered": 40,
+    "confirmed": 36,
     "settled": 13,
-    "pending": 23,
+    "pending": 27,
     "wins": 4,
     "losses": 9,
     "hitRate": 0.3076923076923077,
@@ -322,10 +348,10 @@
       "roi": null
     },
     "double": {
-      "registered": 6,
+      "registered": 7,
       "confirmed": 6,
       "settled": 1,
-      "pending": 5,
+      "pending": 6,
       "wins": 0,
       "losses": 1,
       "hitRate": 0,
@@ -336,10 +362,10 @@
       "roi": null
     },
     "same": {
-      "registered": 7,
+      "registered": 8,
       "confirmed": 7,
       "settled": 1,
-      "pending": 6,
+      "pending": 7,
       "wins": 1,
       "losses": 0,
       "hitRate": 1,
@@ -350,10 +376,10 @@
       "roi": null
     },
     "four": {
-      "registered": 4,
+      "registered": 5,
       "confirmed": 4,
       "settled": 0,
-      "pending": 4,
+      "pending": 5,
       "wins": 0,
       "losses": 0,
       "hitRate": null,
@@ -364,10 +390,10 @@
       "roi": null
     },
     "triple": {
-      "registered": 5,
+      "registered": 6,
       "confirmed": 5,
       "settled": 0,
-      "pending": 5,
+      "pending": 6,
       "wins": 0,
       "losses": 0,
       "hitRate": null,
@@ -407,7 +433,7 @@
     },
     "nfl": {
       "registered": 1,
-      "confirmed": 0,
+      "confirmed": 1,
       "settled": 0,
       "pending": 1,
       "wins": 0,
