@@ -35,16 +35,16 @@
       ]
     },
     "2026-12-26": {
-      "tickets": 4,
-      "games": 4,
-      "total": 11,
-      "unique": 5,
+      "tickets": 6,
+      "games": 6,
+      "total": 15,
+      "unique": 7,
       "shared": [
         {
           "event": "bz-209699",
           "home": "Fulham",
           "away": "Brighton & Hove Albion",
-          "count": 4
+          "count": 5
         },
         {
           "event": "bz-209703",
@@ -56,6 +56,12 @@
           "event": "bz-209701",
           "home": "Ipswich Town",
           "away": "Brentford",
+          "count": 2
+        },
+        {
+          "event": "ncaaf-401874417",
+          "home": "Northwestern Wildcats",
+          "away": "Virginia Cavaliers",
           "count": 2
         }
       ]
@@ -247,10 +253,10 @@
     }
   },
   "total": {
-    "registered": 40,
+    "registered": 42,
     "confirmed": 40,
     "settled": 13,
-    "pending": 27,
+    "pending": 29,
     "wins": 4,
     "losses": 9,
     "hitRate": 0.3076923076923077,
@@ -276,10 +282,10 @@
       "roi": null
     },
     "football+ncaaf": {
-      "registered": 1,
+      "registered": 2,
       "confirmed": 1,
       "settled": 1,
-      "pending": 0,
+      "pending": 1,
       "wins": 1,
       "losses": 0,
       "hitRate": 1,
@@ -404,10 +410,10 @@
       "roi": null
     },
     "mixed": {
-      "registered": 6,
+      "registered": 7,
       "confirmed": 6,
       "settled": 5,
-      "pending": 1,
+      "pending": 2,
       "wins": 1,
       "losses": 4,
       "hitRate": 0.2,
@@ -418,10 +424,10 @@
       "roi": null
     },
     "ncaaf": {
-      "registered": 3,
+      "registered": 4,
       "confirmed": 3,
       "settled": 3,
-      "pending": 0,
+      "pending": 1,
       "wins": 1,
       "losses": 2,
       "hitRate": 0.3333333333333333,
