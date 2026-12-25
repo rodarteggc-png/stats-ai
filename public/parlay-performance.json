@@ -193,11 +193,18 @@
       ]
     },
     "2026-12-25": {
-      "tickets": 1,
-      "games": 2,
-      "total": 2,
-      "unique": 2,
-      "shared": []
+      "tickets": 2,
+      "games": 3,
+      "total": 4,
+      "unique": 3,
+      "shared": [
+        {
+          "event": "nba-401909098",
+          "home": "Boston Celtics",
+          "away": "Miami Heat",
+          "count": 2
+        }
+      ]
     },
     "2027-01-01": {
       "tickets": 1,
@@ -208,10 +215,10 @@
     }
   },
   "total": {
-    "registered": 34,
-    "confirmed": 33,
+    "registered": 35,
+    "confirmed": 34,
     "settled": 11,
-    "pending": 23,
+    "pending": 24,
     "wins": 4,
     "losses": 7,
     "hitRate": 0.36363636363636365,
@@ -277,6 +284,20 @@
       "missedOne": 0,
       "legHitRate": null,
       "roi": null
+    },
+    "nba+nfl": {
+      "registered": 1,
+      "confirmed": 0,
+      "settled": 0,
+      "pending": 1,
+      "wins": 0,
+      "losses": 0,
+      "hitRate": null,
+      "expected": null,
+      "brier": null,
+      "missedOne": 0,
+      "legHitRate": null,
+      "roi": null
     }
   },
   "byKind": {
@@ -310,7 +331,7 @@
     },
     "same": {
       "registered": 7,
-      "confirmed": 6,
+      "confirmed": 7,
       "settled": 1,
       "pending": 6,
       "wins": 1,
@@ -351,10 +372,10 @@
       "roi": null
     },
     "mixed": {
-      "registered": 5,
+      "registered": 6,
       "confirmed": 5,
       "settled": 4,
-      "pending": 1,
+      "pending": 2,
       "wins": 1,
       "losses": 3,
       "hitRate": 0.25,
