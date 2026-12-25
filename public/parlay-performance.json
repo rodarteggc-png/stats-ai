@@ -193,15 +193,21 @@
       ]
     },
     "2026-12-25": {
-      "tickets": 2,
-      "games": 3,
-      "total": 4,
-      "unique": 3,
+      "tickets": 3,
+      "games": 4,
+      "total": 6,
+      "unique": 4,
       "shared": [
         {
           "event": "nba-401909098",
           "home": "Boston Celtics",
           "away": "Miami Heat",
+          "count": 2
+        },
+        {
+          "event": "nfl-401873143",
+          "home": "Seattle Seahawks",
+          "away": "Los Angeles Rams",
           "count": 2
         }
       ]
@@ -215,10 +221,10 @@
     }
   },
   "total": {
-    "registered": 35,
+    "registered": 36,
     "confirmed": 35,
     "settled": 13,
-    "pending": 22,
+    "pending": 23,
     "wins": 4,
     "losses": 9,
     "hitRate": 0.3076923076923077,
@@ -397,6 +403,20 @@
       "brier": 0.2151509718083333,
       "missedOne": 0,
       "legHitRate": 0.3333333333333333,
+      "roi": null
+    },
+    "nfl": {
+      "registered": 1,
+      "confirmed": 0,
+      "settled": 0,
+      "pending": 1,
+      "wins": 0,
+      "losses": 0,
+      "hitRate": null,
+      "expected": null,
+      "brier": null,
+      "missedOne": 0,
+      "legHitRate": null,
       "roi": null
     }
   }
