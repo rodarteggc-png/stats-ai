@@ -254,7 +254,7 @@
   },
   "total": {
     "registered": 42,
-    "confirmed": 40,
+    "confirmed": 42,
     "settled": 13,
     "pending": 29,
     "wins": 4,
@@ -283,7 +283,7 @@
     },
     "football+ncaaf": {
       "registered": 2,
-      "confirmed": 1,
+      "confirmed": 2,
       "settled": 1,
       "pending": 1,
       "wins": 1,
@@ -411,7 +411,7 @@
     },
     "mixed": {
       "registered": 7,
-      "confirmed": 6,
+      "confirmed": 7,
       "settled": 5,
       "pending": 2,
       "wins": 1,
@@ -425,7 +425,7 @@
     },
     "ncaaf": {
       "registered": 4,
-      "confirmed": 3,
+      "confirmed": 4,
       "settled": 3,
       "pending": 1,
       "wins": 1,
