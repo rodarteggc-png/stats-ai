@@ -59,7 +59,7 @@ test('evita duplicados, equipos compartidos, mercados ajenos y líneas alteradas
 });
 
 test('rechaza xG incompleto, obsoleto, contradicciones, ambigüedad y cambios de muestra',()=>{
-  assert.deepEqual(footballGames(report,now),[game]);
+  assert.deepEqual(footballGames(report,now),[{...game,xg:report.tables.map(t=>({last:t.last,...t.xg}))}]);
   for(const tables of [[],[...report.tables,report.tables[0]],...[
     {xg:null},{xg:{n:1,for:1,against:1}},{xg:{n:5,for:2,against:1}},{last:iso(now-61*day)},{league:1}
   ].map(change=>[{...report.tables[0],...change},report.tables[1]])]) {

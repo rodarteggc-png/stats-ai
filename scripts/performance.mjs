@@ -1,3 +1,4 @@
+import {analysisIndex} from './analysisIndex.mjs';
 import {studyReport} from './marketStudy.mjs';
 import {dataQuality} from './dataQuality.mjs';
 import {sameBook,sameEvent,teamLabel,decimal} from '../src/utils/espnEvidence.js';
@@ -121,7 +122,9 @@ export function performanceData(dir=dataDir) {
   }
   const official=readLedgerRows(dir).map(r=>project(r,false)), shadow=picks.map(r=>project(r,true));
   const study=studyReport(entries,read('shadow_markets'),receipts);
-  return {health,accumulation,study,quality:dataQuality(entries,health,accumulation),official,shadow};
+  const quality=dataQuality(entries,health,accumulation);
+  const analysis=analysisIndex(read,entries,quality.asOf??health?.observedAt);
+  return {health,accumulation,study,quality,official,shadow,analysis};
 }
 if(process.argv[1]===fileURLToPath(import.meta.url)) {
   const data=performanceData();

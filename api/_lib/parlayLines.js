@@ -1,5 +1,5 @@
 import {espnBook,sameBook} from '../../src/utils/espnEvidence.js';
-import {when,iso,spreadSport,fresh,currentTickets,blockReason,open,marketState} from '../../src/utils/parlays.js';
+import {when,iso,spreadSport,fresh,diversify,currentTickets,blockReason,open,marketState} from '../../src/utils/parlays.js';
 
 const eastern=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/New_York'});
 const endpoint=g=>'https://site.api.espn.com/apis/site/v2/sports/football/'+
@@ -56,7 +56,9 @@ export function splitBoard(feed,now) {
   const paused=all.filter(t=>open(t,now) && blockReason(t,feed.games,now));
   const coverage=Object.fromEntries(Object.keys(feed.coverage??{}).map(s=>[s,
     feed.games.filter(g=>g.sport===s && marketState(g,now)==='ok').length]));
-  return {...feed,tickets,paused,coverage};
+  const diverse=Object.fromEntries(Object.entries(Object.groupBy(tickets,t=>t.date))
+    .map(([date,rows])=>[date,diversify(rows).map(t=>t.id)]));
+  return {...feed,tickets,paused,coverage,diverse};
 }
 
 export async function liveBoard(feed,read=fetch,clock=Date.now) {

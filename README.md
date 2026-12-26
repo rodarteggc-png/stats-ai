@@ -1,5 +1,7 @@
 # 🧠 Stats-AI Pro — Motor Cuantitativo de Inteligencia Deportiva
 
+[Análisis individual para otra IA](docs/ANALISIS_IA.md) · Para pronósticos de un partido consulta [la API de análisis](https://stats-ai-pi.vercel.app/api/analysis) y aplica el protocolo de ocho apartados. Conserva los vetos y separa la probabilidad de la calidad de captura.
+
 [Guía de fase 10 para cualquier IA](docs/FASE_10.md) · Consulta del panel actual y protocolo propuesto para el modelo competidor.
 
 Plataforma cuantitativa de análisis deportivo, modelado matemático predictivo y auditoría forense automatizada. Diseñada para detectar ineficiencias matemáticas en los mercados de apuestas deportivas (+EV) a través de simulaciones Monte Carlo, modelos estructurales Poisson/Sabermétricos/Gridiron y confirmación institucional (Sharp Money).

@@ -1,7 +1,7 @@
 import {liveBoard} from './parlayLines.js';
 import board from '../../public/parlays.json' with {type:'json'};
 import stats from '../../public/parlay-performance.json' with {type:'json'};
-import {labels,title,pairName,sports,selection,pct,hourMX,mxDay,day,norm,currentTickets,comparePrice,when,fresh,sensitivity,exposure,quality,marketState,blockReason,reasons} from '../../src/utils/parlays.js';
+import {labels,title,pairName,sports,selection,pct,hourMX,mxDay,day,norm,currentTickets,comparePrice,when,fresh,diversify,sensitivity,exposure,quality,marketState,blockReason,reasons} from '../../src/utils/parlays.js';
 import {auditParlayLegs} from '../../src/utils/parlayAuditor.js';
 
 const help = [
@@ -10,6 +10,7 @@ const help = [
   'Para combinar dos deportes usa /parlay mixto seguido de sus nombres. Consulta /parlay cobertura para ver las fuentes disponibles.',
   'Para revisar un boleto usa /parlay validar ID seguido de la cuota decimal total si la tienes.',
   'También puedes enviar foto o texto con equipos, fecha CDMX, mercado y selección. No incluyas datos personales.',
+  '/parlay diversos · Sin partidos ni equipos repetidos.',
   '/parlay riesgo · Partidos compartidos en la jornada.',
   '/parlay historial · Seguimiento separado del récord oficial.'
 ].join('\n');
@@ -102,7 +103,7 @@ export function menu(input,now=Date.now(),feed=board,performance=stats) {
       'Se comprobó el horario registrado. El precio actual en la casa sigue pendiente.',terms].join('\n');
   }
   const filters={
-    riesgo:()=>true,
+    riesgo:()=>true,diversos:()=>true,
     '2':t=>t.legs.length===2 && t.kind!=='same','3':t=>t.kind==='triple','4':t=>t.kind==='four',
     doble:t=>t.legs.length===2 && !['mixed','same'].includes(t.kind),triple:t=>t.kind==='triple',
     mixto:t=>t.kind==='mixed',mismo:t=>t.kind==='same',sgp:t=>t.kind==='same',
@@ -125,8 +126,11 @@ export function menu(input,now=Date.now(),feed=board,performance=stats) {
   if (!fresh(feed.asOf,now)) return 'Corte vencido. No se muestran parlays antiguos. Consulta /parlay historial.';
   const found=active.filter(t=>args.every(w=>filters[norm(w)](t)));
   if (!found.length) return 'Sin combinaciones verificables para este filtro. No se fuerza un boleto.\n'+help;
-  const slate=found.filter(t=>t.date===found[0].date);
+  const group=found.filter(t=>t.date===found[0].date);
+  const slate=cmd==='diversos'?diversify(group):group;
   const risk=risks(active.filter(t=>t.date===slate[0].date));
+  if (cmd==='diversos') return ['*Sin equipos repetidos* · '+slate.length+' de '+group.length+' opciones del filtro',
+    'El resto comparte partidos o equipos. Esto no garantiza aciertos.',terms,...slate.map(t=>details(t,null,feed,now))].join('\n\n');
   if (cmd==='riesgo') return '*Riesgo compartido* · '+slate[0].date+' CDMX\n'+risk;
   return ['*Piloto de parlays* · '+fmt(when(feed.asOf))+' CDMX',terms,risk,
     ...slate.map(t=>details(t,null,feed,now)), '/parlay mismo · /parlay 3 · /parlay mañana · /parlay ayuda'].join('\n\n');

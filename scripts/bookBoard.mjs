@@ -2,7 +2,7 @@
 // de resultados de ScoresAndOdds. Ningún enlace de las casas se sigue o guarda.
 import {american,decimal,leagueOf,teamIds,teamLabel} from '../src/utils/espnEvidence.js';
 import {parsePickMarket} from '../src/utils/pickMarket.js';
-import {instant} from './backtest.js';
+import {when as instant} from '../src/utils/parlays.js';
 
 const host='https://www.scoresandodds.com';
 export const books=new Set(['bet365','betmgm','draftkings','caesars','fanduel','fanatics','betrivers','espnbet','pinnacle']);

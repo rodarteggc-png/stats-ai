@@ -1,5 +1,7 @@
 # MEMORIA A LARGO PLAZO: STATS-AI PRO
 
+[Análisis individual para otra IA](docs/ANALISIS_IA.md) · Para pronósticos de un partido consulta [la API de análisis](https://stats-ai-pi.vercel.app/api/analysis) y aplica el protocolo de ocho apartados. Conserva los vetos y separa la probabilidad de la calidad de captura.
+
 [Guía de fase 10 para cualquier IA](docs/FASE_10.md) · Consulta del panel actual y protocolo propuesto para el modelo competidor.
 > **Ubicación:** `c:\Users\RO106536\Documents\Perso\Proy_Gemini\stats-ai-pro`  
 > **Estado Operativo:** 🟢 Producción / Algoritmo Congelado v1.0  

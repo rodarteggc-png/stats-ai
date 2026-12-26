@@ -1,3 +1,4 @@
+import MatchAnalysis from "./MatchAnalysis.jsx";
 import Parlays from "./Parlays.jsx";
 import Performance from "./Performance.jsx";
 import { getGameWeather } from './services/weatherService.js';
@@ -53,9 +54,10 @@ function buildSystemPrompt() {
 }
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState(window.location.hash === "#parlays" ? "parlays" : window.location.hash === "#inteligencia" ? "inteligencia" : "simulador");
+  const [activeTab, setActiveTab] = useState(window.location.hash === "#analisis" ? "analisis" : window.location.hash === "#parlays" ? "parlays" : window.location.hash === "#inteligencia" ? "inteligencia" : "simulador");
   useEffect(() => {
     const onHash = () => {
+      if (window.location.hash === "#analisis") setActiveTab("analisis");
       if (window.location.hash === "#parlays") setActiveTab("parlays");
       if (window.location.hash === "#inteligencia") setActiveTab("inteligencia");
     };
@@ -63,11 +65,11 @@ export default function App() {
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
   useEffect(() => {
-    if (activeTab === "parlays") {
-      window.history.replaceState(null, "", "#parlays");
+    if (activeTab === "parlays" || activeTab === "analisis") {
+      window.history.replaceState(null, "", "#"+activeTab);
       document.querySelector(".action-tabs-bar .active")?.scrollIntoView({block:"nearest",inline:"center"});
       window.scrollTo({top:0});
-    } else if (window.location.hash === "#parlays") {
+    } else if (["#parlays","#analisis"].includes(window.location.hash)) {
       window.history.replaceState(null, "", window.location.pathname + window.location.search);
     }
   }, [activeTab]);
@@ -134,7 +136,7 @@ export default function App() {
 
   // Background Auto-Resolver & Sincronizador de Telegram al cargar la app
   useEffect(() => {
-    if (window.location.hash === "#parlays") return;
+    if (["#parlays","#analisis"].includes(window.location.hash)) return;
     checkOddsApiUsage().catch(() => {});
     autoVerifyResultsWithAPIs(null).then(res => {
       loadHistoryAndLessons();
@@ -1966,7 +1968,7 @@ export default function App() {
     <div className="min-h-screen p-3 sm:p-6 font-sans app-main-wrapper" style={{ background: "#070D1E", color: "#F8FAFC", minHeight: "100vh" }}>
       <div className="max-w-4xl mx-auto" style={{ maxWidth: 960, margin: "0 auto" }}>
         
-        {activeTab !== "parlays" && <>
+        {activeTab !== "parlays" && activeTab !== "analisis" && <>
         {/* Top Header Card */}
         <header className="terminal-header-card" style={{ background: "#0B132B", border: "1px solid #1E293B", borderRadius: 16, boxShadow: "0 4px 25px rgba(0,0,0,0.4)" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, marginBottom: 8 }}>
@@ -2263,7 +2265,7 @@ export default function App() {
         {/* SECCIÓN 3: PESTAÑAS DE ACCIÓN DISCRETAS */}
         <div style={{ marginBottom: 28 }}>
           <h3 className="section-title" style={{ fontSize: 13, fontWeight: 800, letterSpacing: 0.6, textTransform: "uppercase", color: "#E2E8F0", marginBottom: 12 }}>
-            {activeTab === "parlays" ? "FStats.mx Hub" : "PESTAÑAS DE ACCIÓN DISCRETAS"}
+            {["parlays","analisis"].includes(activeTab) ? "FStats.mx Hub" : "PESTAÑAS DE ACCIÓN DISCRETAS"}
           </h3>
           <div className="action-tabs-bar flex border-b border-slate-800">
             <button 
@@ -2279,6 +2281,7 @@ export default function App() {
               <span>📡</span> Radar en Vivo {rawScheduleCount > 0 && <span className="font-mono text-xs opacity-80">({rawScheduleCount})</span>}
             </button>
             <button onClick={() => setActiveTab("parlays")} className={`action-tab-btn ${activeTab === "parlays" ? "active" : ""}`}>Parlays</button>
+            <button onClick={() => setActiveTab("analisis")} className={`action-tab-btn ${activeTab === "analisis" ? "active" : ""}`}>Análisis IA</button>
             <button 
               onClick={() => setActiveTab("historial")} 
               className={`action-tab-btn ${activeTab === "historial" ? "active" : ""}`}
@@ -2297,6 +2300,7 @@ export default function App() {
           </div>
         </div>
 
+        {activeTab === "analisis" && <MatchAnalysis />}
         {activeTab === "parlays" && <Parlays />}
         {activeTab === "inteligencia" && <Performance />}
         {/* TAB RADAR DE OPORTUNIDADES */}

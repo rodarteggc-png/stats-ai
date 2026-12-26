@@ -82,7 +82,7 @@ export function run({dir=dataDir,output=path.join(dir,'../public'),apply=false,n
     const write=(file,value)=>fs.writeFileSync(path.join(output,file),JSON.stringify(value,null,2)+'\n');
     // Comparar el contenido sin provocar un commit por cada cambio de revisión.
     const shape=rows=>rows.map(t=>[t.id,t.p,t.legs.map(l=>[l.p,l.line])]);
-    const schedule=rows=>rows.map(g=>[g.event,g.start,g.ids,g.model,g.line,g.starters,g.alternative,g.check?.line,g.check?.status]);
+    const schedule=rows=>rows.map(g=>[g.event,g.start,g.ids,g.model,g.line,g.starters,g.xg,g.alternative,g.check?.line,g.check?.status]);
     const changed=!old || !fresh(old.asOf,now) || !eq(old.coverage,board.coverage) ||
       !eq(shape(old.tickets),shape(board.tickets)) || !eq(old.withdrawn,board.withdrawn) || !eq(schedule(old.games),schedule(games)) ||
       old.games.some(g=>!fresh(g.observedAt,now)) ||

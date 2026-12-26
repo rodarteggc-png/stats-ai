@@ -37,7 +37,7 @@ export function baseballSnapshots(matches,now) {
     rows.push({event:m.id,sport:'mlb',league:'mlb',start:m.gameDate,source:'mlb-log5',
       observedAt:iso(now),ids:teams.map(t=>t.id),starters:teams.map(t=>t.starter),
       home:names[0],away:names[1],model:[p,null,1-p],book:m.espnBook.provider,oddsAt:e.oddsFetchedAt,
-      inputs:{records:records.map(({wins,losses})=>({wins,losses})),espnId:e.espnEventId,
+      inputs:{records:records.map(({wins,losses})=>({wins,losses})),espnId:e.espnEventId,espnIds:e.espnTeamIds,
         prices:sides.map(s=>pair[s].american),stats:teams.map(({ops,whip,bullpenWhip})=>({ops,whip,bullpenWhip}))}});
   }
   return unique(rows,r=>r.event);

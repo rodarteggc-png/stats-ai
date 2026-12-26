@@ -9,6 +9,7 @@ Abre [Parlays](https://stats-ai-pi.vercel.app/#parlays) o usa el chat privado au
 | `/parlay` o `/parley` | La fecha más próxima con combinaciones disponibles, por hora de Ciudad de México |
 | `/parlay hoy`, `/parlay mañana` | Solo la fecha solicitada |
 | `/parlay 2`, `/parlay 3`, `/parlay 4` | Dos, tres o cuatro selecciones de partidos distintos |
+| `/parlay diversos`, `/parlay diversos hoy` | Subconjunto de la jornada sin partidos ni equipos repetidos entre boletos |
 | `/parlay riesgo`, `/parlay riesgo hoy` | Partidos compartidos y selecciones distintas de todos los boletos activos del día |
 | `/parlay cobertura` | Partidos vigentes por deporte y total de mixtos |
 | `/parlay futbol`, `/parlay nba`, `/parlay nfl`, `/parlay ncaaf`, `/parlay mlb` | Boletos que incluyen el deporte solicitado. Añade `doble` para dos partidos del mismo deporte |
@@ -42,6 +43,10 @@ Los comandos de la tabla usan el corte publicado y comprueban los hándicaps en 
 - **Fuentes.** GitHub vigila los horarios de los boletos y las ventanas de captura descritas en [MONITOREO.md](../MONITOREO.md). En el motor experimental, `health.coverage.soccer.xgBridge` de `public/performance.json` muestra el enlace ESPN–Bzzoiro del último escaneo completo que lo ejecutó. Exige la misma revisión, liga, hora UTC, ambos equipos en el mismo orden e identidad única. Las equivalencias verificadas están en `scripts/football/bridge.mjs`. El enlace no sustituye los controles de precios, descanso y demás evidencia. El modelo oficial sigue congelado.
 - **Riesgo compartido.** Aplica `exposure` a todos los boletos activos de la fecha antes de filtrar por deporte. Un mismo partido cuenta una vez por boleto. Una selección se identifica por partido, mercado, período, lado y línea. Para el historial, `parlay-performance.json` incluye `exposure` por fecha sobre todos los boletos registrados, incluidos los ya iniciados o suspendidos. Las combinaciones que comparten partidos no son ensayos independientes.
 - **Calidad y sensibilidad.** Informa fuente, antigüedad y muestra disponible. La estimación de acierto no mide la fiabilidad de los datos. Compara una selección a la vez con el mercado sin margen del corte NBA o el modelo defensivo de NFL y NCAAF en la misma línea. `sensitivity` conserva el resto del boleto y omite comparaciones sin datos o del mismo partido. Es una prueba de sensibilidad, no un intervalo estadístico. Si solo hay una referencia, indica esa limitación.
+
+## Vista sin repetir equipos
+
+Para analizar un partido por separado usa [Análisis IA](ANALISIS_IA.md). En la web, «Sin repetir equipos» y en Telegram `/parlay diversos` ofrecen una vista filtrada. La API `/api/parlays` entrega identificadores por fecha en `diverse`. Recalcula `diversify` sobre los boletos activos de una sola fecha antes de responder. Se elige primero el boleto con menos conflictos, después el de menos selecciones y finalmente el ID. Se eliminan los que comparten un evento o equipo y se repite. Puede quedar un solo boleto. Es una regla de reducción de exposición, sin garantía de independencia, máximo número de boletos o mayor tasa de acierto. El historial conserva todos los boletos.
 
 ## Cómo se forman
 

@@ -29,7 +29,8 @@ export function footballGames(report,now) {
     const model=forecast(...rates);
     if (!model || !model.every(probability) || !eq(model,e.model)) continue;
     result.push({event:'bz-'+e.id,sport:'football',league:e.league,home:e.home,away:e.away,start:e.kickoff,
-      source:e.xgSource,observedAt:report.observedAt,model,rates,n:e.n,ids:teams.map(t=>t.id)});
+      source:e.xgSource,observedAt:report.observedAt,model,rates,n:e.n,ids:teams.map(t=>t.id),
+      xg:teams.map(t=>({last:t.last,...t.xg}))});
   }
   return result;
 }

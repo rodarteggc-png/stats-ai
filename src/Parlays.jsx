@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react';
-import {comparePrice,currentTickets,day,fresh,hourMX,labels,pairName,sports,title,mxDay,pct,selection,version,when,sensitivity,exposure,quality,open,marketState,blockReason,reasons,spreadSport} from './utils/parlays.js';
+import {comparePrice,currentTickets,day,fresh,hourMX,labels,pairName,sports,title,mxDay,pct,selection,version,when,diversify,sensitivity,exposure,quality,open,marketState,blockReason,reasons,spreadSport} from './utils/parlays.js';
 import './parlays.css';
 
 const dayFormat=new Intl.DateTimeFormat('es-MX',{day:'numeric',weekday:'long',month:'short',timeZone:'UTC'});
@@ -126,10 +126,11 @@ export default function Parlays() {
   if (data.error) return <div className="pl-lab" role="alert">No se pudo consultar el piloto. <button onClick={()=>setRefresh(n=>n+1)}>Reintentar</button></div>;
   const {feed,stats}=data;
   const active=currentTickets(feed,now);
-  const filtered=active.filter(t=>kind==='all'||kind===t.kind);
+  const filtered=active.filter(t=>kind==='all'||kind==='diverse'||kind===t.kind);
   const dates=[...new Set(filtered.map(t=>t.date))].sort();
   const selected=dates.includes(date)?date:dates[0];
-  const tickets=filtered.filter(t=>t.date===selected);
+  const byDate=filtered.filter(t=>t.date===selected);
+  const tickets=kind==='diverse'?diversify(byDate):byDate;
   return <section className="pl-lab" aria-label="Laboratorio de parlays">
     <div className="pl-row pl-head">
       <div>
@@ -146,8 +147,9 @@ export default function Parlays() {
       {Object.entries(sports).map(([s,label])=><span key={s}>{label} <b>{fresh(feed.asOf,now)?
         feed.games.filter(g=>g.sport===s && marketState(g,now)==='ok').length:'—'}</b></span>)}
     </div>
-    <div className="pl-types">{Object.entries({all:'Todos',same:labels.same,...labels}).map(([k,title])=>
+    <div className="pl-types">{Object.entries({all:'Todos',diverse:'Sin repetir equipos',same:labels.same,...labels}).map(([k,title])=>
       <button key={k} type="button" aria-pressed={kind===k} onClick={()=>{setKind(k);setDate(selected??'');}}>{title}</button>)}</div>
+    {kind==='diverse' && !!byDate.length && <p>{tickets.length} de {byDate.length} boletos de la jornada sin repetir partidos ni equipos. Se priorizan los que menos se cruzan. Esto no garantiza aciertos.</p>}
     {kind==='mixed' && <p>Los mixtos combinan dos deportes en la misma fecha CDMX. Se guarda un boleto por pareja de deportes y fecha.</p>}
     <Exposure active={active} feed={feed} now={now} date={selected}/>
     <p>Sin cuota conjunta verificada. El equilibrio es teórico. «Sin esta» muestra el acierto estimado si quitas esa selección.</p>

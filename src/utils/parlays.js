@@ -201,3 +201,20 @@ export function sensitivity(t,games) {
       ' solo en la selección '+(i+1)+', el boleto pasa de '+pct(t.p)+' a '+pct(p)+'.'];
   });
 }
+
+// Vista adicional de los boletos originales. Primero los que generan menos
+// conflictos. No cambia la muestra prospectiva ni busca una rentabilidad.
+export function diversify(tickets) {
+  const keys=t=>new Set(t.legs.flatMap(l=>['event:'+l.event,...[l.home,l.away].map(n=>l.sport+':'+norm(n))]));
+  const overlaps=(a,b)=>[...a].some(k=>b.has(k));
+  let pool=tickets.map(t=>({t,keys:keys(t)}));
+  const selected=[];
+  while (pool.length) {
+    for (const item of pool) item.conflicts=pool.filter(x=>overlaps(item.keys,x.keys)).length;
+    pool.sort((a,b)=>a.conflicts-b.conflicts || a.t.legs.length-b.t.legs.length || a.t.id.localeCompare(b.t.id));
+    const next=pool[0];
+    selected.push(next.t);
+    pool=pool.filter(x=>!overlaps(next.keys,x.keys));
+  }
+  return selected;
+}
