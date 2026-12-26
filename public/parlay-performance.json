@@ -35,16 +35,22 @@
       ]
     },
     "2026-12-26": {
-      "tickets": 8,
-      "games": 7,
-      "total": 19,
-      "unique": 8,
+      "tickets": 12,
+      "games": 10,
+      "total": 27,
+      "unique": 11,
       "shared": [
         {
           "event": "bz-209699",
           "home": "Fulham",
           "away": "Brighton & Hove Albion",
-          "count": 6
+          "count": 7
+        },
+        {
+          "event": "nba-401910193",
+          "home": "Dallas Mavericks",
+          "away": "Phoenix Suns",
+          "count": 4
         },
         {
           "event": "bz-209703",
@@ -59,15 +65,15 @@
           "count": 3
         },
         {
-          "event": "bz-209701",
-          "home": "Ipswich Town",
-          "away": "Brentford",
-          "count": 2
-        },
-        {
           "event": "nfl-401873145",
           "home": "Indianapolis Colts",
           "away": "Cincinnati Bengals",
+          "count": 3
+        },
+        {
+          "event": "bz-209701",
+          "home": "Ipswich Town",
+          "away": "Brentford",
           "count": 2
         }
       ]
@@ -259,25 +265,25 @@
     }
   },
   "total": {
-    "registered": 44,
+    "registered": 48,
     "confirmed": 44,
-    "settled": 14,
-    "pending": 30,
+    "settled": 16,
+    "pending": 32,
     "wins": 5,
-    "losses": 9,
-    "hitRate": 0.35714285714285715,
-    "expected": 0.4429116428571428,
-    "brier": 0.20628876160521425,
-    "missedOne": 6,
-    "legHitRate": 0.5714285714285714,
+    "losses": 11,
+    "hitRate": 0.3125,
+    "expected": 0.4295236875,
+    "brier": 0.1948623075245625,
+    "missedOne": 8,
+    "legHitRate": 0.5625,
     "roi": null
   },
   "byPair": {
     "football+nba": {
-      "registered": 1,
+      "registered": 2,
       "confirmed": 1,
       "settled": 1,
-      "pending": 0,
+      "pending": 1,
       "wins": 0,
       "losses": 1,
       "hitRate": 0,
@@ -302,10 +308,10 @@
       "roi": null
     },
     "nba+ncaaf": {
-      "registered": 2,
+      "registered": 3,
       "confirmed": 2,
       "settled": 2,
-      "pending": 0,
+      "pending": 1,
       "wins": 0,
       "losses": 2,
       "hitRate": 0,
@@ -330,17 +336,17 @@
       "roi": null
     },
     "nba+nfl": {
-      "registered": 1,
+      "registered": 2,
       "confirmed": 1,
-      "settled": 0,
+      "settled": 1,
       "pending": 1,
       "wins": 0,
-      "losses": 0,
-      "hitRate": null,
-      "expected": null,
-      "brier": null,
-      "missedOne": 0,
-      "legHitRate": null,
+      "losses": 1,
+      "hitRate": 0,
+      "expected": 0.381744,
+      "brier": 0.14572848153600002,
+      "missedOne": 1,
+      "legHitRate": 0.5,
       "roi": null
     },
     "football+nfl": {
@@ -360,10 +366,10 @@
   },
   "byKind": {
     "nba": {
-      "registered": 4,
+      "registered": 5,
       "confirmed": 4,
       "settled": 4,
-      "pending": 0,
+      "pending": 1,
       "wins": 2,
       "losses": 2,
       "hitRate": 0.5,
@@ -430,17 +436,17 @@
       "roi": null
     },
     "mixed": {
-      "registered": 9,
+      "registered": 12,
       "confirmed": 9,
-      "settled": 5,
-      "pending": 4,
+      "settled": 6,
+      "pending": 6,
       "wins": 1,
-      "losses": 4,
-      "hitRate": 0.2,
-      "expected": 0.4294124,
-      "brier": 0.1914199243572,
-      "missedOne": 4,
-      "legHitRate": 0.6,
+      "losses": 5,
+      "hitRate": 0.16666666666666666,
+      "expected": 0.42146766666666663,
+      "brier": 0.183804683887,
+      "missedOne": 5,
+      "legHitRate": 0.5833333333333334,
       "roi": null
     },
     "ncaaf": {
@@ -460,15 +466,15 @@
     "nfl": {
       "registered": 1,
       "confirmed": 1,
-      "settled": 0,
-      "pending": 1,
+      "settled": 1,
+      "pending": 0,
       "wins": 0,
-      "losses": 0,
-      "hitRate": null,
-      "expected": null,
-      "brier": null,
-      "missedOne": 0,
-      "legHitRate": null,
+      "losses": 1,
+      "hitRate": 0,
+      "expected": 0.289872,
+      "brier": 0.08402577638400001,
+      "missedOne": 1,
+      "legHitRate": 0.5,
       "roi": null
     }
   }
