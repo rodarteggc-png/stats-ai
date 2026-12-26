@@ -3,8 +3,11 @@ import {decimal,teamLabel} from '../../src/utils/espnEvidence.js';
 import {summarize} from '../../src/utils/performance.js';
 import {boardReader,quoteProbability} from '../../scripts/bookBoard.mjs';
 import {liveEvidence,contrast} from './matchLive.js';
+import {contextFor} from './context.js';
+import {nbaPlayers} from './players.js';
 
 export const instructions=[
+  'Usa context solo como contraste experimental. Describe el cruce, la objeción más fuerte y qué obligaría a revisar. Los minutos son escenarios condicionales. Sin cuota conjunta, no valores el parlay.',
   'Informe experimental. Conserva los vetos aunque el precio parezca favorable. No hay autorización de apuesta.',
   'Identifica equipos, inicio CDMX, sede y horas de observación. Distingue corte del modelo de consulta en vivo.',
   'Describe forma, ataque, defensa, descanso, ausencias y alineaciones con sus muestras. Un reporte no confirma una baja.',
@@ -112,7 +115,7 @@ function decision(r,live,books,rows,now) {
     decision:v.decision,veto:v.veto??null,votes:r.consensus??null,
     original:{at:r.oddsFetchedAt,provider:r.oddsProvider,decimal:v.odds,verified:v.priceVerified,
       qualityAtCapture:v.quality??null,board:v.board??null},
-    current:reference,otherBooks:byBook,history,support,against,failure:scenario(market,side,line),
+    current:reference,conflict:Boolean(conflict),otherBooks:byBook,history,support,against,failure:scenario(market,side,line),
     conclusion:v.decision==='rejected'?'vetado':eligible?'respaldado solo en el experimento':'insuficiente'};
 }
 
@@ -165,13 +168,17 @@ function trends(teams,start) {
   })??null;
 }
 
-export async function reportFor(g,data,read=fetch,clock=Date.now) {
+export async function reportFor(g,data,read=fetch,clock=Date.now,board) {
   const reader=boardReader(read,clock);
   const [live,boards]=await Promise.all([liveEvidence(g,read,clock),
     Promise.all(g.decisions.map(r=>reader(r)))]);
+  const players=g.sport==='nba' && live.status==='verified' && live.teams?
+    await nbaPlayers(live,read,clock):null;
   const now=clock();
   if (!(when(g.start)>now)) return {status:'started'};
-  const verified=live.status==='verified' && now-when(live.at)<(when(g.start)-now<=1800000?300000:900000);
+  const ttl=when(g.start)-now<=1800000?300000:900000;
+  const verified=live.status==='verified' && [live.at,...(live.teams?[live.contextAt]:[])]
+    .every(at=>fresh(at,now) && now-when(at)<ttl);
   const check=verified?live:{status:live.status==='verified'?'expired':live.status};
   const decisions=g.decisions.map((r,i)=>decision(r,check,verified?boards[i]:null,data.shadow,now));
   const forecasts=g.forecasts.filter(r=>fresh(r.observedAt,now)).sort((a,b)=>when(b.observedAt)-when(a.observedAt));
@@ -187,10 +194,11 @@ export async function reportFor(g,data,read=fetch,clock=Date.now) {
   if (g.sport==='mlb') missing.push('Abridores sin reconfirmación en vivo.');
   const scan=data.health?.observedAt;
   if (!fresh(scan,now) || now-when(scan)>10800000) missing.push('Escaneo general de más de tres horas o sin hora verificable.');
-  return {status:verified?'verified_event':'insufficient',game:describe(g),checkedAt:iso(now),scanAt:scan,
+  const report={status:verified?'verified_event':'insufficient',game:describe(g),checkedAt:iso(now),scanAt:scan,
     live:check,missing,recent:trends(check.teams,g.start),atCapture:latest?.evidence??null,ratings:forecasts.find(r=>r.ratings)?.ratings??null,
     pilot:fresh(g.observedAt,now)?model(g,check):null,preV1:references,decisions,
     conclusion:decisions.some(d=>d.conclusion.startsWith('respaldado'))?'revisar mercados respaldados por separado':
       decisions.length && decisions.every(d=>d.decision==='rejected')?'solo vetos':'insuficiente',
     historicalConfidence:null,warning:'Sin confianza calibrada por partido. Brier menor indica menor error. Los antecedentes son descriptivos.'};
+  return {...report,context:contextFor(report,board,players)};
 }

@@ -2,17 +2,62 @@ import {useEffect,useState} from 'react';
 import {day,hourMX,mxDay,pct,sports,when} from './utils/parlays.js';
 import './analysis.css';
 
-const guide='Analiza este partido con la evidencia de Stats AI. Respeta los vetos y separa la calidad de los datos de la probabilidad. Comprueba la vigencia antes de responder. Explica evidencias a favor y en contra, muestra, cuotas y conclusión por mercado. Si el encuentro empezó o la evidencia venció, abstente.';
+const guide='Analiza este partido con la evidencia de Stats AI. Respeta los vetos y separa la calidad de los datos de la probabilidad. Comprueba la vigencia antes de responder. Explica evidencias a favor y en contra, muestra, cuotas y conclusión por mercado. Usa context para contrastar ataque, rival y posibles fallos. Mantén condicionales las estimaciones de jugadores. Si el encuentro empezó o la evidencia venció, abstente.';
 const status={line_changed:'Cambió la línea',price_changed:'Cambió la cuota',same:'Coincide con el corte',unverified:'Sin confirmar'};
 const stamp=s=>Number.isFinite(when(s))?mxDay(when(s))+' · '+hourMX(when(s)):'Pendiente';
 const number=n=>Number.isFinite(n)?n.toFixed(2):'—';
+
+const marketName={moneyline:'Ganador',spread:'Hándicap',total:'Total'};
+const sideName={home:'local',away:'visitante',over:'más',under:'menos',draw:'empate'};
+function Context({context:c,game:g}) {
+  if (!c) return null;
+  const m=c.matchup,names=[g.home,g.away];
+  const comparable=c.prices.filter(p=>p.comparison);
+  return <section>
+    <span className="pl-overline">Contexto experimental · {m.focus}</span>
+    {m.sides?<><p>{stamp(m.at)} CDMX · {m.unit}</p>
+      <div className="ma-two">{m.sides.map((s,i)=><div key={s.team}>
+        <b>{names[i]}</b>
+        {s.ops!=null?<p>OPS {s.ops} · WHIP rival {s.opposingWhip} · Bullpen rival {s.opposingBullpenWhip}</p>:
+          <><p>Ataque {number(s.attack)} · Rival permite {number(s.opponentAllowed)}</p>
+            <strong>{s.gap>0?'+':''}{number(s.gap)}</strong>
+            {s.pace!=null && <p>Ritmo {number(s.pace)}</p>}
+            {s.turnoverDiff!=null && <p>Diferencial de pérdidas {s.turnoverDiff}</p>}
+            {s.rankedOpponents!=null && <p>Rivales clasificados {s.rankedOpponents}</p>}
+            <p>{s.n==null?'Muestra sin cuantificar':s.n+' partidos'}</p></>}
+        {c.schedule && <p>{number(c.schedule.hoursBetweenStarts[i])} h desde el inicio del último juego listado</p>}
+      </div>)}</div><p>{m.interpretation}</p></>:<p>Faltan datos comparables de ambos equipos.</p>}
+    <p><b>Qué puede cambiar la lectura · </b>{m.risk}</p>
+    {c.modelChecks.map((f,i)=><div key={i} className={f.opposite?'ma-callout':undefined}>
+      <p><b>{marketName[f.market]} {sideName[f.side]} {f.line}</b> · Corte original {stamp(f.at)} CDMX</p>
+      <p>Base {pct(f.base)} · Defensivo {pct(f.defense)} · Mercado sin margen {pct(f.marketFair)}</p>
+      {f.opposite && <p>Los modelos discrepan sobre qué lado supera la probabilidad del mercado. Se mantienen los vetos.</p>}
+    </div>)}
+    {c.players && <details><summary>NBA · Escenarios por minutos</summary>
+      <p>{c.playerMethod} Se excluyen jugadores con reporte de lesión identificado. Disponibilidad sin confirmar.</p>
+      {c.players.map((t,i)=><div key={t.team}><b>{names[i]}</b>
+        {t.players?.length?t.players.map(p=><p key={p.id}>{p.name} · {p.median} min · {number(p.estimates.points.atMedian)} puntos
+          {' '}({number(p.estimates.points.atMin)} a {number(p.estimates.points.atMax)} según minutos) · {number(p.estimates.rebounds.atMedian)} rebotes · {number(p.estimates.assists.atMedian)} asistencias</p>):
+          <p>Sin muestra verificable de jugadores elegibles.</p>}
+      </div>)}</details>}
+    {c.prices.length>0 && <details><summary>Cuotas comparables · {comparable.length} de {c.prices.length} referencias</summary>
+      {comparable.map(({source,window,market,side,line,comparison:v,verdict,at},i)=><p key={i}>
+        {marketName[market]} {sideName[side]} {line} · {source} {window} · Modelo {pct(v.model)} a {stamp(at)}
+        {' '}· Cuota de equilibrio {number(v.breakEvenOdds)} · {v.provider} {number(v.odds)} a {stamp(v.at)}
+        {' '}· Requiere {pct(v.required)} · Sin margen {pct(v.marketFair)} · {verdict??'Solo referencia'}</p>)}
+      {comparable.length<c.prices.length && <p>Se omiten cortes de más de tres horas, líneas distintas y precios sin evidencia completa.</p>}
+      <p>La comparación matemática conserva todos los vetos.</p>
+    </details>}
+    {c.tickets.length>0 && <p>El evento figura en {c.tickets.length} combinaciones experimentales. Revisa la exposición compartida en el informe completo.</p>}
+  </section>;
+}
 
 function Report({report:r,refresh,now}) {
   const [message,setMessage]=useState('');
   const g=r.game;
   if (!g || when(g.start)<=now) return <p role="status">Partido iniciado o sin identificación única. Actualiza la consulta.</p>;
   const text=guide+'\n'+JSON.stringify(r);
-  const outdated=now-when(r.checkedAt)>=300000 || (r.live.at && now-when(r.live.at)>=(when(g.start)-now<=1800000?300000:900000));
+  const outdated=now-when(r.checkedAt)>=300000 || [r.live.at,r.live.contextAt].some(at=>at && now-when(at)>=(when(g.start)-now<=1800000?300000:900000));
   const copy=async()=>{
     try {await navigator.clipboard.writeText(text);setMessage('Copiado. Pega el informe en tu otro chat.');}
     catch {setMessage('Abre el informe completo y copia el texto manualmente.');}
@@ -31,6 +76,7 @@ function Report({report:r,refresh,now}) {
         <p>{v?v.wins+' victorias en '+v.n+' partidos · '+number(v.averageScored)+' a favor y '+number(v.averageConceded)+' en contra por juego':'Forma pendiente'}</p>
         <p>{r.live.teams[i].injuryReports?.length??'Sin datos de'} reportes de lesiones</p>
       </div>)}</div>}
+      <Context context={r.context} game={g}/>
       {r.pilot?.market==='moneyline' && <section>
         <b>Modelo experimental · {stamp(r.pilot.at)}</b>
         <div className="ma-two">{[g.home,'Empate',g.away].map((name,i)=>r.pilot.probabilities[i]!=null && <div key={i}>

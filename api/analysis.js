@@ -29,7 +29,7 @@ export async function queryAnalysis(query,read=fetch,clock=Date.now) {
         return {...describe(g),url:'https://stats-ai-pi.vercel.app/api/analysis?event='+g.event+'&sport='+g.sport+'&date='+date};
       })};
   }
-  return {...meta,...await reportFor(matches[0],data,read,clock)};
+  return {...meta,...await reportFor(matches[0],data,read,clock,board)};
 }
 
 export default async function handler(req,res) {

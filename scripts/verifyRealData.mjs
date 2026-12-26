@@ -1,3 +1,4 @@
+import { boxRows } from '../api/_lib/players.js';
 import { getGameWeather } from '../src/services/weatherService.js';
 // Comprobaciones reproducibles con fuentes externas. No escribe en el registro.
 import { appendFileSync } from 'node:fs';
@@ -60,6 +61,12 @@ const checks = {
   async nbaRotation() {
     const box = await espnJson(base + '/basketball/nba/summary?event=401910091');
     const previous = { id:'401910091', date:box.header.competitions[0].date };
+    const teams=box.header.competitions[0].competitors;
+    const own=teams.find(t=>t.team.id==='30'),rival=teams.find(t=>t.team.id!=='30');
+    const lines=boxRows(box,'30',{...previous,home:own.homeAway==='home',opponentId:rival.team.id,
+      scored:Number(own.score),conceded:Number(rival.score)});
+    assert.ok(lines?.length>=5);
+    assert.equal(lines.reduce((sum,p)=>sum+p.points,0),Number(own.score));
     const players = rotation(box,'30',previous);
     assert.ok(players?.length >= 5);
     assert.equal(rotation(box,'30',{...previous,id:'other'}),null);

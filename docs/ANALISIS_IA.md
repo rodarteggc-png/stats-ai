@@ -4,7 +4,7 @@ Abre [Análisis IA](https://stats-ai-pi.vercel.app/#analisis), elige deporte, fe
 
 ## Texto para un chat con acceso web
 
-> Consulta https://stats-ai-pi.vercel.app/api/analysis y sigue https://github.com/rodarteggc-png/stats-ai/blob/main/docs/ANALISIS_IA.md para analizar [local] contra [visitante], [deporte], [fecha CDMX]. Abre el enlace del partido, confirma su identidad y fecha de actualización. Explica tanto el argumento favorable como el escenario de fallo, los vetos, el mercado sin margen y el tamaño de muestra. Separa el corte del modelo de los datos consultados ahora. Si no puedes leer el informe, pídeme que lo pegue. Nunca inventes datos ni conviertas un veto en recomendación.
+> Consulta https://stats-ai-pi.vercel.app/api/analysis y sigue https://github.com/rodarteggc-png/stats-ai/blob/main/docs/ANALISIS_IA.md para analizar [local] contra [visitante], [deporte], [fecha CDMX]. Abre el enlace del partido, confirma su identidad y fecha de actualización. Explica tanto el argumento favorable como el escenario de fallo, los vetos, el mercado sin margen y el tamaño de muestra. Usa el bloque experimental `context` si está disponible. Explica qué dato contradice tu lectura y qué la invalidaría. Separa el corte del modelo de los datos consultados ahora. Si no puedes leer el informe, pídeme que lo pegue. Nunca inventes datos ni conviertas un veto en recomendación.
 
 ## Consulta de solo lectura para cualquier IA
 
@@ -25,6 +25,30 @@ Abre [Análisis IA](https://stats-ai-pi.vercel.app/#analisis), elige deporte, fe
 8. **Conclusión.** Explica en una frase por mercado si está vetado, es insuficiente o cuenta con respaldo experimental. Indica qué dato falta o qué cambio obligaría a revisar. Nada de importes, garantías de acierto ni supuesta rentabilidad.
 
 Para combinaciones consulta [el protocolo de parlays](PARLAY_AI.md). El informe individual no acredita una cuota conjunta.
+
+## Fase 14 · Contexto para los ocho apartados
+
+Comprueba que exista `context.version=context-v1` y que el evento siga vigente. Si falta, continúa con la evidencia disponible del informe original y especifica los límites. El bloque tiene `approved=false` siempre. Ningún dato de redes sociales interviene en las estimaciones. El registro oficial, el motor congelado y los vetos conservan sus reglas.
+
+- **Cruce y calendario.** Usa `context.matchup` en el segundo apartado. Explica las cifras de ambos equipos en orden local y visitante, cita `source` dentro del informe y muestra la fecha `at`. Si el estado es `pending`, deja la comparación pendiente. `gap` resta la media permitida por el rival a la media de ataque propia. Un valor positivo también puede deberse a una defensa rival que permite muy poco. Evita interpretarlo como ventaja, margen proyectado o ajuste de probabilidad. `schedule` compara horas entre inicios de partidos listados. No acredita descanso efectivo, viajes ni fatiga.
+- **Jugador.** En el tercer apartado distingue `live.teams` de `context.players`. Solo en NBA se consultan hasta seis actas anteriores de ESPN al abrir un partido. Se exigen los tres juegos más recientes listados por equipo, distintos, de los últimos 30 días, finalizados y congruentes en identidad, fecha, sede y marcador. Se omiten participantes sin minutos o sin estadísticas válidas en cualquiera de los tres partidos y jugadores con un reporte de lesión identificado. Se presentan hasta tres por equipo, ordenados por mediana de minutos. La disponibilidad y la titularidad futura siguen pendientes.
+- **Volumen.** Para puntos, rebotes, asistencias, tiros de campo intentados y triples intentados, divide la suma observada entre los minutos totales y multiplica por los minutos mínimos, medianos y máximos de esos tres juegos. Los campos `atMin`, `atMedian` y `atMax` muestran sensibilidad al tiempo jugado. No son percentiles ni probabilidades de superar una línea. Si faltan actas o el estado del jugador cambia, abstente de extrapolar. Las actas llevan identificador y hora de lectura. La muestra sigue el orden de `games`.
+- **Precio.** En el cuarto apartado usa `context.prices` solo si `comparison` existe y el mercado sigue vigente. Muestra casa, selección, línea, período, hora del modelo y de la cuota. La cuota de equilibrio es `1/model`, la probabilidad requerida es `1/odds` y `delta` resta esa probabilidad al modelo. Distingue el punto de equilibrio de `marketFair`, la probabilidad normalizada sin margen. Si el precio cambió, aclara que se trata de una comparación matemática a la nueva cuota. Se invalidó la valoración inicial. Un corte de más de tres horas, un conflicto o una línea distinta impiden el cálculo.
+- **Objeciones.** En los apartados quinto y sexto contrasta `modelChecks` con el mercado original, siempre por ventana. En NFL y NCAAF `opposite=true` indica que las estimaciones base y defensiva quedaron a lados opuestos de la probabilidad sin margen. Reporta ambas y explica la incertidumbre. Usa `objections` y `matchup.risk` para plantear un escenario de fallo. Distingue los riesgos posibles de los hechos confirmados.
+- **Parlays.** Si el usuario pregunta por una combinación, busca `context.tickets`. Cada entrada identifica una combinación vigente del piloto asociada al evento. `joint` es la estimación conjunta y `legs[].without` la estimación al retirar esa selección. Para dos selecciones del mismo partido usa únicamente el método conjunto `score` admitido. Para encuentros distintos, `independence` es un supuesto. Enumera eventos compartidos y vuelve a verificar cada partido. Sin cuota combinada real, deja pendiente el valor del boleto.
+
+### Cobertura y medición
+
+| Deporte | Evidencia que se compara | Límite |
+| --- | --- | --- |
+| NBA | Ritmo, eficiencia ofensiva y defensiva, minutos y volumen | Tres actas describen uso reciente. No acreditan un rol estable. |
+| Fútbol | xG a favor y en contra con muestra, modelo a 90 minutos y 1X2 completo | Las alineaciones pueden seguir pendientes. |
+| NFL y NCAAF | Yardas por jugada propias y permitidas, pérdidas, rivales clasificados si existen | Revisar por separado clima, ausencias y nivel del calendario. |
+| MLB | OPS frente a WHIP del abridor y bullpen | Datos del corte histórico, sujetos a reconfirmación de abridores. |
+
+Ejecuta `npm run context:audit` para contar partidos futuros únicos por deporte en los archivos disponibles. Las columnas piloto, decisiones y pre-v1 se solapan. Con `npm run context:audit -- --live` también se verifica el primer encuentro por deporte con cobertura. Un fallo de verificación produce salida distinta de cero. La muestra en vivo no valida al resto del catálogo. Un deporte sin eventos no se considera verificado.
+
+En el apartado séptimo usa `npm run precision` para recalcular el Brier previo por deporte, mercado y ventana, con exclusiones y prueba de publicación. Un Brier menor indica menos error sobre los mismos partidos. El modelo defensivo previo existe solo para NFL y NCAAF. Esta comparación histórica no mide la fase 14. Las consultas individuales no escriben pronósticos. Para evaluar una variante futura hay que congelar el método, publicar sus estimaciones antes del evento y emparejarlas con el modelo base y el mercado de ese mismo corte. Para proyecciones de jugador hay que conservar minutos y estadísticas finales y medir error absoluto por métrica. Nunca reconstruyas predicciones después del partido.
 
 ## Comprobación técnica
 

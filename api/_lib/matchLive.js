@@ -79,7 +79,7 @@ export function contrast(live,ref,sport) {
   if (!keys.includes(side) || !pair || (pair.draw && keys.length!==3)) return missing;
   const odds=keys.map(k=>decimal(pair[k]?.american));
   if (!odds.every(Boolean)) return missing;
-  if (market!=='moneyline' && (!Number.isFinite(pair[keys[0]].line) ||
+  if (market!=='moneyline' && (!keys.every(k=>Number.isFinite(pair[k].line)) ||
       pair[keys[0]].line!==(market==='spread'?-pair[keys[1]].line:pair[keys[1]].line))) return missing;
   const p=pair[side], value=decimal(p.american);
   const moved=p.line!==line;
@@ -101,13 +101,13 @@ function teamContext(body,key,now) {
     .sort((a,b)=>when(b.gameDate)-when(a.gameDate)).slice(0,5)
     .map(e=>{
       const home=String(e.homeTeamId)===key;
-      return {id:e.id,date:e.gameDate,opponent:e.opponent?.displayName??null,home,
+      return {id:e.id,date:e.gameDate,opponentId:String(home?e.awayTeamId:e.homeTeamId),opponent:e.opponent?.displayName??null,home,
         result:e.gameResult,scored:Number(home?e.homeTeamScore:e.awayTeamScore),
         conceded:Number(home?e.awayTeamScore:e.homeTeamScore)};
     });
   const list=unique(body.injuries,key);
   const reports=list?.length===1?list[0].injuries?.filter(x=>x.athlete?.displayName && x.status && when(x.date)<=now)
-    .map(x=>({name:x.athlete.displayName,status:x.status,reportedAt:x.date})):null;
+    .map(x=>({athleteId:x.athlete.id??null,name:x.athlete.displayName,status:x.status,reportedAt:x.date})):null;
   const rosters=unique(body.rosters,key);
   const starters=rosters?.length===1?rosters[0].roster?.filter(x=>x.starter===true).map(x=>x.athlete?.displayName):null;
   return {id:key,form:form.length?form:null,injuryReports:reports?.length?reports:null,
