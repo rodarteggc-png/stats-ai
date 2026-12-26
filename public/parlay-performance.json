@@ -292,7 +292,7 @@
   },
   "total": {
     "registered": 53,
-    "confirmed": 49,
+    "confirmed": 53,
     "settled": 17,
     "pending": 36,
     "wins": 6,
@@ -377,7 +377,7 @@
     },
     "football+nfl": {
       "registered": 2,
-      "confirmed": 1,
+      "confirmed": 2,
       "settled": 0,
       "pending": 2,
       "wins": 0,
@@ -407,7 +407,7 @@
     },
     "double": {
       "registered": 8,
-      "confirmed": 7,
+      "confirmed": 8,
       "settled": 1,
       "pending": 7,
       "wins": 0,
@@ -449,7 +449,7 @@
     },
     "triple": {
       "registered": 7,
-      "confirmed": 6,
+      "confirmed": 7,
       "settled": 0,
       "pending": 7,
       "wins": 0,
@@ -463,7 +463,7 @@
     },
     "mixed": {
       "registered": 13,
-      "confirmed": 12,
+      "confirmed": 13,
       "settled": 6,
       "pending": 7,
       "wins": 1,
@@ -491,7 +491,7 @@
     },
     "nfl": {
       "registered": 2,
-      "confirmed": 1,
+      "confirmed": 2,
       "settled": 1,
       "pending": 1,
       "wins": 0,
