@@ -56,7 +56,7 @@ export default async function handler(req, res) {
       summary: result.summary,
       auditedPicks: result.auditedPicks,
       pendingPicks: result.pendingPicks,
-      runtimePenalties: result.runtimePenalties,
+      runtimePenalties: {}, memoryMode: 'context_only',
       dynamicElo: result.dynamicElo || {},
       plattCoefficients: result.plattCoefficients || null
     });

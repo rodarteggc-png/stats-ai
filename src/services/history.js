@@ -1,3 +1,4 @@
+import {settleSimulation,summaryUrl} from '../utils/manualEvidence.js';
 import { observedOdds, observedStake, probabilityPct } from '../utils/observations.js';
 // src/services/history.js
 // SISTEMA DE MEMORIA ACTIVA, AUDITORÍA FORENSE, ELO DINÁMICO, APRENDIZAJE CONTINUO Y AUTO-VERIFICACIÓN CON APIS EN VIVO
@@ -462,6 +463,9 @@ export function savePrediction(matchData, probabilities, aiAnalysis, recommended
   const isDuplicate = history.some(item => {
     const samePick = (item.pick || '').trim().toLowerCase() === pickText.toLowerCase();
     if (!samePick) return false;
+    if (probabilities?.simulation || item.simulation)
+      return Boolean(probabilities?.simulation && item.simulation &&
+        item.simulation.event===probabilities.simulation.event && item.simulation.start===probabilities.simulation.start);
     const sameTeams =
       ((item.match?.home?.name || '').toLowerCase() === homeName && (item.match?.away?.name || '').toLowerCase() === awayName) ||
       (isTeamMatch(item.match?.home?.name || '', homeName) && isTeamMatch(item.match?.away?.name || '', awayName));
@@ -500,6 +504,7 @@ export function savePrediction(matchData, probabilities, aiAnalysis, recommended
     id: Date.now().toString() + '-' + Math.floor(Math.random() * 1000),
     date: new Date().toISOString(),
     match: minifiedMatch,
+    ...(customBookmaker==='Simulador' && probabilities?.simulation?{simulation:probabilities.simulation}:{}),
     probs: probabilities ? {
       type: probabilities.type || sport,
       selection: probabilityPct(probabilities.selection),
@@ -713,137 +718,39 @@ export function cosineSimilarity(vecA, vecB) {
   return dotProduct / (Math.sqrt(normA) * Math.sqrt(normB));
 }
 
-/**
- * Consulta la base de conocimiento para ver si hay aprendizajes activos para un partido.
- * Implementa DECAIMIENTO TEMPORAL y SIMILITUD SEMÁNTICA (Embeddings).
- */
-export async function getLearnedAdjustmentsForMatch(matchData = {}) {
-  const homeTeam = matchData.home?.name || '';
-  const awayTeam = matchData.away?.name || '';
-  const allLessons = getAllLessons();
-  const now = Date.now();
-  let needsSave = false;
-
-  // Auto-expirar lecciones >45 días
-  allLessons.forEach(l => {
-    if (l.active === false) return;
-    const created = new Date(l.date || l.createdAt || 0).getTime();
-    const daysSince = (now - created) / (1000 * 60 * 60 * 24);
-    if (daysSince > 45) {
-      l.active = false;
-      l.expiredReason = `Expirada automáticamente tras ${Math.round(daysSince)} días`;
-      needsSave = true;
-    }
-  });
-  if (needsSave && typeof window !== 'undefined' && window.localStorage) {
-    try {
-      localStorage.setItem(LESSONS_KEY, JSON.stringify(allLessons));
-    } catch (e) {}
+// Misma función síncrona para navegador y escáner. Una derrota aislada
+// no estima el efecto causal de un equipo sobre la siguiente predicción.
+export function getLearnedAdjustmentsForMatch(matchData = {}, now=Date.now()) {
+  const sport=normalizeEloSport(matchData.sport);
+  const teams=[matchData.home,matchData.away].map(t=>t?.baseName || t?.name);
+  const seen=new Set();
+  const lessons=[];
+  if (sport && teams.every(Boolean)) for (const lesson of getAllLessons()) {
+    const key=lesson?.predictionId || lesson?.id;
+    const age=now-Date.parse(lesson?.date || lesson?.createdAt);
+    if (!key || seen.has(key) || lesson.active===false || !lesson.actualResult ||
+        !(age>=0 && age<=45*86400000) || normalizeEloSport(lesson.sport)!==sport ||
+        !lesson.team || !teams.some(t=>isTeamMatch(t,lesson.team))) continue;
+    seen.add(key);
+    const {id,date,team,opponent,predictedPick,actualResult,diagnosisText}=lesson;
+    lessons.push({id,date,team,opponent,predictedPick,actualResult,diagnosisText});
   }
-
-  const lessons = allLessons.filter(l => l.active !== false);
-  let homePenalty = 0;
-  let awayPenalty = 0;
-  const matchLessons = [];
-
-  const getDecayFactor = (lesson) => {
-    const created = new Date(lesson.date || lesson.createdAt || 0).getTime();
-    const daysSince = (now - created) / (1000 * 60 * 60 * 24);
-    if (daysSince <= 10) return 1.0;   // 100% peso
-    if (daysSince <= 20) return 0.75;  // 75%
-    if (daysSince <= 35) return 0.50;  // 50%
-    return 0.25;                        // 25% (35-45 días)
-  };
-
-  // El filtro de lecciones también era cross-sport: una lección de un equipo
-  // podía aplicar al partido de otro deporte que compartiera palabra (la
-  // misma colisión que el Elo). Las lecciones llevan `sport`, así que se
-  // exige mismo deporte cuando ambos lados lo conocen; si alguno no lo
-  // trae, se mantiene el comportamiento anterior (solo nombre).
-  const matchSport = normalizeEloSport(matchData.sport);
-  const relevantLessons = lessons.filter(l => {
-    if (!isTeamMatch(homeTeam, l.team) && !isTeamMatch(awayTeam, l.team)) return false;
-    const lessonSport = normalizeEloSport(l.sport);
-    if (matchSport && lessonSport) return lessonSport === matchSport;
-    return true;
-  });
-
-  if (relevantLessons.length > 0) {
-    // 1. Generar contexto textual del partido actual
-    const currentContext = `Partido de ${matchData.sport || 'Fútbol'}: ${homeTeam} vs ${awayTeam}. ` +
-      `Local (xG: ${matchData.home?.xG || 'N/A'}, Descanso: ${matchData.home?.daysRest || 0} días). ` +
-      `Visitante (xG: ${matchData.away?.xG || 'N/A'}, Descanso: ${matchData.away?.daysRest || 0} días). ` +
-      `Clima: ${matchData.weather?.details || 'N/A'}. ` +
-      `Bajas Local: ${matchData.home?.injuries || 'Ninguna'}. ` +
-      `Bajas Visitante: ${matchData.away?.injuries || 'Ninguna'}.`;
-    
-    // 2. Extraer el Vector Semántico (Embedding)
-    const currentEmbedding = await getGeminiEmbedding(currentContext);
-
-    // 3. Comparar con las lecciones
-    for (const l of relevantLessons) {
-      const decay = getDecayFactor(l);
-      let effectivePenalty = (l.penaltyModifier || 0.04) * decay;
-
-      if (l.embedding && currentEmbedding) {
-        const sim = cosineSimilarity(l.embedding, currentEmbedding);
-        l.semanticSimilarity = sim;
-        // Escalar el castigo basado en la similitud matemática del contexto
-        if (sim < 0.65) {
-          effectivePenalty *= 0.2; // Contexto distinto -> Poco castigo
-        } else if (sim > 0.85) {
-          effectivePenalty *= 1.5; // Mismo contexto exacto -> Castigo amplificado
-        }
-      }
-
-      if (isTeamMatch(homeTeam, l.team)) {
-        homePenalty += effectivePenalty;
-        matchLessons.push({ ...l, decayFactor: decay, effectivePenalty });
-      }
-      if (isTeamMatch(awayTeam, l.team)) {
-        awayPenalty += effectivePenalty;
-        matchLessons.push({ ...l, decayFactor: decay, effectivePenalty });
-      }
-    }
-  }
-
-  // Cap de seguridad estricto (máximo 3.5% o 0.035) para evitar sesgo de recencia desmedido
-  const boundedHomePenalty = Number(Math.min(homePenalty, 0.035).toFixed(3));
-  const boundedAwayPenalty = Number(Math.min(awayPenalty, 0.035).toFixed(3));
-
-  return {
-    homePenalty: boundedHomePenalty,
-    awayPenalty: boundedAwayPenalty,
-    lessons: matchLessons
-  };
+  return {homePenalty:0,awayPenalty:0,mode:'context_only',lessons};
 }
 
-/**
- * Diagnostica con Gemini por qué falló un pick y extrae la lección para la memoria del sistema
- * con formato estructurado estricto para calibración cuantitativa exacta.
- */
 export async function diagnoseFailureWithAI(predictionId, actualResult = '') {
   const history = getHistory();
   const item = history.find(p => p.id === predictionId);
   if (!item) throw new Error("Predicción no encontrada");
 
+  const result=actualResult || item.resultDetails;
+  if (!result?.trim() || !item.pick) throw new Error('Falta resultado o selección para auditar.');
   const prompt = [
-    `ERES EL AUDITOR CUANTITATIVO PRINCIPAL DE INTELIGENCIA DEPORTIVA DE FSTATS.`,
-    `Tuvimos un fallo en una predicción oficial y necesitamos un análisis forense para que nuestro sistema APRENDA y no vuelva a cometer el mismo error.`,
-    ``,
-    `DATOS DEL PARTIDO:`,
-    `- Deporte: ${item.match?.sport?.toUpperCase() || 'FÚTBOL'}`,
-    `- Partido: ${item.match?.home?.name} vs ${item.match?.away?.name}`,
-    `- Pick que recomendamos: ${item.pick || 'Victoria'}`,
-    `- Análisis/Justificación previa: ${item.analysis || 'Alta probabilidad estadística'}`,
-    `- Resultado Real Oficial: ${actualResult || 'El equipo perdió o no se dio la línea'}`,
-    ``,
-    `FORMATO OBLIGATORIO DE RESPUESTA (Debes incluir exactamente estas 3 etiquetas en mayúsculas):`,
-    `DIAGNÓSTICO: Explica en 2 renglones cuál fue el motivo táctico, estadístico o imprevisto (ej. roja, rotación, bloqueo bajo, colapso de bullpen).`,
-    `LECCIÓN: Una regla concreta de ajuste para futuros partidos de este equipo.`,
-    `AJUSTE: [X]%`,
-    `(donde X es un número entero entre 4 y 15, que representará el porcentaje de penalización al equipo infractor).`
-  ].join("\n");
+    'Revisa el resultado registrado. Separa hechos de hipótesis y reconoce cuándo falta información.',
+    'Escribe un diagnóstico y una hipótesis comprobable. No atribuyas causas, ajustes ni penalizaciones sin evidencia.',
+    JSON.stringify({sport:item.sport ?? item.match?.sport,home:item.match?.home?.name,
+      away:item.match?.away?.name,pick:item.pick,analysis:item.analysis,result})
+  ].join('\n');
 
   const { ok, data } = await callGemini(MODEL, 'generateContent', {
     contents: [{ role: "user", parts: [{ text: prompt }] }],
@@ -867,14 +774,6 @@ export async function diagnoseFailureWithAI(predictionId, actualResult = '') {
     opponentTeam = homeName;
   }
 
-  const adjMatch = aiText.match(/AJUSTE:\s*\[?(\d+(?:\.\d+)?)\]?\s*%/i);
-  const parsedPenaltyPct = adjMatch ? parseFloat(adjMatch[1]) : 5.0;
-  const parsedPenaltyDec = Number(Math.min(0.10, Math.max(0.03, parsedPenaltyPct / 100)).toFixed(3));
-
-  // Extraer Embedding (Vector Matemático) para la nueva lección
-  const lessonContext = `Diagnóstico: ${aiText}. Equipo: ${failedTeam}. Rival: ${opponentTeam}. Deporte: ${item.sport || item.match?.sport || 'futbol'}.`;
-  const lessonEmbedding = await getGeminiEmbedding(lessonContext);
-
   const newLesson = {
     id: `lesson-${Date.now()}`,
     predictionId: predictionId,
@@ -883,11 +782,9 @@ export async function diagnoseFailureWithAI(predictionId, actualResult = '') {
     opponent: opponentTeam,
     sport: item.sport || item.match?.sport || 'futbol',
     predictedPick: item.pick,
-    actualResult: actualResult || "Fallo del pick",
+    actualResult: result,
     diagnosisText: aiText,
-    penaltyModifier: parsedPenaltyDec,
-    active: true,
-    embedding: lessonEmbedding // Vector de 768 dimensiones
+    active: true, mode: 'context_only'
   };
 
   saveTeamLesson(newLesson);
@@ -895,9 +792,9 @@ export async function diagnoseFailureWithAI(predictionId, actualResult = '') {
   const idx = history.findIndex(p => p.id === predictionId);
   if (idx !== -1) {
     history[idx].status = 'lost';
-    history[idx].resultDetails = actualResult;
+    history[idx].resultDetails = result;
     history[idx].diagnosis = aiText;
-    history[idx].learnedRule = `Auditoría completada para ${failedTeam} (-${Math.round(parsedPenaltyDec * 100)}%)`;
+    history[idx].learnedRule = 'Auditoría descriptiva sin ajuste automático';
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
     } catch (e) {
@@ -955,7 +852,7 @@ export async function syncTelegramLedgerToHistory() {
         item.id === tp.id ||
         (isTeamMatch(item.match?.home?.name || '', homeName) &&
          isTeamMatch(item.match?.away?.name || '', awayName) &&
-         item.pick === tp.pick)
+         item.pick === tp.pick && !item.simulation)
       );
 
       if (existingIdx !== -1) {
@@ -964,7 +861,7 @@ export async function syncTelegramLedgerToHistory() {
           history[existingIdx].resultDetails = tp.resultDetails || tp.scoreDisplay || '';
           if (tp.lessonText) {
             history[existingIdx].diagnosis = tp.lessonText;
-            history[existingIdx].learnedRule = `Penalización activa (-6%) para ${tp.failedTeam || homeName}`;
+            history[existingIdx].learnedRule = `Antecedente de ${tp.failedTeam || homeName}`;
           }
           auditedCount++;
         }
@@ -989,7 +886,7 @@ export async function syncTelegramLedgerToHistory() {
           status: tp.status || 'pending',
           resultDetails: tp.resultDetails || (tp.scoreDisplay ? `Marcador: ${tp.scoreDisplay}` : ''),
           diagnosis: tp.lessonText || null,
-          learnedRule: tp.failedTeam ? `Castigo activo (-6%) para ${tp.failedTeam}` : null,
+          learnedRule: tp.failedTeam ? `Antecedente de ${tp.failedTeam}` : null,
           sport: sportKey,
           stakeUnits: observedStake(tp.stakeUnits),
           placedOdds: observedOdds(tp.odds)?.toFixed(2) ?? null,
@@ -1008,18 +905,18 @@ export async function syncTelegramLedgerToHistory() {
         if (tp.status && tp.status !== 'pending') auditedCount++;
       }
 
-      if (tp.status === 'lost' && tp.failedTeam) {
+      if (tp.status === 'lost' && tp.failedTeam && (tp.scoreDisplay || tp.resultDetails) && Number.isFinite(new Date(tp.auditedAt ?? NaN).getTime())) {
         saveTeamLesson({
           id: `lesson-tg-${tp.id}`,
           predictionId: tp.id,
-          date: new Date().toISOString(),
+          date: new Date(tp.auditedAt).toISOString(),
           team: tp.failedTeam,
-          opponent: tp.opponentTeam || awayName,
+          opponent: tp.opponentTeam || (tp.failedTeam===awayName?homeName:awayName),
           sport: sportKey,
           predictedPick: tp.pick,
           actualResult: tp.scoreDisplay || tp.resultDetails || 'Fallo en selección de Telegram',
-          diagnosisText: tp.lessonText || `DIAGNÓSTICO: Fallo en ${tp.pick} (${tp.scoreDisplay}).\nLECCIÓN: Ajustar expectativa de ${tp.failedTeam}.\nAJUSTE: 6%`,
-          penaltyModifier: 0.03,
+          diagnosisText: 'Resultado anterior de Telegram. Revisar la evidencia original.',
+          mode: 'context_only',
           active: true
         });
       }
@@ -1072,8 +969,9 @@ export function espnSoccerLeagueForName(leagueName) {
 export async function autoVerifyResultsWithAPIs(sportFilter = null) {
   const tgSync = await syncTelegramLedgerToHistory();
   const history = getHistory(sportFilter);
-  const pendingItems = history.filter(item => item.status === 'pending');
-  if (pendingItems.length === 0) {
+  const pendingItems = history.filter(item => item.status === 'pending' && !item.simulation);
+  const simulations=history.filter(item=>item.status==='pending' && item.simulation && Date.parse(item.simulation.start)<Date.now());
+  if (pendingItems.length === 0 && !simulations.length) {
     if (tgSync.syncedCount > 0 || tgSync.auditedCount > 0) {
       return {
         verifiedCount: tgSync.auditedCount,
@@ -1493,8 +1391,8 @@ export async function autoVerifyResultsWithAPIs(sportFilter = null) {
           sport: item.sport || matchFound.sport || 'futbol',
           predictedPick: item.pick,
           actualResult: resultDetails,
-          diagnosisText: `DIAGNÓSTICO: El modelo sobreestimó el pick "${item.pick}" (${resultDetails}).\nLECCIÓN: Aplicar penalización preventiva sobre ${failedTeam}.\nAJUSTE: 6%`,
-          penaltyModifier: 0.03,
+          diagnosisText: 'Resultado anterior. Causa pendiente de comprobación.',
+          mode: 'context_only',
           active: true
         });
         verifiedCount++;
@@ -1503,11 +1401,35 @@ export async function autoVerifyResultsWithAPIs(sportFilter = null) {
     }
   }
 
+  const byUrl=new Map();
+  for (const item of simulations) {
+    const url=summaryUrl(item.simulation);
+    if (!url) continue;
+    if (!byUrl.has(url)) byUrl.set(url,[]);
+    byUrl.get(url).push(item);
+  }
+  await asyncPool(3,[...byUrl],async ([url,items])=>{
+    try {
+      const res=await fetch(url,{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(5000)});
+      if (!res.ok) return;
+      const body=await res.json();
+      for (const item of items) {
+        const final=settleSimulation(item,body);
+        if (!final) continue;
+        updatePredictionStatus(item.id,final.status,final.details);
+        verifiedCount++;
+        if (final.status==='won') wonCount++;
+        else lostCount++;
+      }
+    } catch { /* Sin acta verificable, el resultado sigue pendiente. */ }
+  });
+
   // RECALIBRACIÓN DINÁMICA DE PLATT: Si la muestra acumulada por deporte es >= 30 selecciones auditadas
   if (verifiedCount > 0) {
     const allHistory = getHistory();
     ['futbol', 'mlb', 'nfl', 'ncaaf'].forEach(s => {
       const sportResolved = allHistory.filter(i => {
+        if (i.simulation || i.bookmaker==='Simulador' || i.bookmaker==='Simulador NFL') return false;
         const itemSport = (i.sport || 'futbol').toLowerCase();
         if (s === 'ncaaf') return itemSport.includes('ncaaf') || itemSport.includes('colegial');
         if (s === 'nfl') return itemSport.includes('nfl');
@@ -1526,7 +1448,7 @@ export async function autoVerifyResultsWithAPIs(sportFilter = null) {
     lostCount,
     pushCount,
     message: verifiedCount > 0 
-      ? `Se verificaron ${verifiedCount} partidos oficiales con éxito: ${wonCount} acertados, ${lostCount} fallidos${pushCount > 0 ? `, ${pushCount} push` : ''}.`
+      ? `Se verificaron ${verifiedCount} registros: ${wonCount} acertados, ${lostCount} fallidos${pushCount > 0 ? `, ${pushCount} push` : ''}.`
       : `No se encontraron partidos finalizados nuevos para las predicciones pendientes.`
   };
 }
@@ -1571,12 +1493,11 @@ export function getStats(sportFilter = null) {
   };
 }
 
-export function getContextForPrompt(homeTeam, awayTeam, learnedAdjustments = {}) {
+export function getContextForPrompt(homeTeam, awayTeam, learnedAdjustments = {}, sport) {
   const history = getHistory();
-  const teamHistory = history.filter(item => 
-    (item.match?.home?.name || '').includes(homeTeam) || (item.match?.away?.name || '').includes(homeTeam) ||
-    (item.match?.home?.name || '').includes(awayTeam) || (item.match?.away?.name || '').includes(awayTeam)
-  );
+  const ns=normalizeEloSport(sport);
+  const teamHistory = history.filter(item => !item.simulation && ns && normalizeEloSport(item.sport || item.match?.sport)===ns &&
+    [item.match?.home?.name,item.match?.away?.name].some(name=>name && [homeTeam,awayTeam].some(t=>isTeamMatch(t,name))));
 
   const resolved = teamHistory.filter(item => item.status === 'won' || item.status === 'lost');
   const won = resolved.filter(item => item.status === 'won').length;
@@ -1584,14 +1505,14 @@ export function getContextForPrompt(homeTeam, awayTeam, learnedAdjustments = {})
 
   const { lessons = [] } = learnedAdjustments;
 
-  let context = `Contexto Histórico del Modelo: Se han analizado ${total} partidos previos con estos equipos, acertando ${won} de ellos (${total === 0 ? 'Sin registros' : ((won/total)*100).toFixed(0) + '% efectividad'}).`;
+  let context = `Contexto Histórico del Modelo: Se han analizado ${total} registros previos con estos equipos, acertando ${won} de ellos (${total === 0 ? 'Sin registros' : ((won/total)*100).toFixed(0) + '% efectividad'}).`;
 
   if (lessons.length > 0) {
     context += `\n\n🚨 ALERTA DE MEMORIA ACTIVA (LECCIONES DE FALLOS ANTERIORES):\n`;
     lessons.forEach((l, idx) => {
       context += `${idx + 1}. [Equipo: ${l.team}] Falló anteriormente vs ${l.opponent} (Resultado: ${l.actualResult}). Diagnóstico IA: ${l.diagnosisText?.slice(0, 150)}...\n`;
     });
-    context += `\nINSTRUCCIÓN CRÍTICA: Nuestro motor matemático ya aplicó una penalización a las probabilidades. En el Tweet 2 debes advertir explícitamente sobre esta lección aprendida.`;
+    context += ' Los antecedentes son descriptivos. No apliques descuentos ni extrapoles la causa de un fallo.';
   }
 
   return context;

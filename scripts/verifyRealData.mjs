@@ -1,3 +1,4 @@
+import { precisionReport } from './precisionReport.mjs';
 import { boxRows } from '../api/_lib/players.js';
 import { getGameWeather } from '../src/services/weatherService.js';
 // Comprobaciones reproducibles con fuentes externas. No escribe en el registro.
@@ -20,6 +21,29 @@ const base = 'https://site.api.espn.com/apis/site/v2/sports';
 const rows = readLedgerRows();
 const historical = rows.filter(r => ['ncaaf-tot-ncaaf-401869963','ncaaf-spread-h-ncaaf-401869963'].includes(r.id));
 const checks = {
+  async marketCalibration() {
+    const load=name=>readJsonLines(dataDir+'/shadow_'+name+'.jsonl');
+    const report=precisionReport(load('precision'),load('precision_results'),load('publications'));
+    assert.ok(report.groups.length>0,'Sin comparaciones publicadas para verificar');
+    let pairs=0;
+    for (const g of report.groups) {
+      pairs+=g.events;
+      for (const [model,bins] of Object.entries(g.bins)) {
+        assert.equal(bins.reduce((n,b)=>n+b.events,0),g.events);
+        for (const b of bins) {
+          assert.ok(b.hits>=0 && b.hits<=b.events);
+          assert.ok(b.wilson95[0]<=b.observed && b.wilson95[1]>=b.observed);
+        }
+        if (model!=='marketProbability') {
+          const c=g.comparisons[model];
+          assert.ok(c.dates>=1 && c.dates<=g.events);
+          assert.ok(Math.abs(c.delta-(g.brier[model]-g.brier.marketProbability))<1e-6);
+        }
+      }
+    }
+    assert.equal(pairs+Object.values(report.excluded).reduce((a,b)=>a+b,0),report.rows);
+    return {pairs,groups:report.groups.length,excluded:report.excluded};
+  },
   async forecast() {
     const start = new Date(Date.now() + 2 * 3600000).toISOString();
     const weather = await getGameWeather('Jacksonville Jaguars','nfl',start);

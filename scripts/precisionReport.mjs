@@ -1,3 +1,5 @@
+import {mxDay} from '../src/utils/parlays.js';
+import {diagnostics} from './marketDiagnostics.mjs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {dataDir,readJsonLines} from './ledgerReport.mjs';
@@ -83,13 +85,15 @@ export function precisionReport(rows,results,proofs) {
     const fields=r.sport==='nba'?['base','marketProbability']:['base','defense','marketProbability'];
     if (!diff || !fields.every(k=>Number.isFinite(r[k]) && r[k]>=0 && r[k]<=1)) { omit('invalid'); continue; }
     const key=[r.sport,r.market,r.window].join('/');
-    const g=groups.get(key)??{events:new Set(),errors:{}};
+    const g=groups.get(key)??{events:new Set(),errors:{},pairs:[]};
     if (g.events.has(r.event)) { omit('repeat'); continue; }
     g.events.add(r.event);
+    g.pairs.push({day:mxDay(start),outcome:Number(diff>0),base:r.base,defense:r.defense,marketProbability:r.marketProbability});
     for (const k of fields) g.errors[k]=(g.errors[k]??0)+(r[k]-Number(diff>0))**2;
     groups.set(key,g);
   }
   return {rows:rows.length,excluded,groups:[...groups].map(([key,g])=>({key,events:g.events.size,
+    ...diagnostics(g.pairs,Object.keys(g.errors)),
     brier:Object.fromEntries(Object.entries(g.errors).map(([k,v])=>[k,v/g.events.size]))}))};
 }
 

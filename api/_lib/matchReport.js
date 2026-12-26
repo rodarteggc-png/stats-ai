@@ -8,6 +8,7 @@ import {nbaPlayers} from './players.js';
 
 export const instructions=[
   'Usa context solo como contraste experimental. Describe el cruce, la objeción más fuerte y qué obligaría a revisar. Los minutos son escenarios condicionales. Sin cuota conjunta, no valores el parlay.',
+  'En preV1.history consulta bins por modelo y comparisons por ventana. Una diferencia Brier negativa favorece al modelo en esa muestra. Muestra n, incertidumbre y sensibilidad por fecha. No ajustes probabilidades por esos antecedentes.',
   'Informe experimental. Conserva los vetos aunque el precio parezca favorable. No hay autorización de apuesta.',
   'Identifica equipos, inicio CDMX, sede y horas de observación. Distingue corte del modelo de consulta en vivo.',
   'Describe forma, ataque, defensa, descanso, ausencias y alineaciones con sus muestras. Un reporte no confirma una baja.',

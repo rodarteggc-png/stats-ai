@@ -20,3 +20,6 @@
 .pm th{color:#a5b4fc}
 .pm .pm-note{border-left:3px solid #e9b658;color:#f1d397;padding:8px 14px;background:#272331}
 @media(max-width:540px){.pm-card,.pm-box{padding:12px}.pm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.pm button,.pm select{font-size:12px}}
+.pm-diagnostics{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.pm-diagnostics select{max-width:100%;text-overflow:ellipsis}
+.pm-diagnostics .pm-scroll{margin:0}
