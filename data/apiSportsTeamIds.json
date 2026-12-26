@@ -13574,8 +13574,8 @@
   "brighton   hove albion": {
     "apiFootballId": null,
     "unmapped": true,
-    "retryAfter": "2026-12-24",
-    "lastSeen": "2026-12-17"
+    "retryAfter": "2027-01-01",
+    "lastSeen": "2026-12-25"
   },
   "as monaco": {
     "apiFootballId": null,
@@ -16098,8 +16098,8 @@
   "coventry city": {
     "apiFootballId": null,
     "unmapped": true,
-    "retryAfter": "2026-12-25",
-    "lastSeen": "2026-12-18"
+    "retryAfter": "2027-01-02",
+    "lastSeen": "2026-12-26"
   },
   "st johnstone": {
     "apiFootballId": 258,
