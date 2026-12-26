@@ -55,3 +55,27 @@ En el apartado séptimo usa `npm run precision` para recalcular el Brier previo 
 La ruta pública es de lectura y consulta ESPN y, para decisiones compatibles, ScoresAndOdds. Los datos guardados provienen de los archivos experimentales de GitHub y la cartelera de Bzzoiro, ASA o MLB. No usa Gemini, Telegram, un reloj externo ni claves de pago. No devuelve un pronóstico inventado para partidos que solo tienen calendario. La disponibilidad de las fuentes varía por liga.
 
 En main actualizado, ejecuta `npm run precision`, `npm run compare`, `npm test`, `npm run verify:real`, `npm run lint` y `npm run build`. El prebuild regenera el informe público. Verifica una respuesta real contra el ID y el horario de la fuente. Las pruebas aisladas de software no alimentan el historial ni acreditan efectividad.
+
+## Fases 15 a 17 · Simulador, calibración y especialización
+
+### 15 · Simulación y antecedentes
+
+En **Simulador Manual** elige un encuentro programado. Cada fila representa un lado de un mercado. Exige proveedor, identificador, fecha, lados completos, línea idéntica a la modelada y cuota decimal mayor que uno. La fuente de precios del simulador es el mercado de ESPN del encuentro. Una cuota vence a los 15 minutos y en la última media hora el límite baja a 5 minutos. En fútbol se exige el empate del 1X2 y tiempo reglamentario. En NBA se exigen ratings recientes. Para comparar totales NFL o NCAAF se requiere evidencia de viento o estadio cubierto. La cobertura real puede variar. Los mercados ausentes, incompletos o con posible devolución quedan sin comparación.
+
+La diferencia en puntos porcentuales es `100 × (p − 1/cuota)`. El valor esperado por unidad es `p × cuota − 1`. Conserva el signo, incluido el cero. Ninguna de esas diferencias prueba una ganancia. El simulador no elige una selección de forma automática. Las reglas del escáner oficial se evalúan por separado.
+
+**Guardar simulación** conserva la fila elegida en el historial local del navegador. La verificación de resultados coteja identidad, hora prevista, equipos local y visitante, período y marcador final. Una reprogramación o final ambiguo deja el registro pendiente. No se atribuye una cuota de cierre. El historial local de simulaciones queda fuera del registro oficial y de la recalibración automática. La memoria del escáner y el simulador usa antecedentes activos del mismo deporte y equipo de hasta 45 días, sin descontar puntos por una derrota. Las reglas antiguas guardadas se conservan como antecedentes.
+
+### 16 · Calibración
+
+En **Inteligencia** abre el seguimiento experimental. Selecciona el deporte, mercado y ventana en **Calibración por mercado**. Elige base, defensivo cuando exista, o mercado sin margen. Los filtros de este bloque se aplican al registro pre-v1, independientemente de los demás filtros. En la API, lee `preV1[].history.bins` del partido o `analysis.history.groups` en `/performance.json`. Si falta el campo, informa que esa versión o grupo carece del desglose.
+
+Los rangos avanzan en diez puntos porcentuales. Incluyen el límite inferior y excluyen el superior, excepto el último que incluye 100 %. Cada fila indica partidos, veces que ocurrió el resultado, probabilidad media, frecuencia observada e intervalo de Wilson nominal del 95 % para esa frecuencia. La brecha es probabilidad media menos frecuencia observada. Multiplica por 100 al informar en puntos porcentuales. Un intervalo amplio o dependencias entre eventos limitan la interpretación. Nunca conviertas la frecuencia de un grupo en la probabilidad del partido actual.
+
+### 17 · Comparación por mercado
+
+Cada clave separa deporte, mercado y ventana de la captura. `first` cubre de más de 90 minutos hasta 24 horas antes del inicio, `T90` de más de 30 a 90, `T30` de más de 10 a 30 y `T10` los últimos 10. El lado evaluado es local para ganador y hándicap, y más para total. Se exige publicación verificable previa al encuentro, precios de ambos lados y un único final de ESPN con los equipos correctos. Un partido cuenta una vez por clave.
+
+En `comparisons`, cada `delta` resta el Brier del mercado sin margen al Brier del modelo para los mismos encuentros. Un valor negativo favorece al modelo en esa muestra. `withoutDay` informa extremos al repetir la comparación quitando cada fecha CDMX completa por turno. Si hay una sola fecha, la sensibilidad queda pendiente. Si el rango cruza o toca cero, la dirección se considera inestable. Esta prueba descriptiva no estima rentabilidad, significación estadística ni desempeño futuro. No mezcles ventanas ni promuevas un modelo automáticamente.
+
+Ejecuta `npm run precision` para revisar el informe sin escribir datos. `npm run build` regenera la proyección pública. `npm run verify:real` verifica conteos, exclusiones, intervalos y diferencias con los registros reales. Los resultados describen pronósticos pre-v1 ya existentes. Siguen pendientes las comparaciones prospectivas de cualquier modelo nuevo.

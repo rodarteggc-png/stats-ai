@@ -140,7 +140,7 @@ test('lecciones: mismo equipo, otro deporte, no aplica la penalización', async 
     home: { name: 'Dallas Cowboys' },
     away: { name: 'Philadelphia Eagles' },
   });
-  assert.equal(nfl.homePenalty, 0.035, 'mismo deporte: la lección aplica (tope 0.035)');
+  assert.equal(nfl.homePenalty, 0, 'mismo deporte conserva contexto sin penalizar');
   assert.equal(nfl.lessons.length, 1, 'una lección relevante en NFL');
 
   // Mismo equipo por nombre, pero el partido es de fútbol: la lección NFL
@@ -153,10 +153,11 @@ test('lecciones: mismo equipo, otro deporte, no aplica la penalización', async 
   assert.equal(futbol.homePenalty, 0, 'otro deporte: la lección no aplica');
   assert.equal(futbol.lessons.length, 0, 'sin lecciones relevantes en fútbol');
 
-  // Sin deporte en el partido: comportamiento anterior (solo nombre).
+  // Sin deporte no se atribuye la lección por nombre.
   const sinDeporte = await getLearnedAdjustmentsForMatch({
     home: { name: 'Dallas Cowboys' },
     away: { name: 'Philadelphia Eagles' },
   });
-  assert.equal(sinDeporte.homePenalty, 0.035, 'sin deporte: la lección aplica como antes');
+  assert.equal(sinDeporte.homePenalty, 0, 'sin deporte no aplicar castigos');
+  assert.equal(sinDeporte.lessons.length,0);
 });

@@ -3,7 +3,7 @@ import {spec} from './utils/challenger.js';
 import {summarize,compare} from './utils/performance.js';
 import './performance.css';
 
-const names={nba:'NBA',nfl:'NFL',ncaaf:'NCAAF',mlb:'MLB',soccer:'Fútbol',total:'Total',spread:'Hándicap',moneyline:'Ganador',unknown:'Sin clasificar',
+const names={final:'Final pendiente o inválido',publication:'Publicación sin comprobar',duplicate:'Identificador repetido',repeat:'Evento repetido',evidence:'Evidencia incompleta',invalid:'Resultado o estimación no evaluable',nba:'NBA',nfl:'NFL',ncaaf:'NCAAF',mlb:'MLB',soccer:'Fútbol',total:'Total',spread:'Hándicap',moneyline:'Ganador',unknown:'Sin clasificar',
   approved:'Aprobados',rejected:'Descartados',official:'Oficial',burned_odds:'Cuota deteriorada',consensus_votes:'Sin consenso',ev_below_min:'Valor esperado bajo',
   notOriginal:'Sin alerta original',unverifiedOdds:'Cuota sin procedencia',missingPriceEvidence:'Sin segunda observación válida',pending:'Pendiente',
   ev_unavailable:'EV no verificable',outsideWindow:'Fuera de ventana',missingRevision:'Falta versión de código',
@@ -99,6 +99,49 @@ function Comparison({rows}) {
     <small>Una diferencia negativa indica menor error de B en la muestra. El análisis es descriptivo y agrupa las selecciones de cada partido. El modelo oficial sigue sin cambios por este ensayo.</small>
   </div>;
 }
+const windows={first:'Más de 90 min y hasta 24 h',T90:'Más de 30 y hasta 90 min',T30:'Más de 10 y hasta 30 min',T10:'Últimos 10 min'};
+const modelNames={base:'Base',defense:'Defensivo',marketProbability:'Mercado sin margen'};
+const directions={model_lower:'Menor error del modelo',market_lower:'Menor error del mercado',
+  unstable:'Cambia al retirar una fecha',one_day:'Una sola fecha'};
+function segment(key) {
+  const [sport,market,window]=key.split('/');
+  const side=market==='total'?'más':market==='moneyline'?'local gana':'local cubre';
+  return label(sport)+' · '+label(market)+' ('+side+') · '+windows[window];
+}
+function MarketDiagnostics({history}) {
+  const [selected,setSelected]=useState('');
+  const [model,setModel]=useState('base');
+  const groups=history?.groups?.filter(g=>g.bins && g.comparisons)??[];
+  const group=groups.find(g=>g.key===selected)??groups[0];
+  if (!group) return <p>Calibración por mercado pendiente de pares verificados.</p>;
+  const reference=group.brier.marketProbability;
+  const field=group.bins[model]?model:'base';
+  const omitted=Object.entries(history.excluded).map(([key,n])=>label(key)+' '+n).join(' · ');
+  return <section className="pm-box pm-diagnostics">
+    <div className="pm-head"><h3>Calibración por mercado</h3><small>Experimental · pre-v1 · filtros independientes</small></div>
+    <div className="pm-controls">
+      <select aria-label="Deporte, mercado y ventana" value={group.key} onChange={e=>setSelected(e.target.value)}>
+        {groups.map(g=><option key={g.key} value={g.key}>{segment(g.key)}</option>)}
+      </select>
+      <select aria-label="Modelo de calibración" value={field} onChange={e=>setModel(e.target.value)}>
+        {Object.keys(group.bins).map(k=><option key={k} value={k}>{modelNames[k]}</option>)}
+      </select>
+    </div>
+    <p>{group.events} partidos · {group.comparisons.base.dates} fechas CDMX · Brier del mercado sin margen {num(reference,4)}. Un error menor es mejor.</p>
+    <div className="pm-scroll"><table><thead><tr><th>Modelo</th><th>Brier</th><th>Diferencia vs. mercado</th><th>Sin una fecha</th><th>Lectura descriptiva</th></tr></thead>
+      <tbody>{Object.entries(group.comparisons).map(([k,c])=><tr key={k}><td>{modelNames[k]}</td><td>{num(group.brier[k],4)}</td>
+        <td>{num(c.delta,4)}</td><td>{c.withoutDay?.map(v=>num(v,4)).join(' a ')??'—'}</td><td>{directions[c.direction]}</td></tr>)}</tbody>
+    </table></div>
+    <small>Restamos el Brier del mercado al del modelo en los mismos partidos. El rango repite el cálculo quitando una fecha cada vez. Una diferencia negativa favorece al modelo en esta muestra.</small>
+    <div className="pm-scroll"><table><thead><tr><th>Probabilidad · {modelNames[field]}</th><th>Partidos</th><th>Media estimada</th><th>Ocurrió</th><th>Frecuencia</th><th>Intervalo 95 %</th><th>Brecha</th></tr></thead>
+      <tbody>{group.bins[field].map(b=><tr key={b.low}><td>{b.low} a {b.low===90?'100':'<'+(b.low+10)} %</td><td>{b.events}</td>
+        <td>{pct(b.predicted*100)}</td><td>{b.hits}</td><td>{pct(b.observed*100)}</td><td>{b.wilson95.map(v=>pct(100*v)).join(' a ')}</td><td>{num(b.gap*100,1,' pp')}</td></tr>)}</tbody>
+    </table></div>
+    <small>Brecha positiva indica sobreestimación. El intervalo de Wilson orienta sobre la incertidumbre de la frecuencia. Los mercados y las ventanas pueden compartir eventos. Evita sumar sus muestras.</small>
+    <p>{history.rows} registros antes de filtros en todo el estudio. Exclusiones globales · {omitted||'ninguna'}. Sin ajustes automáticos ni estimaciones de rentabilidad.</p>
+  </section>;
+}
+
 export default function Performance(){
   const [data,setData]=useState(null);
   const [mode,setMode]=useState('shadow');
@@ -125,6 +168,7 @@ export default function Performance(){
       <div className="pm-switch">{['shadow','official'].map(m=><button key={m} aria-pressed={mode===m} onClick={()=>{setMode(m);setFilters({});setPage(0)}}>{m==='shadow'?'Experimental':'Registro oficial'} · {data[m].length}</button>)}</div>
     </div>
     <p>{shadow?'Seguimiento previo al partido, sin envíos a Telegram ni apuestas registradas.':'Auditoría del histórico. Solo se evalúan alertas originales con precio corroborado y resultado verificado.'}</p>
+    {shadow && <MarketDiagnostics history={data.analysis?.history}/>}
     <div className="pm-head"><div className="pm-controls">{Object.entries(fields).map(([k,title])=><select key={k} aria-label={title} value={filters[k]||''} onChange={e=>{setFilters({...filters,[k]:e.target.value});setPage(0)}}>
       <option value="">{title} · Todo</option>{unique(all,k).map(v=><option key={v} value={v}>{label(v)}</option>)}</select>)}
       <button onClick={()=>{setFilters({});setPage(0)}}>Limpiar</button></div><small>{rows.length} de {all.length} registros</small></div>

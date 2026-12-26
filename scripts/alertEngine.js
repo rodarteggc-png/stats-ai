@@ -1608,7 +1608,7 @@ export function gradeOfficialPick(pick, match) {
     opponentTeam: failedTeam === homeFull ? awayFull : homeFull,
     argument: pick.argument || 'Selección enviada por el motor cuantitativo de Telegram.',
     lessonText: status === 'lost' && failedTeam
-      ? `Fallo en ${pick.pick} (${scoreDisplay}). El modelo sobreestimó a ${failedTeam}; se aplica penalización correctiva (-6%) y ajuste de Elo.`
+      ? `Fallo en ${pick.pick} (${scoreDisplay}). Causa pendiente de verificación.`
       : null
   };
 }
@@ -2036,29 +2036,19 @@ export function buildOpportunitiesAndTopSlate({
   ncaafMatches = [],
   nbaMatches = [],
   maxPicksToSend = 6,
-  runtimePenalties = {},
   sentCache = {},
   isForce = false
 }) {
   const rawOpportunities = [];
 
-  const getPenalty = (teamName, basePenalty) => {
-    const basePct = (basePenalty || 0) <= 1 ? (basePenalty || 0) * 100 : (basePenalty || 0);
-    const extra = runtimePenalties[teamName] || 0;
-    return Math.min(12, basePct + extra) / 100;
-  };
-
   // ================= A. EVALUACIÓN DE FÚTBOL (TIER 1: FAVORITOS, DOBLE OPORTUNIDAD Y AMBOS ANOTAN) =================
   soccerMatches.forEach(m => {
-    const learned = getLearnedAdjustmentsForMatch(m.home.name, m.away.name);
-    const hPen = getPenalty(m.home.name, learned.homePenalty);
-    const aPen = getPenalty(m.away.name, learned.awayPenalty);
 
     const probs = calculateMatchProbabilities(
       m.home.xG, m.away.xG,
       m.home.elo, m.away.elo,
       m.home.daysRest, m.away.daysRest,
-      hPen, aPen,
+      0, 0,
       6,
       false,
       -0.13,
@@ -2072,8 +2062,8 @@ export function buildOpportunitiesAndTopSlate({
     const aXgNum = parseFloat(m.away.xG) || 1.05;
 
     const mc = simulateSoccerMatch(m.home.xG, m.away.xG);
-    const calHWin = Math.max(5, mc.calibratedHomeWin - (runtimePenalties[m.home.name] || 0));
-    const calAWin = Math.max(5, mc.calibratedAwayWin - (runtimePenalties[m.away.name] || 0));
+    const calHWin = Math.max(5, mc.calibratedHomeWin);
+    const calAWin = Math.max(5, mc.calibratedAwayWin);
     const calBtts = Math.max(35, (mc.calibratedBtts + bttsYes) / 2);
 
     const homeOddsDec = parseFloat(m.market?.homeOdds) || parseFloat(getFairOddsDecimal(calHWin));
@@ -2514,9 +2504,6 @@ export function buildOpportunitiesAndTopSlate({
     const awayPitcherWhip = observedNumber(m.away.pitcher?.whip);
     if (![m.home, m.away].every(t => t.ops > 0 && t.pitcher?.whip > 0 && t.bullpenWhip > 0)) return;
 
-    const learned = getLearnedAdjustmentsForMatch(m.home.name, m.away.name);
-    const hPen = getPenalty(m.home.name, learned.homePenalty);
-    const aPen = getPenalty(m.away.name, learned.awayPenalty);
 
     const [hWins, hLosses] = (m.home.record || '0-0').split('-').map(Number);
     const [aWins, aLosses] = (m.away.record || '0-0').split('-').map(Number);
@@ -2528,7 +2515,7 @@ export function buildOpportunitiesAndTopSlate({
       m.away.ops, homePitcherWhip,
       m.home.elo || 1500, m.away.elo || 1500,
       m.home.daysRest, m.away.daysRest,
-      hPen, aPen,
+      0, 0,
       m.home.name,
       m.away.bullpenWhip, m.home.bullpenWhip,
       hWins, homeGamesCount,
@@ -2542,8 +2529,8 @@ export function buildOpportunitiesAndTopSlate({
       m.home.elo || 1500, m.away.elo || 1500
     );
 
-    const f5Home = Math.max(20, parseFloat(sabers.f5?.homeMl || '50.0') - (runtimePenalties[m.home.name] || 0));
-    const f5Away = Math.max(20, parseFloat(sabers.f5?.awayMl || '50.0') - (runtimePenalties[m.away.name] || 0));
+    const f5Home = Math.max(20, parseFloat(sabers.f5?.homeMl || '50.0'));
+    const f5Away = Math.max(20, parseFloat(sabers.f5?.awayMl || '50.0'));
     const homeMlOdds = observedOdds(m.market?.homeOdds);
     const awayMlOdds = observedOdds(m.market?.awayOdds);
     const hasRealMlbOdds = m.market?.hasRealOdds === true;
@@ -2753,14 +2740,11 @@ export function buildOpportunitiesAndTopSlate({
     const awayEpa = m.away?.epaNet !== undefined ? m.away.epaNet : null;
     const windMph = observedNumber(m.weather?.windMph);
 
-    const learned = getLearnedAdjustmentsForMatch(m.home.name, m.away.name);
-    const hPen = getPenalty(m.home.name, learned.homePenalty);
-    const aPen = getPenalty(m.away.name, learned.awayPenalty);
 
     const nflProbs = calculateNflProbabilities(
       homeYpp, homeTo,
       awayYpp, awayTo,
-      hPen, aPen,
+      0, 0,
       spread,
       homeEpa, awayEpa,
       totalLine,
@@ -3031,14 +3015,11 @@ export function buildOpportunitiesAndTopSlate({
     const awayEpa = m.away?.epaNet !== undefined ? m.away.epaNet : null;
     const windMph = observedNumber(m.weather?.windMph);
 
-    const learned = getLearnedAdjustmentsForMatch(m.home.baseName || m.home.name, m.away.baseName || m.away.name);
-    const hPen = getPenalty(m.home.baseName || m.home.name, learned.homePenalty);
-    const aPen = getPenalty(m.away.baseName || m.away.name, learned.awayPenalty);
 
     const ncaafProbs = calculateNflProbabilities(
       homeYpp, homeTo,
       awayYpp, awayTo,
-      hPen, aPen,
+      0, 0,
       spread,
       homeEpa, awayEpa,
       totalLine,
@@ -3405,7 +3386,13 @@ export function buildOpportunitiesAndTopSlate({
   });
 
   // ================= D. TRIBUNAL DE CONSENSO Y ORDENAMIENTO ESTRICTO POR EFECTIVIDAD =================
+  const memory=new Map();
   rawOpportunities.forEach(opp => {
+    if (opp.match && !memory.has(opp.match)) {
+      const context=getLearnedAdjustmentsForMatch(opp.match);
+      memory.set(opp.match,{mode:context.mode,lessonIds:context.lessons.map(l=>l.id)});
+    }
+    opp.memory=memory.get(opp.match)??null;
     opp.isToday = isMatchTodayInCdmx(opp.gameDate);
     resolveOddsProvenance(opp);
     if (opp.oddsSource==='espn' && Object.hasOwn(opp.match ?? {},'espnBook') &&
@@ -3919,7 +3906,7 @@ export async function resolvePlayerPropBoxscore(entry, matchedGame) {
 /**
  * 4. AUDITORÍA FORENSE Y CORTE DE CAJA OFICIAL DE ALERTAS ENVIADAS A TELEGRAM
  * Verifica los pronósticos reales guardados en el Cloud Ledger contra marcadores oficiales de ESPN y MLB,
- * actualiza Elo dinámico, aplica castigos a equipos fallidos y envía el Corte de Caja al grupo.
+ * actualiza Elo dinámico, registra antecedentes descriptivos y envía el Corte de Caja al grupo.
  */
 export async function runDailyTelegramAudit(options = {}) {
   const isDryRun = options.dryRun || process.argv.includes('--dry-run');
@@ -3977,7 +3964,6 @@ export async function runDailyTelegramAudit(options = {}) {
   const newlyGraded = [];
   const allAuditedRecent = [];
   const pendingStillPlaying = [];
-  const runtimePenalties = {};
   let ledgerModified = false;
 
   for (const entry of ledgerEntries) {
@@ -4063,9 +4049,6 @@ export async function runDailyTelegramAudit(options = {}) {
         const sportCode = (updatedEntry.sport === 'Fútbol' || updatedEntry.sport === 'futbol') ? 'futbol' : updatedEntry.sport.toLowerCase();
         updateDynamicElo(sportCode, updatedEntry.homeName, updatedEntry.awayName, updatedEntry.homeScore, updatedEntry.awayScore);
 
-        if (updatedEntry.status === 'lost' && updatedEntry.failedTeam) {
-          runtimePenalties[updatedEntry.failedTeam] = (runtimePenalties[updatedEntry.failedTeam] || 0) + 6;
-        }
 
         allAuditedRecent.push(updatedEntry);
         if (!wasAlreadyReported || forceResend) {
@@ -4077,9 +4060,6 @@ export async function runDailyTelegramAudit(options = {}) {
 
     if (entry.audited && entry.status && entry.status !== 'pending') {
       allAuditedRecent.push(entry);
-      if (entry.status === 'lost' && entry.failedTeam) {
-        runtimePenalties[entry.failedTeam] = (runtimePenalties[entry.failedTeam] || 0) + 6;
-      }
       if (!entry.reportedInTelegram || forceResend) {
         newlyGraded.push(entry);
       }
@@ -4246,10 +4226,7 @@ export async function runDailyTelegramAudit(options = {}) {
       lines.push(`_...y ${picksToReport.length - 25} pronóstico(s) adicional(es) de la jornada de ayer._`);
     }
 
-    const penalizedTeams = Object.keys(runtimePenalties);
-    const memoryLine = penalizedTeams.length > 0
-      ? `🧠 *Memoria Forense:* _Castigo matemático (-6%) activado en: ${penalizedTeams.join(', ')}._`
-      : `🧠 *Memoria Forense:* _Elo actualizado sin castigos requeridos._`;
+    const memoryLine = '🧠 *Memoria:* _Los resultados previos son descriptivos, sin penalización automática._';
 
     const pendingLine = pendingStillPlaying.length > 0
       ? `\n⏳ *En espera de juego:* _${pendingStillPlaying.length} selección(es) programada(s) en Memoria._`
@@ -4362,14 +4339,12 @@ export async function runDailyTelegramAudit(options = {}) {
 
   // Hidratar lecciones forenses en memoria de Node.js para que el Voto 3 del Tribunal las consulte de inmediato
   const cloudLessonsForMemory = allAuditedRecent
-    .filter(p => p.status === 'lost')
+    .filter(p => p.status==='lost' && p.id && p.failedTeam && p.scoreDisplay &&
+      Number.isFinite(new Date(p.auditedAt ?? NaN).getTime()))
     .map(p => ({
-      id: `tg-lesson-${p.id}`,
-      sport: (p.sport === 'Fútbol' || p.sport === 'futbol') ? 'futbol' : (p.sport || 'futbol').toLowerCase(),
-      match: p.game,
-      failedPick: p.pick,
-      penaltyModifier: 6,
-      lesson: `Auditoría Oficial: El modelo sobreestimó el pick "${p.pick}" en ${p.game} (Marcador Real: ${p.scoreDisplay}). Se activa penalización preventiva (-6%) sobre ${p.failedTeam || p.homeName}.`
+      id:'tg-lesson-'+p.id,predictionId:p.id,sport:p.sport,
+      date:new Date(p.auditedAt).toISOString(),team:p.failedTeam,opponent:p.opponentTeam,
+      predictedPick:p.pick,actualResult:p.scoreDisplay,mode:'context_only',active:true
     }));
   hydrateCloudLessons(cloudLessonsForMemory);
 
@@ -4404,7 +4379,6 @@ export async function runDailyTelegramAudit(options = {}) {
     auditedPicks: allAuditedRecent,
     newlyGraded,
     pendingPicks: pendingStillPlaying,
-    runtimePenalties,
     dynamicElo: getDynamicEloStore(),
     // R8: sugerencia de la auditoría (no la calibración aplicada en despacho).
     plattCoefficients: providedCache._meta.plattCoefficientsSuggested,
@@ -4638,8 +4612,8 @@ export async function runAlertEngine(options = {}) {
   const isMondayMorning = isAuditWindow && cdmxDayOfWeek === 'Mon';
   const shouldSendWeeklyAudit = (options.weekly !== undefined ? options.weekly : (process.argv.includes('--weekly') || process.argv.includes('--semanal'))) || (isMondayMorning && sentCache._meta.lastWeeklyAuditDate !== cdmxDateStr);
 
-  // Ejecutar siempre la auditoría para calificar alertas pendientes, actualizar Elo y obtener castigos (salvo si se solicita skipAudit para velocidad)
-  let auditResult = { auditedPicks: [], pendingPicks: [], runtimePenalties: {}, summary: null, auditSent: false };
+  // Ejecutar siempre la auditoría para calificar alertas pendientes, actualizar Elo y consultar antecedentes (salvo si se solicita skipAudit para velocidad)
+  let auditResult = { auditedPicks: [], pendingPicks: [], summary: null, auditSent: false };
   if (!monitorOnly && !options.skipAudit) {
     try {
       auditResult = await runDailyTelegramAudit({
@@ -4841,7 +4815,6 @@ export async function runAlertEngine(options = {}) {
     ncaafMatches: eligible.ncaaf,
     nbaMatches: eligible.nba,
     maxPicksToSend,
-    runtimePenalties: auditResult.runtimePenalties,
     sentCache,
     isForce
   });
