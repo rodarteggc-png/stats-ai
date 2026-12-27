@@ -98,3 +98,42 @@ test('los boletos diversos respetan equipos, partidos, orden estable y registro 
   assert.deepEqual(list,before);
   assert.equal(diversify([list[1],t('d',[{...other,home:game.home}])]).length,1);
 });
+
+import {reportedUsage} from '../api/_lib/players.js';
+import {challenge} from '../api/_lib/review.js';
+
+test('separa carga observada de una ausencia, exige tres partidos e identidad única',()=>{
+  const report={athleteId:'11',name:'Jugador A',status:'Questionable',reportedAt:at};
+  const lines=[25,30,35].map((minutes,i)=>[{id:'11',name:'Jugador A',minutes,shots:i,assists:0,starter:i!==0}]);
+  const usage=reportedUsage(lines,[report],now);
+  assert.equal(usage.matched[0].minutes,30);
+  assert.equal(usage.matched[0].starts,2);
+  assert.equal(usage.matched[0].shots,1);
+  assert.equal(usage.matched[0].assists,0);
+  assert.equal(usage.impactPoints,null);
+  assert.equal(usage.probabilityAdjustment,null);
+  assert.equal(reportedUsage(lines,null,now),null);
+  assert.equal(reportedUsage(lines.slice(1),[report],now),null);
+  assert.equal(reportedUsage(lines,[report,report],now).matched.length,0);
+  for(const patch of [{athleteId:'12'},{reportedAt:start},{name:'Jugador B'}])
+    assert.equal(reportedUsage(lines,[{...report,...patch}],now).unmatched,1);
+  lines[0].push(lines[0][0]);
+  assert.equal(reportedUsage(lines,[report],now).matched.length,0);
+});
+
+test('una lectura frágil obliga a revisar y la sensibilidad nunca levanta un veto',()=>{
+  const item={market:'spread',line:3.5,side:'home'};
+  const comparison={model:0.54,marketFair:0.5,odds:1.91,delta:0.01644,at};
+  const d={...item,modelAt:at,decision:'approved',conclusion:'respaldado solo en el experimento'};
+  const check=(q,patch={})=>challenge({checkedAt:iso(now),game,decisions:[{...d,...patch}]},
+    [{...item,at,source:'decision',comparison:q}])[0];
+  const review=check(comparison);
+  assert.equal(review.sensitivity.category,'fragile');
+  assert.equal(review.verdict,'abstenerse');
+  assert.equal(review.approved,false);
+  assert.equal(check(null).sensitivity,null);
+  assert.equal(check({...comparison,at:iso(now-300000)}).sensitivity.category,'fragile');
+  assert.equal(check({...comparison,at:iso(now-900000)}).sensitivity,null);
+  assert.equal(check(comparison,{conflict:true}).sensitivity,null);
+  assert.equal(check({...comparison,model:0.65},{veto:'consensus_votes'}).verdict,'vetado');
+});

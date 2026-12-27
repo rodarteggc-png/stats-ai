@@ -1,3 +1,4 @@
+import {sensitivityAtCapture} from '../src/utils/priceSensitivity.js';
 import {calibrate} from './specialists.mjs';
 import {mxDay,round,when,probability} from '../src/utils/parlays.js';
 import {decimal} from '../src/utils/espnEvidence.js';
@@ -33,6 +34,7 @@ export function registerLab(rows,history) {
     // La entrada normal ya está deduplicada por precisionReport.
     if (new Set(prior.map(h=>h.event)).size!==prior.length) continue;
     calibrate(r,prior);
+    if (!Object.hasOwn(r,'sensitivity')) r.sensitivity=sensitivityAtCapture(r);
     const days=new Set(prior.map(h=>h.day)).size;
     let numerator=0,denominator=0;
     for (const h of prior) {
@@ -81,7 +83,7 @@ export function verifiedPair(r,f,observed,winner) {
   return {key:key(r),event:r.event,sport:r.sport,day:mxDay(when(r.start)),at:r.observedAt,
     knownAt:Math.max(observed,when(f.observedAt)),base:r.base,defense:r.defense,
     marketProbability:r.marketProbability,outcome:winner,lab:r.lab,specialist:r.specialist,
-    inputs:{market:r.market,sport:r.sport,start:r.start,observedAt:r.observedAt,prices:r.prices,indoor:r.indoor,
+    test:r.sensitivity,inputs:{side:r.side,market:r.market,sport:r.sport,start:r.start,observedAt:r.observedAt,prices:r.prices,indoor:r.indoor,
       evidence:{weather:r.evidence?.weather}}};
 }
 

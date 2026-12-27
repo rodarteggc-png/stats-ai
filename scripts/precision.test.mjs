@@ -46,6 +46,8 @@ test('Ventanas previas sin reconstruir, repetir ni aceptar líneas incompatibles
   assert.equal(snap().length,0);
 });
 
+import {registerLab} from './prospectiveLab.mjs';
+import {sensitivityAt,sensitivityAtCapture} from '../src/utils/priceSensitivity.js';
 import {finalScore,precisionReport} from './precisionReport.mjs';
 import {calculateBrierMetrics} from '../src/utils/calibration.js';
 
@@ -70,6 +72,21 @@ test('Solo liquida el marcador exacto con publicación previa verificable',()=>{
   assert.equal(precisionReport([r],[f],[proof]).groups[0].brier.marketProbability,0.25);
   assert.equal(precisionReport([r],[f],[{...proof,publishedBy:start}]).groups.length,0);
   assert.equal(precisionReport([r],[f,f],[proof]).groups.length,0);
+  assert.deepEqual(precisionReport([r],[f],[proof]).sensitivity.groups,[]);
+  const [captured]=registerLab([{...r}],[]);
+  assert.equal(captured.sensitivity.category,'retained');
+  const stats=(row,p=proof)=>precisionReport([row],[f],[p]).sensitivity.groups;
+  const [g]=stats(captured);
+  assert.equal(g.excluded,0);
+  assert.equal(g.buckets[2].n,1);
+  assert.equal(g.buckets[2].base,0.16);
+  assert.equal(g.buckets[2].midpoint,0.2025);
+  assert.equal(g.buckets[2].market,0.25);
+  assert.equal(g.buckets[0].base,null);
+  assert.equal(stats(captured,{...proof,publishedBy:start}).length,0);
+  assert.equal(stats({...captured,sensitivity:{...captured.sensitivity,category:'below'}})[0].excluded,1);
+  assert.equal(sensitivityAtCapture({...r,prices:[-110,100]}),null);
+  assert.equal(sensitivityAtCapture({...r,observedAt:start}),null);
   c.competitors[0].score=null;
   assert.equal(finalScore(r,game,now),null);
 });
@@ -81,4 +98,13 @@ test('Un fallo de ESPN invalida los ratings en memoria',async()=>{
   setLiveNbaRatings({previous:{}});
   await ensureLiveNbaRatings({fetchImpl:async()=>new Response(null,{status:503})});
   assert.equal(getLiveNbaRatings(),null);
+});
+
+test('escenario de sensibilidad conserva el equilibrio y rechaza cuotas incompatibles',()=>{
+  assert.equal(sensitivityAt(0.5,0.5,2).category,'below');
+  assert.equal(sensitivityAt(0.55,0.45,2).category,'fragile');
+  assert.equal(sensitivityAt(0.55,0.45,2).stressedPP,0);
+  assert.equal(sensitivityAt(0.6,0.55,2),null);
+  assert.equal(sensitivityAt(0.6,null,2),null);
+  assert.equal(sensitivityAt(0.6,0.5,null),null);
 });

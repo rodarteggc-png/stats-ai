@@ -7,6 +7,8 @@ import {contextFor} from './context.js';
 import {playerEvidence} from './players.js';
 
 export const instructions=[
+  'En NBA revisa context.players[].availability. Cita estado, fecha y minutos, tiros y asistencias medios en tres partidos. Explica qué rol habría que cubrir si falta, sin restar puntos ni dar por confirmada la baja. Indica reportes sin muestra.',
+  'En context.review[].sensitivity distingue el margen al precio vigente del escenario hipotético a mitad de distancia del mercado. Prioriza la objeción de la revisión vigente frente a la lectura original. Si es fragile advierte que la ventaja se pierde. Ningún escenario invalida vetos ni acredita rentabilidad.',
   'En context.review comunica primero el veto o la objeción principal y el fallo posible. Contrasta casa, lado y línea. No atribuyas movimientos a dinero profesional. La primera lectura no acredita la apertura ni la consulta actual acredita el cierre.',
   'En context.situation reporta solo el calendario listado. En context.players indica el número de actas y las ausencias de datos. En preV1.specialist informa el segmento, la muestra y la probabilidad experimental al corte original. Si p es nula, falta historial. Nunca sustituyas la decisión oficial. En preV1.lab conserva las abstenciones. Las variantes son experimentales y no autorizan selecciones.',
   'Usa context solo como contraste experimental. Describe el cruce, la objeción más fuerte y qué obligaría a revisar. Los minutos son escenarios condicionales. Sin cuota conjunta, no valores el parlay.',

@@ -152,6 +152,20 @@ function Lab({analysis}) {
       {Object.entries(analysis.coverage.coverage).map(([w,v])=><p key={w}>{windows[w]??w} · {v.observed} de {v.observed+v.absent}</p>)}
       <small>Día anterior al corte. Una ausencia puede deberse a un cambio de horario, a la fuente o a la frecuencia de revisión.</small>
     </details>}
+    {analysis.history?.sensitivity && <details>
+      <summary>¿Cuánto depende la ventaja de la estimación del modelo?</summary>
+      <p>Comparamos la base, el punto medio entre base y mercado, y el mercado sin margen. Menor error Brier es mejor. Solo cuentan lecturas nuevas con precio original, publicación previa y final verificados.</p>
+      <p>Evaluamos el lado local o «más» en totales. La ventaja es frágil si desaparece al reducir a la mitad la diferencia con el mercado. Que persista en la simulación no garantiza un acierto.</p>
+      {!analysis.history.sensitivity.groups.length && <p>Pendiente de los primeros resultados del experimento.</p>}
+      {analysis.history.sensitivity.groups.map(g=><div key={g.key}>
+        <h4>{segment(g.key)} · {g.excluded} pruebas inválidas</h4>
+        <div className="pm-scroll"><table><thead><tr><th>Margen al precio original</th><th>Pares</th><th>Fechas</th><th>Base</th><th>Punto medio</th><th>Mercado</th></tr></thead>
+          <tbody>{g.buckets.map(b=><tr key={b.category}>
+            <td>{{below:'Sin ventaja',fragile:'Frágil',retained:'Persiste al ajustar'}[b.category]}</td>
+            <td>{b.n}</td><td>{b.days}</td><td>{num(b.base,4)}</td><td>{num(b.midpoint,4)}</td><td>{num(b.market,4)}</td>
+          </tr>)}</tbody></table></div>
+      </div>)}
+    </details>}
     {analysis.history?.specialists && <details><summary>Calibración por liga, mercado y ventana</summary>
       <p>Se requieren 50 partidos previos en siete fechas por segmento. El error Brier se compara sobre los mismos partidos nuevos. Menor es mejor.</p>
       <div className="pm-scroll"><table><thead><tr><th>Segmento</th><th>Histórico</th><th>Fechas</th><th>Pares nuevos</th><th>Calibrado</th><th>Base</th><th>Mercado</th><th>Abstenciones</th><th>Excluidos</th></tr></thead>
