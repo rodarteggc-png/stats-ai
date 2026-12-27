@@ -1,3 +1,4 @@
+import {daily} from './watchReport.mjs';
 import {runKey} from './publicationProof.mjs';
 import {decisionAudit} from './prospectiveLab.mjs';
 // Proyección determinista del corte. Nunca escribe registros ni calcula nuevos picks.
@@ -49,9 +50,11 @@ export function analysisIndex(read,entries,at) {
     const a=decimal(r.prices?.[0]),b=decimal(r.prices?.[1]);
     if (!(age>=0 && age<=900000) || !a || !b || b/(a+b)!==r.marketProbability) continue;
     const {event,sport,start,teamNames,observedAt,market,side,line,window,provider,prices,
-      base,defense,marketProbability,evidence,ratings,neutralSite,indoor,lab}=r;
+      base,defense,marketProbability,evidence,ratings,neutralSite,indoor,lab,specialist}=r;
     forecasts.push({event,sport,start,teamNames,observedAt,market,side,line,window,provider,prices,
-      base,defense,marketProbability,evidence,ratings,neutralSite,indoor,lab});
+      base,defense,marketProbability,evidence,ratings,neutralSite,indoor,lab,specialist});
   }
-  return {at,decisions,forecasts,history,audit};
+  const coverage=Number.isFinite(now)?daily({health:read('shadow_health'),precision:rows,
+    prices:read('shadow_prices'),results:read('shadow_precision_results')},now):null;
+  return {at,decisions,forecasts,history,audit,coverage};
 }

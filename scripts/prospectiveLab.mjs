@@ -1,3 +1,4 @@
+import {calibrate} from './specialists.mjs';
 import {mxDay,round,when,probability} from '../src/utils/parlays.js';
 import {decimal} from '../src/utils/espnEvidence.js';
 
@@ -31,6 +32,7 @@ export function registerLab(rows,history) {
     const prior=history.filter(h=>h.key===key(r) && h.event!==r.event && Number.isFinite(h.knownAt) && h.knownAt<at);
     // La entrada normal ya está deduplicada por precisionReport.
     if (new Set(prior.map(h=>h.event)).size!==prior.length) continue;
+    calibrate(r,prior);
     const days=new Set(prior.map(h=>h.day)).size;
     let numerator=0,denominator=0;
     for (const h of prior) {
@@ -78,7 +80,7 @@ export function labReport(pairs) {
 export function verifiedPair(r,f,observed,winner) {
   return {key:key(r),event:r.event,sport:r.sport,day:mxDay(when(r.start)),at:r.observedAt,
     knownAt:Math.max(observed,when(f.observedAt)),base:r.base,defense:r.defense,
-    marketProbability:r.marketProbability,outcome:winner,lab:r.lab,
+    marketProbability:r.marketProbability,outcome:winner,lab:r.lab,specialist:r.specialist,
     inputs:{market:r.market,sport:r.sport,start:r.start,observedAt:r.observedAt,prices:r.prices,indoor:r.indoor,
       evidence:{weather:r.evidence?.weather}}};
 }
