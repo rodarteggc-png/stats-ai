@@ -117,10 +117,10 @@
       ]
     },
     "2026-12-28": {
-      "tickets": 3,
-      "games": 3,
-      "total": 7,
-      "unique": 4,
+      "tickets": 4,
+      "games": 4,
+      "total": 9,
+      "unique": 5,
       "shared": [
         {
           "event": "bz-215609",
@@ -132,7 +132,7 @@
           "event": "bz-215612",
           "home": "FC Porto",
           "away": "CD Nacional",
-          "count": 2
+          "count": 3
         }
       ]
     },
@@ -303,10 +303,10 @@
     }
   },
   "total": {
-    "registered": 57,
+    "registered": 58,
     "confirmed": 57,
     "settled": 29,
-    "pending": 28,
+    "pending": 29,
     "wins": 17,
     "losses": 12,
     "hitRate": 0.5862068965517241,
@@ -332,10 +332,10 @@
       "roi": null
     },
     "football+ncaaf": {
-      "registered": 2,
+      "registered": 3,
       "confirmed": 2,
       "settled": 2,
-      "pending": 0,
+      "pending": 1,
       "wins": 2,
       "losses": 0,
       "hitRate": 1,
@@ -474,10 +474,10 @@
       "roi": null
     },
     "mixed": {
-      "registered": 15,
+      "registered": 16,
       "confirmed": 15,
       "settled": 12,
-      "pending": 3,
+      "pending": 4,
       "wins": 7,
       "losses": 5,
       "hitRate": 0.5833333333333334,
