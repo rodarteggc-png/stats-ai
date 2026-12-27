@@ -1,3 +1,5 @@
+import {performanceData} from './performance.mjs';
+import {catalog,reportFor} from '../api/_lib/matchReport.js';
 import { precisionReport } from './precisionReport.mjs';
 import { boxRows } from '../api/_lib/players.js';
 import { getGameWeather } from '../src/services/weatherService.js';
@@ -42,7 +44,47 @@ const checks = {
       }
     }
     assert.equal(pairs+Object.values(report.excluded).reduce((a,b)=>a+b,0),report.rows);
-    return {pairs,groups:report.groups.length,excluded:report.excluded};
+    let measured=0;
+    for (const g of report.sensitivity.groups) {
+      for (const b of g.buckets) {
+        measured+=b.n;
+        for (const v of [b.base,b.midpoint,b.market]) {
+          if (!b.n) assert.equal(v,null);
+          else assert.ok(Number.isFinite(v) && v>=0 && v<=1);
+        }
+      }
+    }
+    assert.ok(measured<=pairs);
+    return {pairs,groups:report.groups.length,excluded:report.excluded,sensitivityPairs:measured};
+  },
+  async nbaReview() {
+    const data=performanceData();
+    const game=catalog(data,{games:[]},Date.now()).find(g=>g.sport==='nba' && g.forecasts.length);
+    if (!game) return {status:'no_upcoming_forecast'};
+    const result=await reportFor(game,data);
+    const context=result.context;
+    if (!context) return {event:game.event,status:'no_verified_context'};
+    const counts=[];
+    for (const team of context.players??[]) {
+      const a=team.availability;
+      if (!a) continue;
+      assert.equal(team.games.length,3);
+      const reports=result.live.teams.find(t=>t.id===team.team).injuryReports;
+      assert.equal(a.matched.length+a.unmatched,reports.length);
+      for (const p of a.matched) {
+        assert.ok(reports.some(r=>r.athleteId===p.id && r.reportedAt===p.reportedAt));
+        assert.ok(p.minutes>0 && p.shots>=0 && p.assists>=0);
+      }
+      assert.equal(a.probabilityAdjustment,null);
+      counts.push({team:team.team,matched:a.matched.length,unmatched:a.unmatched});
+    }
+    const scenarios=context.review.filter(r=>r.sensitivity);
+    for (const r of scenarios) {
+      assert.equal(r.sensitivity.approved,false);
+      assert.equal(r.approved,false);
+      assert.ok(!r.path?.lineChanged);
+    }
+    return {event:game.event,at:result.checkedAt,counts,scenarios:scenarios.length};
   },
   async forecast() {
     const start = new Date(Date.now() + 2 * 3600000).toISOString();

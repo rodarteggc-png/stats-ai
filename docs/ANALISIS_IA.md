@@ -134,3 +134,31 @@ Desde la raíz del repositorio con Node 22 o superior, ejecuta `npm test`, `npm 
 - Consulta `preV1[].specialist` solo para el mercado, lado, línea y corte originales. La versión temperature-v1 estima una pendiente sobre el logit de la probabilidad base, por liga (NBA, NFL o NCAAF), mercado y ventana. Ajusta la confianza sin cambiar el lado favorito. Minimiza la suma de errores cuadrados más 0.25 por el cuadrado de la desviación de la pendiente respecto a 1. Se selecciona entre 1, 0.85, 1.15, 0.7, 1.3, 0.55 y 0.4.
 - Se requieren 50 eventos distintos y siete fechas CDMX con resultado conocido antes de la lectura, tras validar precio, publicación y marcador. Son umbrales exploratorios. Con muestra insuficiente se registra p nula. Nunca completes filas antiguas. No cambies vetos ni alertas.
 - En `analysis.history.specialists.groups` distingue el histórico de entrenamiento de los pares nuevos con resultado. Informa n, abstenciones y exclusiones. Compara Brier calibrado, base y mercado en esos mismos pares. Con cero pares, la mejora está pendiente. Para repetir la revisión usa `npm test`, `npm run verify:real`, `npm run verify:lab` y `npm run precision`.
+
+## Piloto de revisión por partido · Rol de jugadores y sensibilidad al precio
+
+Usa estas extensiones solo si aparecen en el informe. Mantén los ocho apartados de la respuesta y abre con la conclusión más restrictiva aplicable a la selección que se consultó.
+
+### Jugadores con reporte en NBA
+
+En el apartado de disponibilidad mira `context.players[].availability`. Compara el ID, el nombre, el estado y la fecha con `live.teams[].injuryReports`. Solo `matched` tiene identidad única y participación verificable en las tres actas ESPN del equipo. Indica minutos, tiros de campo intentados y asistencias **por partido**, titularidades cuando existan y cuántos reportes quedaron sin muestra (`unmatched`). Si el bloque falta, declara la falta de evidencia.
+
+Explica qué responsabilidad habría que cubrir si el jugador falta. Describe qué revisar si se confirma su participación. No supongas que los minutos pasarán a un compañero concreto ni que el equipo perderá los puntos del jugador. Una lesión reportada no confirma la ausencia. El volumen de tres partidos no mide el impacto causal. Esta información se consulta bajo demanda y no se incorpora al modelo oficial ni a los cálculos de acierto.
+
+### Sensibilidad de la estimación
+
+En la revisión crítica, cita mercado, lado, línea, proveedor, precio y horas del modelo y de la consulta. Si `context.review[].sensitivity` está presente, informa el margen en puntos porcentuales sobre el equilibrio (100 × (probabilidad del modelo − 1/cuota decimal)). Muestra cómo cambiaría el margen si la estimación recorriera la mitad de la distancia hasta la probabilidad de mercado sin margen. El punto medio es una hipótesis fija. No lo presentes como pronóstico calibrado ni como una segunda fuente independiente.
+
+- `below` indica que el modelo no supera el equilibrio.
+- `fragile` indica que la ventaja desaparece en el escenario. La revisión pide abstenerse.
+- `retained` indica que persiste en ese escenario. Conserva todas las objeciones, los vetos y la condición experimental.
+
+Una referencia vencida, una línea cambiada o una cuota no comparable no permiten hacer este cálculo. Si falta el bloque, no lo rellenes. La conclusión original de una decisión corresponde a su corte y no autoriza una apuesta.
+
+### Cómo evaluar la hipótesis
+
+El monitor añade `sensitivity.version=half-gap-v1` a filas nuevas de `shadow_precision.jsonl` con precios válidos. En el registro se conserva el lado local o «más» en totales, con la cuota de ese instante. La lectura en vivo puede ser distinta. El experimento no contabiliza las conversaciones del usuario ni respuestas de otros chats.
+
+En **Inteligencia → Auditoría experimental** o `performance.json → analysis.history.sensitivity.groups`, compara el Brier del modelo, el punto medio y el mercado sobre exactamente los mismos eventos dentro de cada categoría, deporte, mercado y ventana. Menor es mejor. Informa número de eventos, fechas y exclusiones. No sumes ventanas como partidos independientes. No compares porcentajes de acierto de grupos diferentes para declarar un ganador. La pregunta es si el punto medio reduce el error frente a ambos referentes en nuevos partidos. Ninguna categoría acredita rentabilidad. Se excluyen filas sin publicación previa o sin resultado verificado y no se reconstruyen pruebas antiguas.
+
+Para reproducir, ejecuta `npm test`, `npm run verify:real` y `npm run precision`. En `nbaReview` una muestra vacía significa que la verificación correspondiente sigue pendiente.

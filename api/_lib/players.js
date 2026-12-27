@@ -67,6 +67,28 @@ function project(rows,reports) {
   return list.sort((a,b)=>b.median-a.median || a.id.localeCompare(b.id));
 }
 
+// Carga histórica de jugadores con reporte. Se mantiene separada de los
+// escenarios por minutos y nunca se descuenta del marcador esperado.
+export function reportedUsage(rows,reports,cutoff) {
+  if (!Array.isArray(reports) || !reports.length || !Number.isFinite(cutoff) ||
+      rows?.length!==3 || !rows.every(Array.isArray)) return null;
+  const matched=[];
+  for (const report of reports) {
+    const {athleteId:id,name,status,reportedAt}=report;
+    if (!numericId(id) || !norm(name) || !status || !(when(reportedAt)<=cutoff) ||
+        reports.filter(r=>r.athleteId===id).length!==1) continue;
+    const sample=rows.map(group=>one(group.filter(p=>p.id===id)));
+    if (!sample.every(p=>p && norm(p.name)===norm(name))) continue;
+    const mean=k=>round(sample.reduce((s,p)=>s+p[k],0)/sample.length);
+    matched.push({id,name,status,reportedAt,minutes:mean('minutes'),shots:mean('shots'),
+      assists:mean('assists'),starts:sample.every(p=>typeof p.starter==='boolean')?
+        sample.filter(p=>p.starter).length:null});
+  }
+  matched.sort((a,b)=>b.minutes-a.minutes || a.id.localeCompare(b.id));
+  return {source:'ESPN',sample:3,at:iso(cutoff),matched,unmatched:reports.length-matched.length,
+    impactPoints:null,probabilityAdjustment:null};
+}
+
 const paths={nba:'basketball/nba',nfl:'football/nfl',ncaaf:'football/college-football',mlb:'baseball/mlb'};
 const statNames={
   football:{totalShots:'Tiros',shotsOnTarget:'A puerta',totalGoals:'Goles',yellowCards:'Amarillas',redCards:'Rojas'},
@@ -154,7 +176,8 @@ export async function playerEvidence(live,read,clock,{sport,league}) {
       const rows=boxes.map((b,i)=>sport==='nba'?boxRows(b?.body,t.id,games[i]):volumeRows(b?.body,t.id,games[i],sport));
       if (rows.some(r=>!r)) return {...pending,reason:'unverified_box'};
       const players=sport==='nba'?project(rows,t.injuryReports):volumeProfile(rows,t.injuryReports,sport);
-      return {...pending,games:games.map((g,i)=>({id:g.id,date:g.date,readAt:boxes[i].readAt,venue:boxes[i].body.gameInfo?.venue?.fullName??null})),
+      const availability=sport==='nba'?reportedUsage(rows,t.injuryReports,cutoff):null;
+      return {...pending,availability,games:games.map((g,i)=>({id:g.id,date:g.date,readAt:boxes[i].readAt,venue:boxes[i].body.gameInfo?.venue?.fullName??null})),
         injuryReportsAt:t.injuryReports?.length?live.contextAt:null,eligible:players.length,
         players:players.slice(0,3),reason:players.length?null:'no_eligible_players'};
     } catch {return {...pending,reason:'unverified_box'};}

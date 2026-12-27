@@ -1,3 +1,4 @@
+import {sensitivityReport} from '../src/utils/priceSensitivity.js';
 import {specialistReport} from './specialists.mjs';
 import {labReport,verifiedPair} from './prospectiveLab.mjs';
 import {mxDay,when} from '../src/utils/parlays.js';
@@ -98,7 +99,7 @@ export function precisionReport(rows,results,proofs,onVerified) {
     for (const k of fields) g.errors[k]=(g.errors[k]??0)+(r[k]-Number(diff>0))**2;
     groups.set(key,g);
   }
-  return {rows:rows.length,excluded,specialists:specialistReport(pairs),lab:labReport(pairs),groups:[...groups].map(([key,g])=>({key,events:g.events.size,
+  return {rows:rows.length,excluded,sensitivity:sensitivityReport(pairs),specialists:specialistReport(pairs),lab:labReport(pairs),groups:[...groups].map(([key,g])=>({key,events:g.events.size,
     ...diagnostics(g.pairs,Object.keys(g.errors)),
     brier:Object.fromEntries(Object.entries(g.errors).map(([k,v])=>[k,v/g.events.size]))}))};
 }

@@ -1,3 +1,4 @@
+import {sensitivityAt} from '../../src/utils/priceSensitivity.js';
 import {when,round,probability,fresh,mxDay} from '../../src/utils/parlays.js';
 import {sameBook} from '../../src/utils/espnEvidence.js';
 
@@ -28,6 +29,11 @@ export function challenge(r,prices) {
     const veto=r.decisions.find(d=>same(d) && (d.decision==='rejected'||d.veto));
     const record=f??decision;
     const path=record && !decision?.conflict?movement(record.original,record.current,line,now,start):null;
+    const q=v.comparison;
+    const sensitivity=q && !v.reason && record?.current?.status!=='line_changed' && !decision?.conflict && fresh(q.at,now) &&
+      now-when(q.at)<(start-now<=1800000?300000:900000) &&
+      fresh(v.at,now) && now-when(v.at)<=10800000 && start>now ?
+      sensitivityAt(q.model,q.marketFair,q.odds):null;
     const objections=[];
     if (veto) objections.push('El motor vetó esta selección.');
     if (decision?.conflict) objections.push('Hay precios contradictorios en la misma casa.');
@@ -35,6 +41,9 @@ export function challenge(r,prices) {
     if (v.reason==='old_model') objections.push('El modelo tiene más de tres horas.');
     if (!v.comparison) objections.push('Falta una valoración vigente para este mercado.');
     if (v.comparison?.delta<=0) objections.push('La probabilidad no supera el punto de equilibrio.');
+    if (q && !sensitivity) objections.push('No se pudo verificar la sensibilidad al precio actual.');
+    if (sensitivity?.category==='fragile')
+      objections.push('La ventaja desaparece si la diferencia con el mercado sin margen se reduce a la mitad.');
     if (record?.current?.status==='price_changed') objections.push('La valoración al precio inicial ya venció.');
     if (f?.higherErrorThanMarket || decision?.history?.comparison==='mayor error del modelo')
       objections.push('El mercado tuvo menor error en los pares históricos.');
@@ -52,7 +61,7 @@ export function challenge(r,prices) {
     const support=!veto && v.comparison?.delta>0?['El modelo supera el equilibrio por '+(100*v.comparison.delta).toFixed(1)+' puntos porcentuales.']:[];
     const recheck=veto?'Mantener el veto.':path?.lineChanged?'Actualizar el modelo para la línea nueva.':
       !v.comparison?'Obtener un corte vigente con cuotas comparables.':'Confirmar cuota, ausencias y alineación antes del inicio.';
-    return {source,market,side,line,window,at:v.at,path,books,support,objections,failure,recheck,
+    return {source,market,side,line,window,at:v.at,path,books,sensitivity,support,objections,failure,recheck,
       verdict:veto?'vetado':!decision?'solo referencia':objections.length || decision.conclusion==='insuficiente'?
         'abstenerse':'revisar en el experimento',approved:false};
   });

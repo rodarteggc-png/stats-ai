@@ -2,7 +2,7 @@ import {useEffect,useState} from 'react';
 import {day,hourMX,mxDay,pct,sports,when} from './utils/parlays.js';
 import './analysis.css';
 
-const guide='Analiza este partido con la evidencia de Stats AI. Respeta los vetos y separa la calidad de los datos de la probabilidad. Comprueba la vigencia antes de responder. Explica evidencias a favor y en contra, muestra, cuotas y conclusión por mercado. Consulta context.review y context.situation. Explica qué puede invalidar cada lectura y qué falta confirmar. Usa context para contrastar ataque, rival y posibles fallos. Mantén condicionales las estimaciones de jugadores. Si el encuentro empezó o la evidencia venció, abstente.';
+const guide='Analiza este partido con la evidencia de Stats AI. Respeta los vetos y separa la calidad de los datos de la probabilidad. Comprueba la vigencia antes de responder. Explica evidencias a favor y en contra, muestra, cuotas y conclusión por mercado. Consulta context.review, su sensibilidad al precio y context.situation. Explica el rol de jugadores con reporte usando availability sin asumir una baja. Explica qué puede invalidar cada lectura y qué falta confirmar. Usa context para contrastar ataque, rival y posibles fallos. Mantén condicionales las estimaciones de jugadores. Si el encuentro empezó o la evidencia venció, abstente.';
 const status={line_changed:'Cambió la línea',price_changed:'Cambió la cuota',same:'Coincide con el corte',unverified:'Sin confirmar'};
 const stamp=s=>Number.isFinite(when(s))?mxDay(when(s))+' · '+hourMX(when(s)):'Pendiente';
 const number=n=>Number.isFinite(n)?n.toFixed(2):'—';
@@ -43,17 +43,30 @@ function Context({context:c,game:g}) {
       {c.situation.weather && <p>Viento previsto · {number(c.situation.weather.windMph)} mph · {c.situation.weather.source}</p>}
     </details>}
     {c.review?.length>0 && <details><summary>Revisión crítica · {c.review.length} referencias</summary>
-      {c.review.map(({market,side,line,source,at,verdict,path,books,support,objections,failure,recheck},i)=><div key={i}>
+      {c.review.map(({market,side,line,source,at,verdict,path,books,sensitivity,support,objections,failure,recheck},i)=><div key={i}>
         <p><b>{marketName[market]} {sideName[side]} {line} · {verdict}</b> · {source} · {stamp(at)} CDMX</p>
         {path && <p>{path.provider} · {stamp(path.from)} a {stamp(path.to)} CDMX · {path.lineChanged?
           'Línea '+path.oldLine+' → '+path.newLine+' · Cuotas no comparables':
           'Cuota '+number(path.oldOdds)+' → '+number(path.newOdds)+' ('+number(path.pricePct)+' %)'}
           {path.fairChangePP!=null && ' · Cambio sin margen '+number(path.fairChangePP)+' pp'}</p>}
         {books && <p>{books.count} casas · {number(books.low)} a {number(books.high)} · {stamp(books.at)} CDMX</p>}
+        {sensitivity && <p>Margen sobre el equilibrio · {number(sensitivity.marginPP)} pp. Si el modelo se acerca a mitad de camino al mercado sin margen, quedaría en {number(sensitivity.stressedPP)} pp. Es un escenario hipotético.</p>}
         {support?.map(s=><p key={s}>{s}</p>)}
         <p>{objections.join(' ')}</p><p><b>Riesgo · </b>{failure} {recheck}</p>
       </div>)}
       <p>Las lecturas observadas no acreditan la apertura ni el cierre oficial.</p>
+    </details>}
+    {g.sport==='nba' && c.players?.some(t=>t.availability) && <details>
+      <summary>NBA · Jugadores con reporte y su rol reciente</summary>
+      <p>ESPN · Promedios en tres partidos por equipo. Un reporte no confirma una ausencia. Los minutos y tiros pueden redistribuirse.</p>
+      {c.players.map(({team,availability:v},i)=><div key={team}>
+        <b>{names[i]}</b>
+        {v?<>{v.matched.map(p=><p key={p.id}>{p.name} · {p.status} · {stamp(p.reportedAt)} CDMX
+          {' '}· {number(p.minutes)} min · {number(p.shots)} tiros de campo intentados · {number(p.assists)} asistencias
+          {p.starts!=null && ' · Titular '+p.starts+'/3'}</p>)}
+          {v.unmatched>0 && <p>Reportes sin tres actas coincidentes o sin identificación única · {v.unmatched}</p>}
+        </>:<p>Sin cobertura suficiente.</p>}
+      </div>)}
     </details>}
     {c.players && <details><summary>{g.sport==='nba'?'NBA · Escenarios por minutos':'Jugadores · Actividad reciente'}</summary>
       <p>{c.playerMethod} Se excluyen jugadores con reporte de lesión identificado. Disponibilidad sin confirmar.</p>
@@ -118,10 +131,14 @@ function Report({report:r,refresh,now}) {
         </div>)}
       </details>}
       {r.decisions.map((d,i)=><section key={i}>
+        <p>Decisión del motor en el corte original</p>
         <div className="pl-row"><b>{d.pick} · {pct(d.probability)}</b><strong>{d.conclusion}</strong></div>
         <p>{stamp(d.modelAt)} · Votos {d.votes??'pendientes'} · {status[d.current.status]} · Cuota original {number(d.original.decimal)}
           {d.current.status==='line_changed'?' · Nueva línea '+d.current.line:' · Actual '+number(d.current.decimal)}</p>
         <p>{d.support.join(' ')}</p><p>{d.against.join(' ')}</p>
+        {r.context?.review?.filter(v=>v.source==='decision' && v.market===d.market && v.side===d.side &&
+          v.line===d.line && v.at===d.modelAt).map((v,j)=><p className="ma-callout" key={j}>
+          <b>Revisión actual · {v.verdict}</b> {v.objections.join(' ')} {v.recheck}</p>)}
         <p>Escenario de fallo · {d.failure}</p>
         <p>Histórico de la misma categoría · {d.history.wins} aciertos de {d.history.n} en {d.history.events} partidos.</p>
       </section>)}
