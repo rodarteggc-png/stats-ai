@@ -45,6 +45,18 @@ export function checkpoints(report,now) {
   return selected.slice(0,6);
 }
 
+// Respaldar la siguiente hora y media si se retrasa el cron. El flujo
+// manual vuelve a leer main y comprueba concurrencia antes de capturar.
+export function followSchedule(report,now) {
+  const targets=checkpoints(report,now);
+  if (!agenda(report,now).some(t=>t-now<=180*minute)) return targets;
+  for (const delta of [31,62,89]) {
+    const t=now+delta*minute;
+    if (targets.length<6 && targets.every(x=>Math.abs(x-t)>=5*minute)) targets.push(t);
+  }
+  return targets.sort((a,b)=>a-b);
+}
+
 export function plan(report,runs,now=Date.now()) {
   if (!Array.isArray(runs) || !runs.length || runs.some(r=>r.headBranch!=='main' ||
       !r.status || !Number.isFinite(Date.parse(r.createdAt)) || Date.parse(r.createdAt)>now))
@@ -92,7 +104,7 @@ if (process.argv[1]===fileURLToPath(import.meta.url)) {
     parlays:JSON.parse(readFileSync('public/parlays.json','utf8'))};
   if (process.argv.includes('--follow')) {
     if (!apply || process.env.GITHUB_EVENT_NAME!=='schedule') throw Error('Solo el horario puede armar refuerzos');
-    for (const target of checkpoints(report,Date.now())) {
+    for (const target of followSchedule(report,Date.now())) {
       console.log('Próxima revisión UTC',new Date(target).toISOString());
       await sleep(Math.max(0,target-Date.now()));
       if (Date.now()-target<2*minute) gh(['workflow','run','watchdog.yml','-R',repo,'--ref','main']);
@@ -105,7 +117,7 @@ if (process.argv[1]===fileURLToPath(import.meta.url)) {
       '--json','headBranch,status,conclusion,createdAt,updatedAt'])),
     send:apply?()=>gh(['workflow','run',workflow,'-R',repo,'--ref','main','-f','origin=watchdog']):null
   });
-  const times=checkpoints(report,Date.now()).map(t=>new Date(t).toISOString());
+  const times=followSchedule(report,Date.now()).map(t=>new Date(t).toISOString());
   if (apply && process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT,'follow='+(times.length>0)+'\n');
   const output=JSON.stringify({...result,checkpoints:times,mode:apply?'automatic':'preview'},null,2);
   console.log(output);

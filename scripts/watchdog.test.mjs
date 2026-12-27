@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {watch,plan,agenda,checkpoints} from './watchdog.mjs';
+import {watch,plan,agenda,checkpoints,followSchedule} from './watchdog.mjs';
 import {daily} from './watchReport.mjs';
 
 const now=Date.parse('2026-12-21T12:00Z');
@@ -42,6 +42,8 @@ test('Informe CDMX agrupa mercados y excluye precios y lecturas tardíos',()=>{
   const d=daily({health:[{observedAt:iso(-450),precisionEvents:[{id:'a',start},{id:'b',start}]}],
     precision:[row,row,{...row,event:'b',observedAt:start}],prices:[{gameDate:start,capturedAt:start,closingOdds:2}],results:[]},now);
   assert.equal(d.day,'2026-12-20');
+  assert.equal(d.continuity.expected,8);
+  assert.equal(d.continuity.observed,1);
   assert.deepEqual(d.coverage.T10,{observed:1,absent:1});
   assert.equal(d.priorPrices,0);
 });
@@ -60,4 +62,14 @@ test('vigila piernas de parlays y acota los refuerzos sin duplicar horarios',()=
   const many=report(290);
   many.shadow=Array.from({length:100},(_,i)=>({start:iso(i+1)}));
   assert.equal(checkpoints(many,now).length,6);
+});
+
+test('refuerzos acotados y sin duplicar ventanas',()=>{
+  assert.deepEqual(followSchedule(report(400),now),[]);
+  const times=followSchedule(report(180),now);
+  assert.deepEqual(times,[31,62,89].map(m=>now+m*60000));
+  const busy=followSchedule(report(116),now);
+  assert.ok(busy.length<=6);
+  assert.ok(busy.every((t,i)=>i===0 || t-busy[i-1]>=300000));
+  assert.ok(busy.includes(now+31*60000));
 });

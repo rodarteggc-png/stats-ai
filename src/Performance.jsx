@@ -147,6 +147,17 @@ function Lab({analysis}) {
   const groups=analysis.history?.lab?.groups??[];
   return <section className="pm-box pm-lab">
     <h3>Auditoría experimental</h3>
+    {analysis.coverage?.continuity && <details><summary>Cobertura de la agenda · {analysis.coverage.day} CDMX</summary>
+      <p>{analysis.coverage.continuity.observed} de {analysis.coverage.continuity.expected} ventanas con al menos un mercado observado · {analysis.coverage.continuity.missing} sin observación.</p>
+      {Object.entries(analysis.coverage.coverage).map(([w,v])=><p key={w}>{windows[w]??w} · {v.observed} de {v.observed+v.absent}</p>)}
+      <small>Día anterior al corte. Una ausencia puede deberse a un cambio de horario, a la fuente o a la frecuencia de revisión.</small>
+    </details>}
+    {analysis.history?.specialists && <details><summary>Calibración por liga, mercado y ventana</summary>
+      <p>Se requieren 50 partidos previos en siete fechas por segmento. El error Brier se compara sobre los mismos partidos nuevos. Menor es mejor.</p>
+      <div className="pm-scroll"><table><thead><tr><th>Segmento</th><th>Histórico</th><th>Fechas</th><th>Pares nuevos</th><th>Calibrado</th><th>Base</th><th>Mercado</th><th>Abstenciones</th><th>Excluidos</th></tr></thead>
+        <tbody>{analysis.history.specialists.groups.map(g=><tr key={g.key}><td>{segment(g.key)}</td><td>{g.history}</td><td>{g.days}</td><td>{g.n}</td>
+          <td>{num(g.brier,4)}</td><td>{num(g.base,4)}</td><td>{num(g.market,4)}</td><td>{g.abstained}</td><td>{g.excluded}</td></tr>)}</tbody></table></div>
+    </details>}
     <details><summary>Decisiones y última cuota previa · {analysis.audit.length} grupos</summary>
       <p>Se exige publicación previa comprobada. Solo se compara la misma casa y línea. El CLV mide el precio obtenido frente al último observado antes del inicio. Una buena cuota puede perder.</p>
       <div className="pm-scroll"><table><thead><tr><th>Grupo</th><th>Eventos</th><th>Aciertos / resueltas</th><th>Pendientes o excluidas</th>
