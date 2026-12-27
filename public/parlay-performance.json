@@ -300,13 +300,20 @@
           "count": 2
         }
       ]
+    },
+    "2027-01-04": {
+      "tickets": 1,
+      "games": 1,
+      "total": 2,
+      "unique": 2,
+      "shared": []
     }
   },
   "total": {
-    "registered": 58,
+    "registered": 59,
     "confirmed": 58,
     "settled": 29,
-    "pending": 29,
+    "pending": 30,
     "wins": 17,
     "losses": 12,
     "hitRate": 0.5862068965517241,
@@ -432,10 +439,10 @@
       "roi": null
     },
     "same": {
-      "registered": 9,
+      "registered": 10,
       "confirmed": 9,
       "settled": 3,
-      "pending": 6,
+      "pending": 7,
       "wins": 3,
       "losses": 0,
       "hitRate": 1,
