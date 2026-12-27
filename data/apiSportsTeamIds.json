@@ -20747,5 +20747,11 @@
     "apiFootballId": 22795,
     "league": null,
     "lastSeen": "2026-12-19"
+  },
+  "santa clara": {
+    "apiFootballId": null,
+    "unmapped": true,
+    "retryAfter": "2027-01-03",
+    "lastSeen": "2026-12-27"
   }
 }
