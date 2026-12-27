@@ -31,8 +31,8 @@ Para combinaciones consulta [el protocolo de parlays](PARLAY_AI.md). El informe 
 Comprueba que exista `context.version=context-v1` y que el evento siga vigente. Si falta, continúa con la evidencia disponible del informe original y especifica los límites. El bloque tiene `approved=false` siempre. Ningún dato de redes sociales interviene en las estimaciones. El registro oficial, el motor congelado y los vetos conservan sus reglas.
 
 - **Cruce y calendario.** Usa `context.matchup` en el segundo apartado. Explica las cifras de ambos equipos en orden local y visitante, cita `source` dentro del informe y muestra la fecha `at`. Si el estado es `pending`, deja la comparación pendiente. `gap` resta la media permitida por el rival a la media de ataque propia. Un valor positivo también puede deberse a una defensa rival que permite muy poco. Evita interpretarlo como ventaja, margen proyectado o ajuste de probabilidad. `schedule` compara horas entre inicios de partidos listados. No acredita descanso efectivo, viajes ni fatiga.
-- **Jugador.** En el tercer apartado distingue `live.teams` de `context.players`. Solo en NBA se consultan hasta seis actas anteriores de ESPN al abrir un partido. Se exigen los tres juegos más recientes listados por equipo, distintos, de los últimos 30 días, finalizados y congruentes en identidad, fecha, sede y marcador. Se omiten participantes sin minutos o sin estadísticas válidas en cualquiera de los tres partidos y jugadores con un reporte de lesión identificado. Se presentan hasta tres por equipo, ordenados por mediana de minutos. La disponibilidad y la titularidad futura siguen pendientes.
-- **Volumen.** Para puntos, rebotes, asistencias, tiros de campo intentados y triples intentados, divide la suma observada entre los minutos totales y multiplica por los minutos mínimos, medianos y máximos de esos tres juegos. Los campos `atMin`, `atMedian` y `atMax` muestran sensibilidad al tiempo jugado. No son percentiles ni probabilidades de superar una línea. Si faltan actas o el estado del jugador cambia, abstente de extrapolar. Las actas llevan identificador y hora de lectura. La muestra sigue el orden de `games`.
+- **Jugador.** En el tercer apartado distingue `live.teams` de `context.players`. Se consultan hasta seis actas anteriores de ESPN al abrir un partido con cobertura. Se exigen los tres juegos más recientes listados por equipo, distintos, de los últimos 30 días (60 en NFL y NCAAF), finalizados y congruentes en identidad, fecha, sede y marcador. Se omiten participantes sin minutos en NBA o sin estadísticas válidas en cualquiera de los tres partidos y jugadores con un reporte de lesión identificado. Se presentan hasta tres por equipo, ordenados por mediana de minutos en NBA o por volumen en el resto. La disponibilidad y la titularidad futura siguen pendientes.
+- **Volumen NBA.** Para puntos, rebotes, asistencias, tiros de campo intentados y triples intentados, divide la suma observada entre los minutos totales y multiplica por los minutos mínimos, medianos y máximos de esos tres juegos. Los campos `atMin`, `atMedian` y `atMax` muestran sensibilidad al tiempo jugado. No son percentiles ni probabilidades de superar una línea. Si faltan actas o el estado del jugador cambia, abstente de extrapolar. Las actas llevan identificador y hora de lectura. La muestra sigue el orden de `games`.
 - **Precio.** En el cuarto apartado usa `context.prices` solo si `comparison` existe y el mercado sigue vigente. Muestra casa, selección, línea, período, hora del modelo y de la cuota. La cuota de equilibrio es `1/model`, la probabilidad requerida es `1/odds` y `delta` resta esa probabilidad al modelo. Distingue el punto de equilibrio de `marketFair`, la probabilidad normalizada sin margen. Si el precio cambió, aclara que se trata de una comparación matemática a la nueva cuota. Se invalidó la valoración inicial. Un corte de más de tres horas, un conflicto o una línea distinta impiden el cálculo.
 - **Objeciones.** En los apartados quinto y sexto contrasta `modelChecks` con el mercado original, siempre por ventana. En NFL y NCAAF `opposite=true` indica que las estimaciones base y defensiva quedaron a lados opuestos de la probabilidad sin margen. Reporta ambas y explica la incertidumbre. Usa `objections` y `matchup.risk` para plantear un escenario de fallo. Distingue los riesgos posibles de los hechos confirmados.
 - **Parlays.** Si el usuario pregunta por una combinación, busca `context.tickets`. Cada entrada identifica una combinación vigente del piloto asociada al evento. `joint` es la estimación conjunta y `legs[].without` la estimación al retirar esa selección. Para dos selecciones del mismo partido usa únicamente el método conjunto `score` admitido. Para encuentros distintos, `independence` es un supuesto. Enumera eventos compartidos y vuelve a verificar cada partido. Sin cuota combinada real, deja pendiente el valor del boleto.
@@ -79,3 +79,51 @@ Cada clave separa deporte, mercado y ventana de la captura. `first` cubre de má
 En `comparisons`, cada `delta` resta el Brier del mercado sin margen al Brier del modelo para los mismos encuentros. Un valor negativo favorece al modelo en esa muestra. `withoutDay` informa extremos al repetir la comparación quitando cada fecha CDMX completa por turno. Si hay una sola fecha, la sensibilidad queda pendiente. Si el rango cruza o toca cero, la dirección se considera inestable. Esta prueba descriptiva no estima rentabilidad, significación estadística ni desempeño futuro. No mezcles ventanas ni promuevas un modelo automáticamente.
 
 Ejecuta `npm run precision` para revisar el informe sin escribir datos. `npm run build` regenera la proyección pública. `npm run verify:real` verifica conteos, exclusiones, intervalos y diferencias con los registros reales. Los resultados describen pronósticos pre-v1 ya existentes. Siguen pendientes las comparaciones prospectivas de cualquier modelo nuevo.
+
+## Fases 18 a 24 · Extensiones experimentales
+
+Comprueba la presencia de cada campo en la versión consultada. Si falta, indica «sin cobertura» y conserva los ocho apartados. Estas extensiones funcionan con los datos observados y reglas locales. La interpretación en lenguaje natural la hace el chat que recibe el informe. No se programan llamadas a modelos de lenguaje.
+
+### 18 y 19 · Mercado y revisión crítica
+
+En el informe por partido, busca `context.review`. Identifica cada referencia por fuente, hora, ventana, mercado, lado y línea. Lee primero el veto y las objeciones. Explica qué respaldaría la hipótesis, cómo fallaría y qué habría que volver a verificar. Usa `support`, `objections`, `failure` y `recheck`. El veredicto es orientativo y conserva `approved=false`.
+
+- En `path` cita proveedor y ambos momentos en CDMX. La primera lectura de la referencia puede ser posterior a la apertura. La consulta actual todavía puede cambiar. Si cambió la línea, informa las dos líneas y solicita una nueva estimación.
+- Para una línea estable, `pricePct` es el cambio relativo del momio decimal. `breakEvenChangePP` y `fairChangePP` son cambios en puntos porcentuales del equilibrio y de la probabilidad sin margen, cuando se pueden calcular. Un movimiento no identifica quién apostó.
+- `books` resume precios de la línea original entre casas en una lectura vigente. No mezcles ese rango con una línea nueva. Ante discrepancia o falta de evidencia, conserva la abstención.
+
+### 20 y 21 · Jugadores y calendario
+
+En `context.players` cita equipo, jugador y las tres actas de `games`. En NBA usa los escenarios por minutos, los tiros por 36 minutos y las titularidades observadas. Para otros deportes, `volume` muestra valores por partido y su media. Se ordena por tiros en fútbol, objetivos de pase en NFL, recepciones en NCAAF y turnos al bate en MLB. Hay sesgo de selección al exigir participación en las tres actas. Si un equipo queda sin muestra, explica el hueco. No extrapoles una cuota de jugador ni un porcentaje de acierto.
+
+En `context.situation` distingue partidos y visitas listadas en los siete días anteriores al inicio, fechas consecutivas NBA en CDMX, sede neutral, reportes de lesiones y titulares publicados. El viento solo se muestra con fuente y hora de pronóstico compatibles con el evento. Distancia recorrida, adaptación a la altitud, descanso efectivo y decisiones futuras de los técnicos siguen sin determinarse.
+
+### 22 · Combinaciones
+
+Usa [la guía de parlays](PARLAY_AI.md) para interpretar `context.tickets[].audit`. El registro de un partido suelto no autoriza una combinación.
+
+### 23 · Comparación prospectiva
+
+En capturas nuevas de NBA, NFL y NCAAF, revisa `preV1[].lab` con versión `paired-v1`. Se escribe en `data/shadow_precision.jsonl` al emitir el pronóstico. No rellenes filas anteriores. La probabilidad registrada corresponde al local o al lado «más» en totales. Un valor nulo indica abstención o falta de cobertura.
+
+| Variante | Qué mide |
+| --- | --- |
+| A | Estimación base |
+| B | Ajuste defensivo de NFL o NCAAF |
+| C | Probabilidad de mercado sin margen a la misma hora |
+| D | Combinación de A y C con peso de A acotado entre 0 y 1 |
+| E | Misma estimación D en los casos que pasan filtros de consenso, precio y clima |
+
+D minimiza el error cuadrático previo en el mismo deporte, mercado y ventana. Excluye el mismo evento y resultados conocidos después o en el instante del corte. Exige 30 eventos distintos, cinco fechas CDMX y diferencias observables entre A y C. Son mínimos experimentales. Si el peso es cero, D reproduce C. E exige que las variantes del modelo superen el equilibrio para un mismo lado, que B coincida en dirección cuando corresponda y que exista viento verificable para totales al aire libre de fútbol americano. E es un filtro de reglas. No promueve picks.
+
+Consulta `performance.json → analysis.history.lab.groups` o **Inteligencia → Auditoría experimental**. Usa solo pronósticos con publicación previa y final válido. Cada fila compara el error Brier de una variante con A y C en sus mismos eventos. Menor es mejor. Informa cobertura y exclusiones. No sumes ventanas como si fueran partidos independientes ni interpretes un grupo vacío como éxito.
+
+### 24 · Calidad de la decisión
+
+En `performance.json → analysis.audit`, separa deporte, mercado y decisión original. Cuenta aciertos y fallos solo con publicación anterior al inicio, evidencia de precio y resultado válido. `unpublished` es el subconjunto sin prueba de publicación válida dentro de `pendingOrExcluded`. Una decisión descartada sigue siendo una observación experimental. Varias filas pueden corresponder a un mismo partido.
+
+El CLV compara el precio registrado con el último compatible observado dentro de los 90 minutos anteriores al inicio, en la misma casa, mercado, selección y línea. Se expresa en porcentaje como `100 × (precio inicial / precio final − 1)`. Informa siempre el número de comparables. Señala por separado `positiveLost` y `negativeWon` para evitar confundir el resultado con la calidad del precio. Estos conteos no prueban causalidad ni rentabilidad.
+
+### Repetir las verificaciones
+
+Desde la raíz del repositorio con Node 22 o superior, ejecuta `npm test`, `npm run verify:real` y `npm run verify:lab`. Este último comando lee los registros del repositorio, separa aprobadas y descartadas, muestra el error por segmento y revisa un acta histórica de ESPN por deporte. Si el servicio falla, conserva la verificación como pendiente. Ningún comando de esta secuencia publica picks. Anota el commit con `git rev-parse HEAD` y el corte de los datos antes de comparar dos revisiones.

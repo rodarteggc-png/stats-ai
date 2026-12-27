@@ -66,3 +66,15 @@ Una captura posterior debe encontrar el boleto idéntico en el checkout de `main
 El resumen automático privado está apagado por defecto. La opción `PARLAY_PILOT_DIGEST=1` solo opera en un turno VIP autenticado con chat privado explícito, distinto del grupo, después de un envío normal con picks. Se excluyen pruebas, auditorías y envíos forzados. El resumen indica cuántas combinaciones hay y cómo consultarlas.
 
 Para validar cambios ejecuta `node --test scripts/parlays.test.mjs`, `npm test`, `npm run verify:real` y `npm run build`. Los escenarios de prueba están aislados del registro y de Telegram. El análisis de esta semana es prospectivo y requiere finales reales.
+
+## Fase 22 · Revisar un boleto
+
+En **Parlays → Revisar mi combinación**, elige entre dos y cuatro selecciones disponibles en la fecha CDMX elegida. La simulación personalizada se realiza en el navegador. No se escribe en el historial ni se envía a Telegram. Si desaparece una selección, cambia el hándicap o empieza un partido, vuelve a revisar la vigencia.
+
+Para una IA, consulta `/api/parlays` y localiza el boleto vigente en `tickets`. También puedes consultar `context.tickets` en el análisis de un partido. Comprueba que exista `audit` y cita el identificador, los eventos y la hora de los datos. En `impact` identifica la selección por índice y evento. Explica tres cifras por separado.
+
+1. `without` estima la probabilidad conjunta al retirar esa selección.
+2. `gainPP` es la diferencia frente al boleto completo, en puntos porcentuales. `largest` enumera todos los índices empatados en el mayor cambio.
+3. `conditionalLoss` estima la probabilidad de que falle esa selección si todas las demás aciertan. Se calcula como `1 − P(boleto completo) / P(boleto sin esa selección)`.
+
+Entre partidos se supone independencia y se excluyen equipos repetidos. Dentro del mismo partido solo se admite fútbol a 90 minutos con ganador o doble oportunidad y más de 1.5 goles, mediante probabilidades por marcador. No multipliques las probabilidades individuales de ese juego. Si falta el modelo conjunto, abstente. El cambio de probabilidad al quitar una selección no demuestra que mejore el retorno. Cada versión necesitaría su propia cuota conjunta comprobada. Mantén el análisis experimental.

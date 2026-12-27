@@ -1,4 +1,5 @@
-import {currentTickets,fresh,matches,probability,round,when} from '../../src/utils/parlays.js';
+import {challenge,situation} from './review.js';
+import {ticketAudit,currentTickets,fresh,matches,probability,round,when} from '../../src/utils/parlays.js';
 import {contrast} from './matchLive.js';
 
 const rules={
@@ -94,7 +95,7 @@ function dependencies(g,board,now) {
   return currentTickets(board,now).flatMap(t=>{
     const legs=t.legs.flatMap((l,i)=>matches(l,g)?[{market:l.market,side:l.side,line:l.line,
       observedAt:l.observedAt,without:t.without[i]}]:[]);
-    return legs.length?[{id:t.id,kind:t.kind,method:t.method,joint:t.p,legs}]:[];
+    return legs.length?[{id:t.id,kind:t.kind,method:t.method,joint:t.p,legs,audit:ticketAudit(t,board.games,now)}]:[];
   });
 }
 
@@ -106,9 +107,10 @@ export function contextFor(r,board,players=null) {
   const schedule=pair(r.recent,(v,i)=>v?.id===r.live.ids[i] && positive(v.hoursSinceLastListedStart))?
     {source:'live.teams.form',at:r.live.contextAt,hoursBetweenStarts:r.recent.map(v=>v.hoursSinceLastListedStart),
       difference:round(r.recent[0].hoursSinceLastListedStart-r.recent[1].hoursSinceLastListedStart)}:null;
+  const comparisons=prices(r,now);
   return {version:'context-v1',mode:'experimental',approved:false,matchup:comparison,schedule,
-    players,modelChecks:modelChecks(r.preV1,now),prices:prices(r,now),tickets:dependencies(r.game,board,now),
+    players,modelChecks:modelChecks(r.preV1,now),prices:comparisons,review:challenge(r,comparisons),situation:situation(r),tickets:dependencies(r.game,board,now),
     objections:[comparison.risk,...r.missing,...r.preV1.filter(f=>f.higherErrorThanMarket)
       .map(f=>f.market+' · '+f.window+' · Mayor error base que el mercado en '+f.history.events+' eventos.')],
-    playerMethod:players?'Tres partidos listados. Tasa por minuto por minutos mínimos, medianos y máximos observados. Condicional a jugar. Sin línea individual ni intervalo de confianza.':null};
+    playerMethod:players?r.game.sport!=='nba'?'Medias observadas en tres actas coincidentes. Muestra restringida a jugadores con datos en los tres partidos. Sin proyección de titularidad, línea ni precio individual.':'Tres partidos listados. Tasa por minuto por minutos mínimos, medianos y máximos observados. Condicional a jugar. Sin línea individual ni intervalo de confianza.':null};
 }

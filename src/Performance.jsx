@@ -142,6 +142,31 @@ function MarketDiagnostics({history}) {
   </section>;
 }
 
+function Lab({analysis}) {
+  if (!analysis?.audit) return null;
+  const groups=analysis.history?.lab?.groups??[];
+  return <section className="pm-box pm-lab">
+    <h3>Auditoría experimental</h3>
+    <details><summary>Decisiones y última cuota previa · {analysis.audit.length} grupos</summary>
+      <p>Se exige publicación previa comprobada. Solo se compara la misma casa y línea. El CLV mide el precio obtenido frente al último observado antes del inicio. Una buena cuota puede perder.</p>
+      <div className="pm-scroll"><table><thead><tr><th>Grupo</th><th>Eventos</th><th>Aciertos / resueltas</th><th>Pendientes o excluidas</th>
+        <th>Sin prueba de publicación</th><th>Con CLV</th><th>CLV medio</th><th>CLV positivo y fallo</th><th>CLV negativo y acierto</th></tr></thead>
+        <tbody>{analysis.audit.map(g=><tr key={g.segment}><td>{g.segment.split('/').map(label).join(' · ')}</td>
+          <td>{g.events}</td><td>{g.won} / {g.settled}</td><td>{g.pendingOrExcluded}</td><td>{g.unpublished}</td><td>{g.comparable}</td>
+          <td>{pct(g.meanClv)}</td><td>{g.positiveLost}</td><td>{g.negativeWon}</td></tr>)}</tbody></table></div>
+    </details>
+    <details><summary>Comparación prospectiva de modelos</summary>
+      <p>A · Base. B · Defensivo. C · Mercado sin margen. D · Mezcla ajustada con partidos anteriores. E · D con filtros de abstención.</p>
+      <p>Menor error Brier es mejor. Compara cada fila con su base y mercado sobre los mismos eventos. Los grupos son independientes de los filtros del panel.</p>
+      {!groups.length && <p>Sin resultados verificados para la nueva comparación. No se reconstruyen pronósticos pasados.</p>}
+      {groups.map(g=><div key={g.segment}><h4>{segment(g.segment)} · {g.events} eventos · {g.excluded} excluidos</h4>
+        <div className="pm-scroll"><table><thead><tr><th>Modelo</th><th>Pares</th><th>Brier</th><th>Base</th><th>Mercado</th></tr></thead>
+          <tbody>{g.models.map(m=><tr key={m.model}><td>{m.model}</td><td>{m.n}</td><td>{num(m.brier,4)}</td><td>{num(m.base,4)}</td><td>{num(m.market,4)}</td></tr>)}</tbody></table></div>
+      </div>)}
+    </details>
+  </section>;
+}
+
 export default function Performance(){
   const [data,setData]=useState(null);
   const [mode,setMode]=useState('shadow');
@@ -169,6 +194,7 @@ export default function Performance(){
     </div>
     <p>{shadow?'Seguimiento previo al partido, sin envíos a Telegram ni apuestas registradas.':'Auditoría del histórico. Solo se evalúan alertas originales con precio corroborado y resultado verificado.'}</p>
     {shadow && <MarketDiagnostics history={data.analysis?.history}/>}
+    {shadow && <Lab analysis={data.analysis}/>}
     <div className="pm-head"><div className="pm-controls">{Object.entries(fields).map(([k,title])=><select key={k} aria-label={title} value={filters[k]||''} onChange={e=>{setFilters({...filters,[k]:e.target.value});setPage(0)}}>
       <option value="">{title} · Todo</option>{unique(all,k).map(v=><option key={v} value={v}>{label(v)}</option>)}</select>)}
       <button onClick={()=>{setFilters({});setPage(0)}}>Limpiar</button></div><small>{rows.length} de {all.length} registros</small></div>

@@ -1,5 +1,5 @@
 import {useEffect,useState} from 'react';
-import {comparePrice,currentTickets,day,fresh,hourMX,labels,pairName,sports,title,mxDay,pct,selection,version,when,diversify,sensitivity,exposure,quality,open,marketState,blockReason,reasons,spreadSport} from './utils/parlays.js';
+import {ticketAudit,customStudy,comparePrice,currentTickets,day,fresh,hourMX,labels,pairName,sports,title,mxDay,pct,selection,version,when,diversify,sensitivity,exposure,quality,open,marketState,blockReason,reasons,spreadSport} from './utils/parlays.js';
 import './parlays.css';
 
 const dayFormat=new Intl.DateTimeFormat('es-MX',{day:'numeric',weekday:'long',month:'short',timeZone:'UTC'});
@@ -24,6 +24,42 @@ function Exposure({active,feed,now,date}) {
       {[...blocked,...missing].map(t=><p key={t.id}>{t.date} · {t.id} · {reasons[t.legs?blockReason(t,feed.games,now):'missing']}</p>)}
     </details>}
   </aside>;
+}
+
+function Impact({audit}) {
+  if (!audit) return null;
+  return <div className="pl-risk">
+    <b>Mayor impacto al retirar una selección</b>
+    {audit.largest.map(i=>{
+      const v=audit.impact[i];
+      return <p key={i}>{v.selection} · {v.dependent?'Modelo conjunto · ':''}Sin ella {pct(v.without)} (+{v.gainPP.toFixed(1)} pp). Probabilidad estimada de que falle si aciertan las demás · {pct(v.conditionalLoss)}.</p>;
+    })}
+    <small>Al cambiar el boleto también cambia su cuota. El incremento en acierto no mide rentabilidad.</small>
+  </div>;
+}
+
+function Builder({pool,games,now}) {
+  const [chosen,setChosen]=useState([]);
+  const options=new Map();
+  for (const t of pool) for (const l of t.legs) {
+    const id=JSON.stringify([l.event,l.start,l.market,l.side,l.line,l.observedAt,l.p]);
+    options.set(id,l);
+  }
+  const legs=chosen.map(id=>options.get(id));
+  const result=customStudy(legs,games,now);
+  if (!options.size && !chosen.length) return null;
+  return <details className="pl-comparison">
+    <summary>Revisar mi combinación · 2 a 4 selecciones</summary>
+    <p>Elige entre las selecciones vigentes de esta fecha. Esta simulación es local y queda fuera del registro.</p>
+    {Array.from(options,([id,l])=><label key={id} className="pl-choice">
+      <input type="checkbox" checked={chosen.includes(id)} disabled={!chosen.includes(id) && chosen.length>=4}
+        onChange={e=>setChosen(e.target.checked?[...chosen,id]:chosen.filter(x=>x!==id))}/>
+      {l.home} vs {l.away} · {selection(l)} · {pct(l.p)}
+    </label>)}
+    <button onClick={()=>setChosen([])}>Limpiar selección</button>
+    <div aria-live="polite">{result?<><p>Probabilidad conjunta {pct(result.p)} · Equilibrio teórico {(1/result.p).toFixed(3)} · {result.method==='score'?'Dependencia por marcador':'Independencia supuesta entre partidos'}</p>
+      <Impact audit={result.audit}/></>:chosen.length>=2?<p>Selecciones incompatibles, suspendidas o sin modelo conjunto. Revisa el boleto.</p>:null}</div>
+  </details>;
 }
 
 function Ticket({ticket:t,games,now}) {
@@ -53,6 +89,7 @@ function Ticket({ticket:t,games,now}) {
       </div>
       <div><b>{pct(l.p)}</b><span>Sin esta {pct(t.without[i])}</span></div>
     </li>)}</ol>
+    <Impact audit={ticketAudit(t,games,now)}/>
     {comparisons.length>0 && <details className="pl-comparison">
       <summary>Sensibilidad de la estimación</summary>
       {comparisons.map(line=><p key={line}>{line}</p>)}
@@ -151,6 +188,7 @@ export default function Parlays() {
       <button key={k} type="button" aria-pressed={kind===k} onClick={()=>{setKind(k);setDate(selected??'');}}>{title}</button>)}</div>
     {kind==='diverse' && !!byDate.length && <p>{tickets.length} de {byDate.length} boletos de la jornada sin repetir partidos ni equipos. Se priorizan los que menos se cruzan. Esto no garantiza aciertos.</p>}
     {kind==='mixed' && <p>Los mixtos combinan dos deportes en la misma fecha CDMX. Se guarda un boleto por pareja de deportes y fecha.</p>}
+    <Builder key={selected} pool={active.filter(t=>t.date===selected)} games={feed.games} now={now}/>
     <Exposure active={active} feed={feed} now={now} date={selected}/>
     <p>Sin cuota conjunta verificada. El equilibrio es teórico. «Sin esta» muestra el acierto estimado si quitas esa selección.</p>
     {tickets.length?<div className="pl-grid">{tickets.map(t=><Ticket key={t.id} ticket={t} games={feed.games} now={now}/>)}</div>:

@@ -218,3 +218,27 @@ export function diversify(tickets) {
   }
   return selected;
 }
+
+// P(falla i | acertaron las demás) y cambio marginal, usando el modelo
+// conjunto también para combinaciones del mismo evento.
+export function ticketAudit(t,games,now) {
+  if (!open(t,now) || blockReason(t,games,now) || !t.legs.every(l=>fresh(l.observedAt,now))) return null;
+  const stats=study(t.legs,games);
+  if (!stats || stats.p!==t.p || stats.method!==t.method || stats.without.some((p,i)=>p!==t.without?.[i] || p<t.p)) return null;
+  const impact=t.legs.map((l,i)=>({index:i,event:l.event,selection:selection(l),without:stats.without[i],
+    conditionalLoss:round(1-stats.p/stats.without[i]),gainPP:round(100*(stats.without[i]-stats.p)),
+    dependent:t.legs.some((other,j)=>j!==i && other.event===l.event)}));
+  const max=Math.max(...impact.map(x=>x.gainPP));
+  return {impact,largest:impact.filter(x=>x.gainPP===max).map(x=>x.index),
+    method:stats.method,approved:false,offeredOdds:null,ev:null};
+}
+
+export function customStudy(legs,games,now) {
+  if (!Array.isArray(legs) || legs.length<2 || legs.length>4 || !legs.every(l=>when(l?.start)>now && fresh(l?.observedAt,now)) ||
+      new Set(legs.map(l=>mxDay(when(l.start)))).size!==1) return null;
+  const stats=study(legs,games);
+  if (!stats) return null;
+  const ticket={legs,...stats};
+  const audit=ticketAudit(ticket,games,now);
+  return audit?{...ticket,audit}:null;
+}

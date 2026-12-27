@@ -1,4 +1,5 @@
-import {mxDay} from '../src/utils/parlays.js';
+import {labReport,verifiedPair} from './prospectiveLab.mjs';
+import {mxDay,when} from '../src/utils/parlays.js';
 import {diagnostics} from './marketDiagnostics.mjs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -48,17 +49,18 @@ export async function collectFinals(rows,results,clock,request) {
   return scores;
 }
 
-export function precisionReport(rows,results,proofs) {
+export function precisionReport(rows,results,proofs,onVerified) {
+  const pairs=[];
   const byId=Object.groupBy(rows,r=>r.id);
   const finals=Object.groupBy(results,eventKey);
   const receipts=Object.groupBy(proofs,runKey);
   const groups=new Map(), excluded={};
   function omit(reason) { excluded[reason]=(excluded[reason]??0)+1; }
   for (const r of rows) {
-    const start=Date.parse(r.start), observed=Date.parse(r.observedAt);
+    const start=when(r.start), observed=when(r.observedAt);
     const q=decimal(r.prices?.[0]), opposite=decimal(r.prices?.[1]);
     const moneyline=r.market==='moneyline';
-    const age=observed-Date.parse(r.evidence?.oddsFetchedAt);
+    const age=observed-when(r.evidence?.oddsFetchedAt);
     if (!q || !opposite || !r.provider || !Object.hasOwn(leagues,r.sport) ||
         r.event!==r.evidence?.eventId || r.event!==r.sport+'-'+r.evidence?.espnEventId ||
         r.id!==['pre-v1',r.event,r.start,r.market,r.window].join('|') ||
@@ -69,15 +71,15 @@ export function precisionReport(rows,results,proofs) {
       omit('evidence'); continue;
     }
     const proof=receipts[runKey(r)];
-    const published=Date.parse(proof?.[0]?.publishedBy);
+    const published=when(proof?.[0]?.publishedBy);
     if (byId[r.id].length!==1) { omit('duplicate'); continue; }
     if (!r.runId || !r.revision || proof?.length!==1 || !(observed<=published+999 && published+999<start)) {
       omit('publication'); continue;
     }
     const list=finals[eventKey(r)], f=list?.[0];
-    if (list?.length!==1 || f.source!=='espn' || !(Date.parse(f.observedAt)>start) ||
+    if (list?.length!==1 || f.source!=='espn' || !(when(f.observedAt)>start) ||
         !Array.isArray(f.score) || f.score.length!==2 || !f.score.every(n=>Number.isSafeInteger(n)&&n>=0) ||
-        ![0,1].every(i=>f.teamIds?.[i] && f.teamIds[i]===r.evidence.teams[i]?.id)) {
+        ![0,1].every(i=>f.teamIds?.[i] && f.teamIds[i]===r.evidence.teams?.[i]?.id)) {
       omit('final'); continue;
     }
     const [home,away]=f.score;
@@ -88,11 +90,14 @@ export function precisionReport(rows,results,proofs) {
     const g=groups.get(key)??{events:new Set(),errors:{},pairs:[]};
     if (g.events.has(r.event)) { omit('repeat'); continue; }
     g.events.add(r.event);
+    const pair=verifiedPair(r,f,published+999,Number(diff>0));
+    pairs.push(pair);
+    onVerified?.(pair);
     g.pairs.push({day:mxDay(start),outcome:Number(diff>0),base:r.base,defense:r.defense,marketProbability:r.marketProbability});
     for (const k of fields) g.errors[k]=(g.errors[k]??0)+(r[k]-Number(diff>0))**2;
     groups.set(key,g);
   }
-  return {rows:rows.length,excluded,groups:[...groups].map(([key,g])=>({key,events:g.events.size,
+  return {rows:rows.length,excluded,lab:labReport(pairs),groups:[...groups].map(([key,g])=>({key,events:g.events.size,
     ...diagnostics(g.pairs,Object.keys(g.errors)),
     brier:Object.fromEntries(Object.entries(g.errors).map(([k,v])=>[k,v/g.events.size]))}))};
 }

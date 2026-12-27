@@ -1,3 +1,4 @@
+import {registerLab} from './prospectiveLab.mjs';
 import {bridgeXg} from './football/bridge.mjs';
 import {loadFootball,snapshot} from "./football/snapshot.mjs";
 import {teamLabel} from '../src/utils/espnEvidence.js';
@@ -14,7 +15,7 @@ import { dataDir, readJsonLines } from './ledgerReport.mjs';
 import { captureForPick, duePicks } from './captureClosingOdds.mjs';
 import { gradePendingPicks } from './gradeLedger.mjs';
 import { evidenceExclusion } from './backtest.js';
-import {collectFinals} from './precisionReport.mjs';
+import {collectFinals,precisionReport} from './precisionReport.mjs';
 import {baseballSnapshots} from './parlayBaseball.mjs';
 import { snapshots, dueEvents } from './precision.mjs';
 import { fresh } from '../src/services/sportEvidence.js';
@@ -158,6 +159,15 @@ export async function monitor({dir=dataDir, apply=false, clock=Date.now, fetchIm
   results.push(...added);
   const summary={...run,requests,checkedAt:iso(now),lastScan:history.at(-1)?.observedAt ?? null,retried:missing.length,confirmations:confirmations.length,due:due.length,quotes:quotes.length,graded:added.length,pendingReview:skipped.length};
   const previous=read("precision");
+  let training;
+  function recordForecasts(pre) {
+    if (!pre.length) return;
+    if (!training) {
+      training=[];
+      precisionReport(previous,read('precision_results'),read('publications'),row=>training.push(row));
+    }
+    append('precision',registerLab(pre,training));
+  }
   if (force || !fresh(history.at(-1)?.observedAt,now,150*minute)) {
     const report=football?await loadFootball(run.revision):null;
     const footballPilot=football?(report?snapshot(report,run.revision,clock()):{status:'unavailable'}):undefined;
@@ -200,7 +210,7 @@ export async function monitor({dir=dataDir, apply=false, clock=Date.now, fetchIm
         append('parlay_mlb',[{observedAt:iso(at),games}]);
     }
     const pre=snapshots(slate.eligible,previous,clock(),run);
-    append('precision',pre);
+    recordForecasts(pre);
     summary.health={...run,footballPilot,precisionEvents:slate.precisionEvents,precisionRows:pre.length,observedAt:summary.lastScan,challenger:counts(entries.map(r=>r.challenger.reason ?? 'predicted')),coverage:slate.coverage,sources:{...slate.sources,...requests},scheduleWarnings:slate.scheduleWarnings,
       xg,skippedCups:slate.skippedCups,excluded:slate.excluded,
       reasons:counts(slate.excluded.flatMap(m=>m.reasons)),omitted:counts(omitted),
@@ -215,7 +225,7 @@ export async function monitor({dir=dataDir, apply=false, clock=Date.now, fetchIm
       if (!ids.length) continue;
       const slate=await scan({monitorOnly:true,sport,precisionIds:ids,dateRange:'hoy_y_manana',maxHoursAhead:1.5});
       const pre=snapshots(slate.eligible,previous,clock(),run);
-      append('precision',pre);
+      recordForecasts(pre);
       summary.precisionRows+=pre.length;
     }
   }

@@ -2,11 +2,13 @@ import {useEffect,useState} from 'react';
 import {day,hourMX,mxDay,pct,sports,when} from './utils/parlays.js';
 import './analysis.css';
 
-const guide='Analiza este partido con la evidencia de Stats AI. Respeta los vetos y separa la calidad de los datos de la probabilidad. Comprueba la vigencia antes de responder. Explica evidencias a favor y en contra, muestra, cuotas y conclusión por mercado. Usa context para contrastar ataque, rival y posibles fallos. Mantén condicionales las estimaciones de jugadores. Si el encuentro empezó o la evidencia venció, abstente.';
+const guide='Analiza este partido con la evidencia de Stats AI. Respeta los vetos y separa la calidad de los datos de la probabilidad. Comprueba la vigencia antes de responder. Explica evidencias a favor y en contra, muestra, cuotas y conclusión por mercado. Consulta context.review y context.situation. Explica qué puede invalidar cada lectura y qué falta confirmar. Usa context para contrastar ataque, rival y posibles fallos. Mantén condicionales las estimaciones de jugadores. Si el encuentro empezó o la evidencia venció, abstente.';
 const status={line_changed:'Cambió la línea',price_changed:'Cambió la cuota',same:'Coincide con el corte',unverified:'Sin confirmar'};
 const stamp=s=>Number.isFinite(when(s))?mxDay(when(s))+' · '+hourMX(when(s)):'Pendiente';
 const number=n=>Number.isFinite(n)?n.toFixed(2):'—';
 
+const abstentions={insufficient_training:'historial insuficiente',missing_weather:'falta el clima',
+  model_disagreement:'modelos sin consenso',no_consistent_edge:'sin ventaja consistente al precio observado'};
 const marketName={moneyline:'Ganador',spread:'Hándicap',total:'Total'};
 const sideName={home:'local',away:'visitante',over:'más',under:'menos',draw:'empate'};
 function Context({context:c,game:g}) {
@@ -33,11 +35,32 @@ function Context({context:c,game:g}) {
       <p>Base {pct(f.base)} · Defensivo {pct(f.defense)} · Mercado sin margen {pct(f.marketFair)}</p>
       {f.opposite && <p>Los modelos discrepan sobre qué lado supera la probabilidad del mercado. Se mantienen los vetos.</p>}
     </div>)}
-    {c.players && <details><summary>NBA · Escenarios por minutos</summary>
+    {c.situation?.teams && <details><summary>Calendario y disponibilidad</summary>
+      <p>ESPN · {stamp(c.situation.at)} CDMX · {c.situation.warning}</p>
+      {c.situation.teams.map((t,i)=><p key={t.team}><b>{names[i]}</b> · Últimos 7 días antes del inicio · {t.listedInSevenDays??'—'} juegos listados · {t.awayInSevenDays??'—'} de visita
+        {t.backToBack===true && ' · Juega en días consecutivos (CDMX)'} · Reportes de lesión {t.reports??'—'} · Titulares listados {t.listedStarters??'—'}</p>)}
+      {c.situation.neutral && <p>Sede neutral</p>}
+      {c.situation.weather && <p>Viento previsto · {number(c.situation.weather.windMph)} mph · {c.situation.weather.source}</p>}
+    </details>}
+    {c.review?.length>0 && <details><summary>Revisión crítica · {c.review.length} referencias</summary>
+      {c.review.map(({market,side,line,source,at,verdict,path,books,support,objections,failure,recheck},i)=><div key={i}>
+        <p><b>{marketName[market]} {sideName[side]} {line} · {verdict}</b> · {source} · {stamp(at)} CDMX</p>
+        {path && <p>{path.provider} · {stamp(path.from)} a {stamp(path.to)} CDMX · {path.lineChanged?
+          'Línea '+path.oldLine+' → '+path.newLine+' · Cuotas no comparables':
+          'Cuota '+number(path.oldOdds)+' → '+number(path.newOdds)+' ('+number(path.pricePct)+' %)'}
+          {path.fairChangePP!=null && ' · Cambio sin margen '+number(path.fairChangePP)+' pp'}</p>}
+        {books && <p>{books.count} casas · {number(books.low)} a {number(books.high)} · {stamp(books.at)} CDMX</p>}
+        {support?.map(s=><p key={s}>{s}</p>)}
+        <p>{objections.join(' ')}</p><p><b>Riesgo · </b>{failure} {recheck}</p>
+      </div>)}
+      <p>Las lecturas observadas no acreditan la apertura ni el cierre oficial.</p>
+    </details>}
+    {c.players && <details><summary>{g.sport==='nba'?'NBA · Escenarios por minutos':'Jugadores · Actividad reciente'}</summary>
       <p>{c.playerMethod} Se excluyen jugadores con reporte de lesión identificado. Disponibilidad sin confirmar.</p>
       {c.players.map((t,i)=><div key={t.team}><b>{names[i]}</b>
-        {t.players?.length?t.players.map(p=><p key={p.id}>{p.name} · {p.median} min · {number(p.estimates.points.atMedian)} puntos
-          {' '}({number(p.estimates.points.atMin)} a {number(p.estimates.points.atMax)} según minutos) · {number(p.estimates.rebounds.atMedian)} rebotes · {number(p.estimates.assists.atMedian)} asistencias</p>):
+        {t.players?.length?t.players.map(p=>p.volume?<p key={p.id}>{p.name}{p.starts!=null && ' · Titular '+p.starts+'/3'} · {p.volume.map(v=>v.label+' '+number(v.average)).join(' · ')}</p>:
+          <p key={p.id}>{p.name}{p.starts!=null && ' · Titular '+p.starts+'/3'} · {p.median} min · {number(p.estimates.points.atMedian)} puntos
+          {' '}({number(p.estimates.points.atMin)} a {number(p.estimates.points.atMax)} según minutos) · {number(p.estimates.rebounds.atMedian)} rebotes · {number(p.estimates.assists.atMedian)} asistencias{p.shotsPer36!=null && ' · '+number(p.shotsPer36)+' tiros por 36 min'}</p>):
           <p>Sin muestra verificable de jugadores elegibles.</p>}
       </div>)}</details>}
     {c.prices.length>0 && <details><summary>Cuotas comparables · {comparable.length} de {c.prices.length} referencias</summary>
@@ -85,6 +108,15 @@ function Report({report:r,refresh,now}) {
         </div>)}</div>
         <p>{[...r.pilot.support??[],...r.pilot.against??[]].join(' ')}</p>
       </section>}
+      {r.preV1?.some(f=>f.lab?.version==='paired-v1') && <details><summary>Modelos experimentales al corte original</summary>
+        <p>Comparación para seguimiento. Cada valor corresponde al lado y línea de su corte original.</p>
+        {r.preV1.filter(f=>f.lab?.version==='paired-v1').map(({lab,market,side,line,window},i)=><div key={i}>
+          <b>{marketName[market]} {sideName[side]} {line} · {window} · {stamp(lab.at)} CDMX</b>
+          <p>Base {pct(lab.models.A)}{lab.models.B!=null && ' · Defensa '+pct(lab.models.B)} · Mercado {pct(lab.models.C)}</p>
+          <p>Mezcla {pct(lab.models.D)} · {lab.training} eventos en {lab.days} fechas · Peso del modelo base {pct(lab.weight)}</p>
+          <p>Filtro E · {lab.models.E==null?'Abstención por '+lab.objections.map(x=>abstentions[x]??x).join(', '):pct(lab.models.E)}</p>
+        </div>)}
+      </details>}
       {r.decisions.map((d,i)=><section key={i}>
         <div className="pl-row"><b>{d.pick} · {pct(d.probability)}</b><strong>{d.conclusion}</strong></div>
         <p>{stamp(d.modelAt)} · Votos {d.votes??'pendientes'} · {status[d.current.status]} · Cuota original {number(d.original.decimal)}

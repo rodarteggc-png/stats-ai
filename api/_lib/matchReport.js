@@ -4,9 +4,11 @@ import {summarize} from '../../src/utils/performance.js';
 import {boardReader,quoteProbability} from '../../scripts/bookBoard.mjs';
 import {liveEvidence,contrast} from './matchLive.js';
 import {contextFor} from './context.js';
-import {nbaPlayers} from './players.js';
+import {playerEvidence} from './players.js';
 
 export const instructions=[
+  'En context.review comunica primero el veto o la objeción principal y el fallo posible. Contrasta casa, lado y línea. No atribuyas movimientos a dinero profesional. La primera lectura no acredita la apertura ni la consulta actual acredita el cierre.',
+  'En context.situation reporta solo el calendario listado. En context.players indica el número de actas y las ausencias de datos. En preV1.lab conserva las abstenciones. Las variantes son experimentales y no autorizan selecciones.',
   'Usa context solo como contraste experimental. Describe el cruce, la objeción más fuerte y qué obligaría a revisar. Los minutos son escenarios condicionales. Sin cuota conjunta, no valores el parlay.',
   'En preV1.history consulta bins por modelo y comparisons por ventana. Una diferencia Brier negativa favorece al modelo en esa muestra. Muestra n, incertidumbre y sensibilidad por fecha. No ajustes probabilidades por esos antecedentes.',
   'Informe experimental. Conserva los vetos aunque el precio parezca favorable. No hay autorización de apuesta.',
@@ -125,7 +127,8 @@ function precision(r,live,groups) {
   const history=groups.find(g=>g.key===key);
   const current=contrast(live,{...r,american:r.prices[0]},r.sport);
   return {market:r.market,side:r.side,line:r.line,observedAt:r.observedAt,window:r.window,
-    model:r.base,defensiveModel:r.defense,originalFair:r.marketProbability,current,history:history??null,
+    original:{at:r.evidence.oddsFetchedAt,provider:r.provider,decimal:decimal(r.prices[0]),fair:r.marketProbability,verified:true},
+    lab:r.lab??null,model:r.base,defensiveModel:r.defense,originalFair:r.marketProbability,current,history:history??null,
     higherErrorThanMarket:history?history.brier.base>history.brier.marketProbability:null,
     warning:'Referencia pre-v1. No equivale a una decisión del motor.'};
 }
@@ -173,8 +176,8 @@ export async function reportFor(g,data,read=fetch,clock=Date.now,board) {
   const reader=boardReader(read,clock);
   const [live,boards]=await Promise.all([liveEvidence(g,read,clock),
     Promise.all(g.decisions.map(r=>reader(r)))]);
-  const players=g.sport==='nba' && live.status==='verified' && live.teams?
-    await nbaPlayers(live,read,clock):null;
+  const players=live.status==='verified' && live.teams?
+    await playerEvidence(live,read,clock,g):null;
   const now=clock();
   if (!(when(g.start)>now)) return {status:'started'};
   const ttl=when(g.start)-now<=1800000?300000:900000;

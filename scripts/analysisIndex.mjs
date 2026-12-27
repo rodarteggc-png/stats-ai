@@ -1,3 +1,5 @@
+import {runKey} from './publicationProof.mjs';
+import {decisionAudit} from './prospectiveLab.mjs';
 // Proyección determinista del corte. Nunca escribe registros ni calcula nuevos picks.
 import {precisionReport} from './precisionReport.mjs';
 import {selection} from './bookBoard.mjs';
@@ -6,7 +8,16 @@ import {decimal} from '../src/utils/espnEvidence.js';
 
 export function analysisIndex(read,entries,at) {
   const rows=read('shadow_precision'), now=when(at);
-  const history=precisionReport(rows,read('shadow_precision_results'),read('shadow_publications'));
+  const receipts=read('shadow_publications');
+  const history=precisionReport(rows,read('shadow_precision_results'),receipts);
+  const published=Object.groupBy(receipts,runKey);
+  const audit=decisionAudit(entries.map(({row:r,view})=>{
+    const proof=published[runKey(r)];
+    const by=when(proof?.[0]?.publishedBy)+999;
+    const confirmed=proof?.length===1 && /^\d+$/.test(proof[0].jobId) && by>=when(r.timestamp) &&
+      by<when(r.gameDate) && (!view.reconciledKickoff || by<when(view.reconciledKickoff));
+    return {...view,confirmed};
+  }));
   const decisions=[];
   for (const {row:r,view} of entries) {
     if (!(when(r.gameDate)>now && when(r.timestamp)<=now) || !r.evidence) continue;
@@ -38,9 +49,9 @@ export function analysisIndex(read,entries,at) {
     const a=decimal(r.prices?.[0]),b=decimal(r.prices?.[1]);
     if (!(age>=0 && age<=900000) || !a || !b || b/(a+b)!==r.marketProbability) continue;
     const {event,sport,start,teamNames,observedAt,market,side,line,window,provider,prices,
-      base,defense,marketProbability,evidence,ratings,neutralSite,indoor}=r;
+      base,defense,marketProbability,evidence,ratings,neutralSite,indoor,lab}=r;
     forecasts.push({event,sport,start,teamNames,observedAt,market,side,line,window,provider,prices,
-      base,defense,marketProbability,evidence,ratings,neutralSite,indoor});
+      base,defense,marketProbability,evidence,ratings,neutralSite,indoor,lab});
   }
-  return {at,decisions,forecasts,history};
+  return {at,decisions,forecasts,history,audit};
 }
