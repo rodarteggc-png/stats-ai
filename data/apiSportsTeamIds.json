@@ -20753,5 +20753,11 @@
     "unmapped": true,
     "retryAfter": "2027-01-03",
     "lastSeen": "2026-12-27"
+  },
+  "c d  nacional": {
+    "apiFootballId": null,
+    "unmapped": true,
+    "retryAfter": "2027-01-04",
+    "lastSeen": "2026-12-28"
   }
 }
