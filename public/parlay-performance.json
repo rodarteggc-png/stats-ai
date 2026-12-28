@@ -325,20 +325,46 @@
       "total": 2,
       "unique": 2,
       "shared": []
+    },
+    "2027-01-05": {
+      "tickets": 4,
+      "games": 4,
+      "total": 11,
+      "unique": 5,
+      "shared": [
+        {
+          "event": "bz-209725",
+          "home": "Arsenal",
+          "away": "Brentford",
+          "count": 4
+        },
+        {
+          "event": "bz-209726",
+          "home": "Brighton & Hove Albion",
+          "away": "Bournemouth",
+          "count": 3
+        },
+        {
+          "event": "bz-209734",
+          "home": "Sunderland",
+          "away": "Liverpool FC",
+          "count": 2
+        }
+      ]
     }
   },
   "total": {
-    "registered": 65,
+    "registered": 69,
     "confirmed": 65,
-    "settled": 37,
-    "pending": 28,
+    "settled": 38,
+    "pending": 31,
     "wins": 21,
-    "losses": 16,
-    "hitRate": 0.5675675675675675,
-    "expected": 0.4319263243243243,
-    "brier": 0.26435384217632424,
-    "missedOne": 13,
-    "legHitRate": 0.7625,
+    "losses": 17,
+    "hitRate": 0.5526315789473685,
+    "expected": 0.43525139473684205,
+    "brier": 0.2655991474306578,
+    "missedOne": 14,
+    "legHitRate": 0.7560975609756098,
     "roi": null
   },
   "byPair": {
@@ -443,10 +469,10 @@
       "roi": null
     },
     "double": {
-      "registered": 8,
+      "registered": 9,
       "confirmed": 8,
       "settled": 3,
-      "pending": 5,
+      "pending": 6,
       "wins": 2,
       "losses": 1,
       "hitRate": 0.6666666666666666,
@@ -457,24 +483,24 @@
       "roi": null
     },
     "same": {
-      "registered": 10,
+      "registered": 11,
       "confirmed": 10,
-      "settled": 3,
+      "settled": 4,
       "pending": 7,
       "wins": 3,
-      "losses": 0,
-      "hitRate": 1,
-      "expected": 0.6456393333333333,
-      "brier": 0.12573964522866662,
-      "missedOne": 0,
-      "legHitRate": 1,
+      "losses": 1,
+      "hitRate": 0.75,
+      "expected": 0.62379925,
+      "brier": 0.17222359438174997,
+      "missedOne": 1,
+      "legHitRate": 0.875,
       "roi": null
     },
     "four": {
-      "registered": 6,
+      "registered": 7,
       "confirmed": 6,
       "settled": 2,
-      "pending": 4,
+      "pending": 5,
       "wins": 2,
       "losses": 0,
       "hitRate": 1,
@@ -485,10 +511,10 @@
       "roi": null
     },
     "triple": {
-      "registered": 7,
+      "registered": 8,
       "confirmed": 7,
       "settled": 2,
-      "pending": 5,
+      "pending": 6,
       "wins": 2,
       "losses": 0,
       "hitRate": 1,
