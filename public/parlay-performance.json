@@ -117,10 +117,10 @@
       ]
     },
     "2026-12-28": {
-      "tickets": 9,
-      "games": 7,
-      "total": 19,
-      "unique": 8,
+      "tickets": 10,
+      "games": 8,
+      "total": 21,
+      "unique": 9,
       "shared": [
         {
           "event": "bz-215612",
@@ -129,15 +129,15 @@
           "count": 5
         },
         {
-          "event": "bz-215609",
-          "home": "CS Marítimo",
-          "away": "Sporting Braga",
-          "count": 3
-        },
-        {
           "event": "nba-401910207",
           "home": "Toronto Raptors",
           "away": "New Orleans Pelicans",
+          "count": 4
+        },
+        {
+          "event": "bz-215609",
+          "home": "CS Marítimo",
+          "away": "Sporting Braga",
           "count": 3
         },
         {
@@ -328,10 +328,10 @@
     }
   },
   "total": {
-    "registered": 64,
-    "confirmed": 59,
+    "registered": 65,
+    "confirmed": 64,
     "settled": 37,
-    "pending": 27,
+    "pending": 28,
     "wins": 21,
     "losses": 16,
     "hitRate": 0.5675675675675675,
@@ -344,7 +344,7 @@
   "byPair": {
     "football+nba": {
       "registered": 4,
-      "confirmed": 3,
+      "confirmed": 4,
       "settled": 3,
       "pending": 1,
       "wins": 1,
@@ -372,7 +372,7 @@
     },
     "nba+ncaaf": {
       "registered": 4,
-      "confirmed": 3,
+      "confirmed": 4,
       "settled": 3,
       "pending": 1,
       "wins": 1,
@@ -386,7 +386,7 @@
     },
     "ncaaf+nfl": {
       "registered": 3,
-      "confirmed": 2,
+      "confirmed": 3,
       "settled": 2,
       "pending": 1,
       "wins": 1,
@@ -400,7 +400,7 @@
     },
     "nba+nfl": {
       "registered": 4,
-      "confirmed": 3,
+      "confirmed": 4,
       "settled": 3,
       "pending": 1,
       "wins": 1,
@@ -414,7 +414,7 @@
     },
     "football+nfl": {
       "registered": 3,
-      "confirmed": 2,
+      "confirmed": 3,
       "settled": 2,
       "pending": 1,
       "wins": 2,
@@ -429,10 +429,10 @@
   },
   "byKind": {
     "nba": {
-      "registered": 6,
+      "registered": 7,
       "confirmed": 6,
       "settled": 6,
-      "pending": 0,
+      "pending": 1,
       "wins": 2,
       "losses": 4,
       "hitRate": 0.3333333333333333,
@@ -500,7 +500,7 @@
     },
     "mixed": {
       "registered": 21,
-      "confirmed": 16,
+      "confirmed": 21,
       "settled": 15,
       "pending": 6,
       "wins": 8,
