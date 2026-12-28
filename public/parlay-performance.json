@@ -117,11 +117,17 @@
       ]
     },
     "2026-12-28": {
-      "tickets": 4,
-      "games": 4,
-      "total": 9,
-      "unique": 5,
+      "tickets": 9,
+      "games": 7,
+      "total": 19,
+      "unique": 8,
       "shared": [
+        {
+          "event": "bz-215612",
+          "home": "FC Porto",
+          "away": "CD Nacional",
+          "count": 5
+        },
         {
           "event": "bz-215609",
           "home": "CS Marítimo",
@@ -129,10 +135,22 @@
           "count": 3
         },
         {
-          "event": "bz-215612",
-          "home": "FC Porto",
-          "away": "CD Nacional",
+          "event": "nba-401910207",
+          "home": "Toronto Raptors",
+          "away": "New Orleans Pelicans",
           "count": 3
+        },
+        {
+          "event": "nfl-401873155",
+          "home": "Detroit Lions",
+          "away": "New York Giants",
+          "count": 3
+        },
+        {
+          "event": "ncaaf-401915453",
+          "home": "#16 Arizona Wildcats",
+          "away": "Duke Blue Devils",
+          "count": 2
         }
       ]
     },
@@ -310,25 +328,25 @@
     }
   },
   "total": {
-    "registered": 59,
+    "registered": 64,
     "confirmed": 59,
-    "settled": 36,
-    "pending": 23,
+    "settled": 37,
+    "pending": 27,
     "wins": 21,
-    "losses": 15,
-    "hitRate": 0.5833333333333334,
-    "expected": 0.4299814444444444,
-    "brier": 0.26469851080999995,
-    "missedOne": 12,
-    "legHitRate": 0.7692307692307693,
+    "losses": 16,
+    "hitRate": 0.5675675675675675,
+    "expected": 0.4319263243243243,
+    "brier": 0.26435384217632424,
+    "missedOne": 13,
+    "legHitRate": 0.7625,
     "roi": null
   },
   "byPair": {
     "football+nba": {
-      "registered": 3,
+      "registered": 4,
       "confirmed": 3,
       "settled": 3,
-      "pending": 0,
+      "pending": 1,
       "wins": 1,
       "losses": 2,
       "hitRate": 0.3333333333333333,
@@ -353,10 +371,10 @@
       "roi": null
     },
     "nba+ncaaf": {
-      "registered": 3,
+      "registered": 4,
       "confirmed": 3,
       "settled": 3,
-      "pending": 0,
+      "pending": 1,
       "wins": 1,
       "losses": 2,
       "hitRate": 0.3333333333333333,
@@ -367,10 +385,10 @@
       "roi": null
     },
     "ncaaf+nfl": {
-      "registered": 2,
+      "registered": 3,
       "confirmed": 2,
       "settled": 2,
-      "pending": 0,
+      "pending": 1,
       "wins": 1,
       "losses": 1,
       "hitRate": 0.5,
@@ -381,10 +399,10 @@
       "roi": null
     },
     "nba+nfl": {
-      "registered": 3,
+      "registered": 4,
       "confirmed": 3,
       "settled": 3,
-      "pending": 0,
+      "pending": 1,
       "wins": 1,
       "losses": 2,
       "hitRate": 0.3333333333333333,
@@ -395,10 +413,10 @@
       "roi": null
     },
     "football+nfl": {
-      "registered": 2,
+      "registered": 3,
       "confirmed": 2,
       "settled": 2,
-      "pending": 0,
+      "pending": 1,
       "wins": 2,
       "losses": 0,
       "hitRate": 1,
@@ -413,15 +431,15 @@
     "nba": {
       "registered": 6,
       "confirmed": 6,
-      "settled": 5,
-      "pending": 1,
+      "settled": 6,
+      "pending": 0,
       "wins": 2,
-      "losses": 3,
-      "hitRate": 0.4,
-      "expected": 0.4779718,
-      "brier": 0.2162603670602,
-      "missedOne": 2,
-      "legHitRate": 0.6,
+      "losses": 4,
+      "hitRate": 0.3333333333333333,
+      "expected": 0.48196683333333334,
+      "brier": 0.22220793444416667,
+      "missedOne": 3,
+      "legHitRate": 0.5833333333333334,
       "roi": null
     },
     "double": {
@@ -481,10 +499,10 @@
       "roi": null
     },
     "mixed": {
-      "registered": 16,
+      "registered": 21,
       "confirmed": 16,
       "settled": 15,
-      "pending": 1,
+      "pending": 6,
       "wins": 8,
       "losses": 7,
       "hitRate": 0.5333333333333333,
