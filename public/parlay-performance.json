@@ -329,7 +329,7 @@
   },
   "total": {
     "registered": 65,
-    "confirmed": 64,
+    "confirmed": 65,
     "settled": 37,
     "pending": 28,
     "wins": 21,
@@ -430,7 +430,7 @@
   "byKind": {
     "nba": {
       "registered": 7,
-      "confirmed": 6,
+      "confirmed": 7,
       "settled": 6,
       "pending": 1,
       "wins": 2,
