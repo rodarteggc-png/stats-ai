@@ -363,13 +363,39 @@
           "count": 2
         }
       ]
+    },
+    "2027-01-06": {
+      "tickets": 4,
+      "games": 4,
+      "total": 11,
+      "unique": 5,
+      "shared": [
+        {
+          "event": "bz-209727",
+          "home": "Crystal Palace",
+          "away": "Chelsea",
+          "count": 4
+        },
+        {
+          "event": "bz-209729",
+          "home": "Fulham",
+          "away": "Tottenham Hotspur",
+          "count": 3
+        },
+        {
+          "event": "bz-210231",
+          "home": "Juventus",
+          "away": "Torino",
+          "count": 2
+        }
+      ]
     }
   },
   "total": {
-    "registered": 73,
-    "confirmed": 71,
+    "registered": 77,
+    "confirmed": 73,
     "settled": 47,
-    "pending": 26,
+    "pending": 30,
     "wins": 26,
     "losses": 21,
     "hitRate": 0.5531914893617021,
@@ -396,7 +422,7 @@
     },
     "football+ncaaf": {
       "registered": 4,
-      "confirmed": 3,
+      "confirmed": 4,
       "settled": 3,
       "pending": 1,
       "wins": 3,
@@ -410,7 +436,7 @@
     },
     "nba+ncaaf": {
       "registered": 5,
-      "confirmed": 4,
+      "confirmed": 5,
       "settled": 4,
       "pending": 1,
       "wins": 1,
@@ -481,10 +507,10 @@
       "roi": null
     },
     "double": {
-      "registered": 9,
+      "registered": 10,
       "confirmed": 9,
       "settled": 4,
-      "pending": 5,
+      "pending": 6,
       "wins": 2,
       "losses": 2,
       "hitRate": 0.5,
@@ -495,10 +521,10 @@
       "roi": null
     },
     "same": {
-      "registered": 11,
+      "registered": 12,
       "confirmed": 11,
       "settled": 4,
-      "pending": 7,
+      "pending": 8,
       "wins": 3,
       "losses": 1,
       "hitRate": 0.75,
@@ -509,10 +535,10 @@
       "roi": null
     },
     "four": {
-      "registered": 7,
+      "registered": 8,
       "confirmed": 7,
       "settled": 2,
-      "pending": 5,
+      "pending": 6,
       "wins": 2,
       "losses": 0,
       "hitRate": 1,
@@ -523,10 +549,10 @@
       "roi": null
     },
     "triple": {
-      "registered": 8,
+      "registered": 9,
       "confirmed": 8,
       "settled": 3,
-      "pending": 5,
+      "pending": 6,
       "wins": 2,
       "losses": 1,
       "hitRate": 0.6666666666666666,
@@ -538,7 +564,7 @@
     },
     "mixed": {
       "registered": 24,
-      "confirmed": 22,
+      "confirmed": 24,
       "settled": 21,
       "pending": 3,
       "wins": 12,
