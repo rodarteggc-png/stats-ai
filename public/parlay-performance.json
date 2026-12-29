@@ -155,21 +155,27 @@
       ]
     },
     "2026-12-29": {
-      "tickets": 6,
-      "games": 6,
-      "total": 15,
-      "unique": 7,
+      "tickets": 8,
+      "games": 7,
+      "total": 19,
+      "unique": 8,
       "shared": [
         {
           "event": "bz-213437",
           "home": "Benfica",
           "away": "Sporting CP",
-          "count": 5
+          "count": 6
         },
         {
           "event": "bz-209710",
           "home": "Hull City",
           "away": "Leeds United",
+          "count": 3
+        },
+        {
+          "event": "nba-401910216",
+          "home": "Oklahoma City Thunder",
+          "away": "Milwaukee Bucks",
           "count": 3
         },
         {
@@ -179,9 +185,9 @@
           "count": 2
         },
         {
-          "event": "nba-401910216",
-          "home": "Oklahoma City Thunder",
-          "away": "Milwaukee Bucks",
+          "event": "ncaaf-401874425",
+          "home": "Clemson Tigers",
+          "away": "Oklahoma State Cowboys",
           "count": 2
         }
       ]
@@ -360,10 +366,10 @@
     }
   },
   "total": {
-    "registered": 71,
+    "registered": 73,
     "confirmed": 71,
     "settled": 47,
-    "pending": 24,
+    "pending": 26,
     "wins": 26,
     "losses": 21,
     "hitRate": 0.5531914893617021,
@@ -389,10 +395,10 @@
       "roi": null
     },
     "football+ncaaf": {
-      "registered": 3,
+      "registered": 4,
       "confirmed": 3,
       "settled": 3,
-      "pending": 0,
+      "pending": 1,
       "wins": 3,
       "losses": 0,
       "hitRate": 1,
@@ -403,10 +409,10 @@
       "roi": null
     },
     "nba+ncaaf": {
-      "registered": 4,
+      "registered": 5,
       "confirmed": 4,
       "settled": 4,
-      "pending": 0,
+      "pending": 1,
       "wins": 1,
       "losses": 3,
       "hitRate": 0.25,
@@ -531,10 +537,10 @@
       "roi": null
     },
     "mixed": {
-      "registered": 22,
+      "registered": 24,
       "confirmed": 22,
       "settled": 21,
-      "pending": 1,
+      "pending": 3,
       "wins": 12,
       "losses": 9,
       "hitRate": 0.5714285714285714,
