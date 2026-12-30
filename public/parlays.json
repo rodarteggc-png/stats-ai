@@ -1,12 +1,12 @@
 {
   "version": "parlay-shadow-v1",
-  "asOf": "2026-12-30T23:00:32.144Z",
-  "revision": "238d9c88449ea0e2e2da5e6846da3dba926f5f9d",
+  "asOf": "2026-12-30T23:30:37.638Z",
+  "revision": "0b8814186040e84c2a0fdde4864fd7216284ff7f",
   "mode": "experimental",
   "timezone": "America/Mexico_City",
   "coverage": {
     "football": 0,
-    "nba": 0,
+    "nba": 1,
     "nfl": 0,
     "ncaaf": 1,
     "mlb": 0,
@@ -44,11 +44,11 @@
           "8",
           "3"
         ],
-        "checkedAt": "2026-12-30T23:00:32.142Z",
-        "officialAt": "2026-12-30T23:00:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_06_00PM.pdf",
-        "espnAt": "2026-12-30T23:00:31.000Z",
-        "sleeperAt": "2026-12-30T22:57:45.837Z",
+        "checkedAt": "2026-12-30T23:30:37.635Z",
+        "officialAt": "2026-12-30T23:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_06_30PM.pdf",
+        "espnAt": "2026-12-30T23:30:37.000Z",
+        "sleeperAt": "2026-12-30T23:27:48.348Z",
         "teams": [
           {
             "id": "8",
@@ -70,8 +70,8 @@
               },
               {
                 "name": "Jalen Duren",
-                "nba": "Questionable",
-                "issue": "uncertain"
+                "nba": "Available",
+                "issue": null
               },
               {
                 "name": "Ugonna Onyenso",
@@ -89,10 +89,10 @@
               },
               {
                 "name": "Tolu Smith",
-                "nba": "Questionable",
+                "nba": "Available",
                 "espn": "Day-To-Day",
                 "sleeper": "GTD",
-                "issue": "uncertain"
+                "issue": "conflict"
               }
             ]
           },
@@ -168,7 +168,7 @@
       "oddsAt": "2026-12-30T23:00:28.627Z",
       "check": {
         "status": "observed",
-        "at": "2026-12-30T23:00:31.000Z",
+        "at": "2026-12-30T23:30:37.000Z",
         "event": "ncaaf-401874299",
         "start": "2026-12-31T00:30Z",
         "ids": [
@@ -210,11 +210,11 @@
           "28",
           "27"
         ],
-        "checkedAt": "2026-12-30T23:00:32.143Z",
-        "officialAt": "2026-12-30T23:00:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_06_00PM.pdf",
-        "espnAt": "2026-12-30T23:00:31.000Z",
-        "sleeperAt": "2026-12-30T22:57:45.837Z",
+        "checkedAt": "2026-12-30T23:30:37.636Z",
+        "officialAt": "2026-12-30T23:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_06_30PM.pdf",
+        "espnAt": "2026-12-30T23:30:37.000Z",
+        "sleeperAt": "2026-12-30T23:27:48.348Z",
         "teams": [
           {
             "id": "28",
@@ -229,10 +229,8 @@
               },
               {
                 "name": "Nate Bittle",
-                "nba": "Probable",
-                "espn": "Day-To-Day",
-                "sleeper": "GTD",
-                "issue": "uncertain"
+                "nba": "Available",
+                "issue": null
               },
               {
                 "name": "Trayce Jackson- Davis",
@@ -255,10 +253,10 @@
               },
               {
                 "name": "Immanuel Quickley",
-                "nba": "Doubtful",
-                "espn": "Day-To-Day",
-                "sleeper": "GTD",
-                "issue": "uncertain"
+                "nba": "Out",
+                "espn": "Out",
+                "sleeper": "Out",
+                "issue": null
               },
               {
                 "name": "Malachi Smith",
@@ -341,7 +339,7 @@
     {
       "alternative": {
         "kind": "market",
-        "p": 0.18026698572952543
+        "p": 0.17632241813602015
       },
       "event": "nba-401910222",
       "sport": "nba",
@@ -354,14 +352,14 @@
       ],
       "start": "2026-12-31T01:00Z",
       "source": "espn-nba",
-      "observedAt": "2026-12-30T07:48:56.272Z",
+      "observedAt": "2026-12-30T23:30:35.146Z",
       "model": [
-        0.271,
+        0.266,
         null,
-        0.729
+        0.734
       ],
       "book": "DraftKings",
-      "oddsAt": "2026-12-30T07:48:55.018Z",
+      "oddsAt": "2026-12-30T23:30:34.212Z",
       "availability": {
         "event": "nba-401910222",
         "start": "2026-12-31T01:00Z",
@@ -369,11 +367,11 @@
           "4",
           "2"
         ],
-        "checkedAt": "2026-12-30T23:00:32.143Z",
-        "officialAt": "2026-12-30T23:00:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_06_00PM.pdf",
-        "espnAt": "2026-12-30T23:00:31.000Z",
-        "sleeperAt": "2026-12-30T22:57:45.837Z",
+        "checkedAt": "2026-12-30T23:30:37.637Z",
+        "officialAt": "2026-12-30T23:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_06_30PM.pdf",
+        "espnAt": "2026-12-30T23:30:37.000Z",
+        "sleeperAt": "2026-12-30T23:27:48.348Z",
         "teams": [
           {
             "id": "4",
@@ -387,16 +385,12 @@
               {
                 "name": "Nic Claxton",
                 "nba": "Available",
-                "espn": "Day-To-Day",
-                "sleeper": "GTD",
-                "issue": "conflict"
+                "issue": null
               },
               {
                 "name": "Zach Collins",
                 "nba": "Available",
-                "espn": "Day-To-Day",
-                "sleeper": "GTD",
-                "issue": "conflict"
+                "issue": null
               },
               {
                 "name": "Jaylin Sellers",
@@ -432,7 +426,7 @@
           }
         ],
         "startersListed": false,
-        "status": "nba_conflict"
+        "status": "ok"
       }
     },
     {
@@ -466,11 +460,11 @@
           "21",
           "20"
         ],
-        "checkedAt": "2026-12-30T23:00:32.143Z",
-        "officialAt": "2026-12-30T23:00:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_06_00PM.pdf",
-        "espnAt": "2026-12-30T23:00:31.000Z",
-        "sleeperAt": "2026-12-30T22:57:45.837Z",
+        "checkedAt": "2026-12-30T23:30:37.637Z",
+        "officialAt": "2026-12-30T23:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_06_30PM.pdf",
+        "espnAt": "2026-12-30T23:30:37.000Z",
+        "sleeperAt": "2026-12-30T23:27:48.348Z",
         "teams": [
           {
             "id": "21",
@@ -562,11 +556,11 @@
           "26",
           "18"
         ],
-        "checkedAt": "2026-12-30T23:00:32.143Z",
-        "officialAt": "2026-12-30T23:00:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_06_00PM.pdf",
-        "espnAt": "2026-12-30T23:00:31.000Z",
-        "sleeperAt": "2026-12-30T22:57:45.837Z",
+        "checkedAt": "2026-12-30T23:30:37.637Z",
+        "officialAt": "2026-12-30T23:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_06_30PM.pdf",
+        "espnAt": "2026-12-30T23:30:37.000Z",
+        "sleeperAt": "2026-12-30T23:27:48.348Z",
         "teams": [
           {
             "id": "26",
@@ -684,11 +678,11 @@
           "9",
           "10"
         ],
-        "checkedAt": "2026-12-30T23:00:32.144Z",
-        "officialAt": "2026-12-30T23:00:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_06_00PM.pdf",
-        "espnAt": "2026-12-30T23:00:31.000Z",
-        "sleeperAt": "2026-12-30T22:57:45.837Z",
+        "checkedAt": "2026-12-30T23:30:37.637Z",
+        "officialAt": "2026-12-30T23:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_06_30PM.pdf",
+        "espnAt": "2026-12-30T23:30:37.000Z",
+        "sleeperAt": "2026-12-30T23:27:48.348Z",
         "teams": [
           {
             "id": "9",
@@ -932,7 +926,7 @@
           "home": "Chicago Bulls",
           "away": "Boston Celtics",
           "source": "espn-nba",
-          "observedAt": "2026-12-30T07:48:56.272Z",
+          "observedAt": "2026-12-30T23:30:35.146Z",
           "ids": [
             "4",
             "2"
@@ -940,13 +934,13 @@
           "market": "winner",
           "side": "away",
           "line": null,
-          "p": 0.729,
+          "p": 0.734,
           "period": "incl_ot"
         }
       ],
-      "p": 0.555498,
+      "p": 0.559308,
       "without": [
-        0.729,
+        0.734,
         0.762
       ],
       "method": "independence",
