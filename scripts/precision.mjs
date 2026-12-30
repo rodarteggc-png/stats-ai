@@ -6,10 +6,8 @@ import {decimal} from '../src/utils/espnEvidence.js';
 import {fresh} from '../src/services/sportEvidence.js';
 
 const sports = ['nba','nfl','ncaaf'];
-export function windowFor(minutes) {
-  if (!(minutes>0 && minutes<=1440)) return null;
-  return minutes<=10 ? 'T10' : minutes<=30 ? 'T30' : minutes<=90 ? 'T90' : 'first';
-}
+import {windowFor} from '../src/utils/modelContext.js';
+export {windowFor};
 
 function football(m,sport) {
   const [h,a]=m.evidence.teams;

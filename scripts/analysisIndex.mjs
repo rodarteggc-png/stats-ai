@@ -1,3 +1,5 @@
+import {aiReview} from './aiReview.mjs';
+import {validLab,labReport} from './prospectiveLab.mjs';
 import {daily} from './watchReport.mjs';
 import {runKey} from './publicationProof.mjs';
 import {decisionAudit} from './prospectiveLab.mjs';
@@ -10,7 +12,10 @@ import {decimal} from '../src/utils/espnEvidence.js';
 export function analysisIndex(read,entries,at) {
   const rows=read('shadow_precision'), now=when(at);
   const receipts=read('shadow_publications');
-  const history=precisionReport(rows,read('shadow_precision_results'),receipts);
+  const pairs=[];
+  const history=precisionReport(rows,read('shadow_precision_results'),receipts,p=>pairs.push(p));
+  const review=aiReview(pairs,at);
+  if (pairs.some(p=>p.knownAt>now)) history.lab=labReport(pairs.filter(p=>p.knownAt<=now));
   const published=Object.groupBy(receipts,runKey);
   const audit=decisionAudit(entries.map(({row:r,view})=>{
     const proof=published[runKey(r)];
@@ -52,9 +57,10 @@ export function analysisIndex(read,entries,at) {
     const {event,sport,start,teamNames,observedAt,market,side,line,window,provider,prices,
       base,defense,marketProbability,evidence,ratings,neutralSite,indoor,lab,specialist}=r;
     forecasts.push({event,sport,start,teamNames,observedAt,market,side,line,window,provider,prices,
-      base,defense,marketProbability,evidence,ratings,neutralSite,indoor,lab,specialist});
+      base,defense,marketProbability,evidence,ratings,neutralSite,indoor,
+      lab:validLab({...r,inputs:r,at:observedAt})?lab:null,specialist});
   }
   const coverage=Number.isFinite(now)?daily({health:read('shadow_health'),precision:rows,
     misses:read('shadow_window_misses'),prices:read('shadow_prices'),results:read('shadow_precision_results')},now):null;
-  return {at,decisions,forecasts,history,audit,coverage};
+  return {at,decisions,forecasts,history,audit,coverage,review};
 }

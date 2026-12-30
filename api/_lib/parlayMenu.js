@@ -11,6 +11,7 @@ const help = [
   'Para revisar un boleto usa /parlay validar ID seguido de la cuota decimal total si la tienes.',
   'También puedes enviar foto o texto con equipos, fecha CDMX, mercado y selección. No incluyas datos personales.',
   '/parlay diversos · Sin partidos ni equipos repetidos.',
+  '/parlay ia · Acceso para otro chat.',
   '/parlay riesgo · Partidos compartidos en la jornada.',
   '/parlay historial · Seguimiento separado del récord oficial.'
 ].join('\n');
@@ -24,7 +25,7 @@ export async function digestLive() {
 }
 
 export async function menuLive(input) {
-  if (/^(ayuda|help|historial)\b/i.test(input)) return menu(input);
+  if (/^(ayuda|help|historial|ia)\b/i.test(input)) return menu(input);
   const feed=await liveBoard(board);
   return menu(input,Date.now(),feed);
 }
@@ -83,6 +84,7 @@ export function menu(input,now=Date.now(),feed=board,performance=stats) {
       ...Object.entries(performance.byPair??{}).map(([k,r])=>'  '+pairName(k)+' · '+r.settled+' resueltos de '+r.registered),
       'Retorno sin calcular por falta de cuotas y montos verificados.'].join('\n');
   }
+  if (cmd==='ia') return 'Consulta de solo lectura para otro chat · https://stats-ai-pi.vercel.app/api/ia\nInstrucciones · https://stats-ai-pi.vercel.app/llms.txt';
   const active=currentTickets(feed,now);
   if (cmd==='cobertura') {
     if (!fresh(feed.asOf,now)) return 'Corte vencido. Espera la siguiente actualización.';

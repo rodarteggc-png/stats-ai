@@ -1,3 +1,4 @@
+import {guide} from './_lib/aiGuide.js';
 import {verifyNba} from './_lib/nbaAvailability.js';
 import data from '../public/performance.json' with {type:'json'};
 import board from '../public/parlays.json' with {type:'json'};
@@ -9,7 +10,7 @@ const docs='https://github.com/rodarteggc-png/stats-ai/blob/main/docs/ANALISIS_I
 export async function queryAnalysis(query,read=fetch,clock=Date.now) {
   const now=clock(),{sport,event,team,date}=query;
   const meta={version:'analysis-v1',mode:'experimental',revision:process.env.VERCEL_GIT_COMMIT_SHA??null,
-    requestedAt:iso(now),timezone:'America/Mexico_City',docs,instructions};
+    requestedAt:iso(now),timezone:'America/Mexico_City',docs,instructions,guide:guide()};
   if (query.availability==='nba' && Object.keys(query).length===2 && [mxDay(now),mxDay(now+day)].includes(date)) {
     const games=catalog(data,board,now,await discover('nba',date,read,clock))
       .filter(g=>g.sport==='nba' && mxDay(Date.parse(g.start))===date);

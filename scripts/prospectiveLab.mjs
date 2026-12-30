@@ -1,3 +1,4 @@
+import {diagnostics} from './marketDiagnostics.mjs';
 import {calibrate} from './specialists.mjs';
 import {mxDay,round,when,probability} from '../src/utils/parlays.js';
 import {decimal} from '../src/utils/espnEvidence.js';
@@ -52,34 +53,53 @@ export function registerLab(rows,history) {
   return rows;
 }
 
+export function validLab({lab:l,at,base,marketProbability,defense,sport,inputs}) {
+  if (l?.version!==labVersion || !probability(base) || !probability(marketProbability)) return false;
+  const p=l.models;
+  if (!p || !inputs || !Array.isArray(inputs.prices) || !inputs.prices.every(v=>decimal(v)>1) || inputs.prices.length!==2 || l.at!==at || JSON.stringify(l.objections)!==JSON.stringify(abstentions(inputs,p)) || l.approved!==false || !Array.isArray(l.objections) ||
+    p.A!==base || p.C!==marketProbability || p.B!==(sport==='nba'?null:defense) ||
+    !Number.isInteger(l.training) || l.training<0 || !Number.isInteger(l.days) || l.days<0 || l.days>l.training ||
+    (l.training===0?l.latest!==null || l.days!==0:!(l.days>0 && when(l.latest)<when(at)))) return false;
+  if (l.weight===null) return p.D===null && p.E===null;
+  return l.training>=30 && l.days>=5 && l.days<=l.training && Number.isFinite(l.weight) &&
+    l.weight>=0 && l.weight<=1 && probability(p.D) && p.D===round(p.C+l.weight*(p.A-p.C)) &&
+    p.E===(l.objections.length?null:p.D);
+}
+
+// La mezcla solo se evalúa cuando se registró antes del partido. Una mezcla
+// idéntica al mercado no es un voto independiente a favor del pronóstico.
+export function pairedScore(rows) {
+  const matched=rows.filter(r=>probability(r.lab.models.D));
+  const n=matched.length;
+  if (!n) return {n:0,days:0,state:'no_pairs',approved:false,brier:null};
+  const sample=matched.map(r=>({day:r.day,outcome:r.outcome,base:r.base,marketProbability:r.marketProbability,blend:r.lab.models.D}));
+  const brier=key=>round(sample.reduce((s,r)=>s+(r[key]-r.outcome)**2,0)/n);
+  const {comparisons}=diagnostics(sample,['base','blend']);
+  const days=comparisons.blend.dates;
+  const distinct=matched.filter(r=>r.lab.models.D!==round(r.base) && r.lab.models.D!==round(r.marketProbability)).length;
+  return {n,days,distinct,marketCopies:matched.filter(r=>r.lab.models.D===round(r.marketProbability)).length,
+    state:n<30 || days<5?'collecting':!distinct?'no_distinct_blend':'review_only',
+    approved:false,brier:{base:brier('base'),market:brier('marketProbability'),blend:brier('blend')},comparisons};
+}
+
 // Comparar cada variante solo con los mismos partidos en que se pronunció.
 export function labReport(pairs) {
   const groups=[];
   for (const [segment,items] of Object.entries(Object.groupBy(pairs.filter(x=>x.lab?.version===labVersion),x=>x.key))) {
-    const eligible=items.filter(({lab:l,at,base,marketProbability,defense,sport,inputs})=>{
-      const p=l.models;
-      if (!p || !inputs || l.at!==at || JSON.stringify(l.objections)!==JSON.stringify(abstentions(inputs,p)) || l.approved!==false || !Array.isArray(l.objections) ||
-        p.A!==base || p.C!==marketProbability || p.B!==(sport==='nba'?null:defense) ||
-        !Number.isInteger(l.training) || l.training<0 || !Number.isInteger(l.days) || l.days<0 || l.days>l.training ||
-        (l.training===0?l.latest!==null:!(when(l.latest)<when(at)))) return false;
-      if (l.weight===null) return p.D===null && p.E===null;
-      return l.training>=30 && l.days>=5 && l.days<=l.training && Number.isFinite(l.weight) &&
-        l.weight>=0 && l.weight<=1 && probability(p.D) && p.D===round(p.C+l.weight*(p.A-p.C)) &&
-        p.E===(l.objections.length?null:p.D);
-    });
+    const eligible=items.filter(validLab);
     const models=group(items[0]).map(model=>{
       const list=eligible.filter(x=>probability(x.lab.models[model]));
       const score=k=>list.length?round(list.reduce((s,x)=>s+(x.lab.models[k]-x.outcome)**2,0)/list.length):null;
       return {model,n:list.length,brier:score(model),base:score('A'),market:score('C')};
     });
-    groups.push({segment,events:eligible.length,excluded:items.length-eligible.length,models});
+    groups.push({segment,events:eligible.length,excluded:items.length-eligible.length,models,paired:pairedScore(eligible)});
   }
   return {version:labVersion,groups};
 }
 
 export function verifiedPair(r,f,observed,winner) {
   return {key:key(r),event:r.event,sport:r.sport,day:mxDay(when(r.start)),at:r.observedAt,
-    knownAt:Math.max(observed,when(f.observedAt)),base:r.base,defense:r.defense,
+    availability:r.evidence?.nbaAvailability?.status??null,knownAt:Math.max(observed,when(f.observedAt)),base:r.base,defense:r.defense,
     marketProbability:r.marketProbability,outcome:winner,lab:r.lab,specialist:r.specialist,
     inputs:{market:r.market,sport:r.sport,start:r.start,observedAt:r.observedAt,prices:r.prices,indoor:r.indoor,
       evidence:{weather:r.evidence?.weather}}};

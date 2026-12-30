@@ -216,6 +216,27 @@ export function diversify(tickets) {
   const keys=t=>new Set(t.legs.flatMap(l=>['event:'+l.event,...[l.home,l.away].map(n=>l.sport+':'+norm(n))]));
   const overlaps=(a,b)=>[...a].some(k=>b.has(k));
   let pool=tickets.map(t=>({t,keys:keys(t)}));
+  // En una jornada normal buscamos la mayor cantidad de boletos sin
+  // cruces. Desempatar por menor número total de selecciones y luego ID.
+  if (pool.length<=18) {
+    pool.sort((a,b)=>a.t.id.localeCompare(b.t.id));
+    let best=[],minimum=Infinity;
+    function choose(i,used,chosen,total) {
+      if (chosen.length+pool.length-i<best.length) return;
+      if (i===pool.length) {
+        if (chosen.length>best.length || (chosen.length===best.length && total<minimum)) {
+          best=chosen;
+          minimum=total;
+        }
+        return;
+      }
+      const {t,keys:next}=pool[i];
+      if (!overlaps(next,used)) choose(i+1,new Set([...used,...next]),[...chosen,t],total+t.legs.length);
+      choose(i+1,used,chosen,total);
+    }
+    choose(0,new Set(),[],0);
+    return best;
+  }
   const selected=[];
   while (pool.length) {
     for (const item of pool) item.conflicts=pool.filter(x=>overlaps(item.keys,x.keys)).length;

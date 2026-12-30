@@ -1,5 +1,7 @@
 # Cómo pedir y verificar un pronóstico de Stats AI
 
+[Guía para otras IA](GUIA_IA.md) · [Entrada pública](https://stats-ai-pi.vercel.app/llms.txt) · [Comparación y resumen semanal](https://stats-ai-pi.vercel.app/api/ia)
+
 [Fase 29 · Disponibilidad NBA y auditoría](AUDITORIA_FASE_29.md) · Antes de presentar un pronóstico o parlay NBA, revisa `availability` en la API vigente. Si falta, venció o su estado difiere de `ok`, abstente y explica el motivo. En los últimos 30 minutos exige los dos quintetos. Antes, sin titulares, la lectura es provisional. En combinadas, descarta modelos NBA de más de tres horas. Conserva los vetos y separa el historial experimental.
 
 Abre [Análisis IA](https://stats-ai-pi.vercel.app/#analisis), elige deporte, fecha y partido. Pulsa **Actualizar** antes de consultar. **Copiar informe para otra IA** copia los datos y las instrucciones al portapapeles. Pégalos en el chat que quieras usar. Si el navegador deniega el permiso, abre «Informe completo y fuentes» y copia el texto. No se manda nada al chat automáticamente.

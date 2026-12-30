@@ -1,5 +1,7 @@
 # Guía de parlays para el usuario y para cualquier IA
 
+[Guía para otras IA](GUIA_IA.md) · [Entrada pública](https://stats-ai-pi.vercel.app/llms.txt) · [Comparación y resumen semanal](https://stats-ai-pi.vercel.app/api/ia)
+
 [Fase 29 · Disponibilidad NBA y auditoría](AUDITORIA_FASE_29.md) · Antes de presentar un pronóstico o parlay NBA, revisa `availability` en la API vigente. Si falta, venció o su estado difiere de `ok`, abstente y explica el motivo. En los últimos 30 minutos exige los dos quintetos. Antes, sin titulares, la lectura es provisional. En combinadas, descarta modelos NBA de más de tres horas. Conserva los vetos y separa el historial experimental.
 
 ## Cómo consultar el piloto
@@ -71,7 +73,7 @@ Para validar cambios ejecuta `node --test scripts/parlays.test.mjs`, `npm test`,
 
 ## Fase 22 · Revisar un boleto
 
-En **Parlays → Revisar mi combinación**, elige entre dos y cuatro selecciones disponibles en la fecha CDMX elegida. La simulación personalizada se realiza en el navegador. No se escribe en el historial ni se envía a Telegram. Si desaparece una selección, cambia el hándicap o empieza un partido, vuelve a revisar la vigencia.
+En **Parlays → Revisar mi combinación**, elige entre dos y cuatro selecciones disponibles en la fecha CDMX elegida. La simulación personalizada se realiza en el navegador. Solo se guarda en el navegador si pulsas **Guardar cuota y boleto**. No se envía a Telegram. Si desaparece una selección, cambia el hándicap o empieza un partido, vuelve a revisar la vigencia.
 
 Para una IA, consulta `/api/parlays` y localiza el boleto vigente en `tickets`. También puedes consultar `context.tickets` en el análisis de un partido. Comprueba que exista `audit` y cita el identificador, los eventos y la hora de los datos. En `impact` identifica la selección por índice y evento. Explica tres cifras por separado.
 

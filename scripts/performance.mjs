@@ -1,3 +1,4 @@
+import {legReview} from './aiReview.mjs';
 import {analysisIndex} from './analysisIndex.mjs';
 import {studyReport} from './marketStudy.mjs';
 import {dataQuality} from './dataQuality.mjs';
@@ -124,6 +125,7 @@ export function performanceData(dir=dataDir) {
   const study=studyReport(entries,read('shadow_markets'),receipts);
   const quality=dataQuality(entries,health,accumulation);
   const analysis=analysisIndex(read,entries,quality.asOf??health?.observedAt);
+  if (analysis.review) analysis.review.parlays=legReview(read('parlay_ledger'),read('parlay_results'),read('parlay_publications'),analysis.at);
   return {health,accumulation,study,quality,official,shadow,analysis};
 }
 if(process.argv[1]===fileURLToPath(import.meta.url)) {

@@ -1,3 +1,4 @@
+import {modelRules,segmentReview} from './aiGuide.js';
 import {verifyNba} from './nbaAvailability.js';
 import {nbaState,nbaReasons} from '../../src/utils/nbaStatus.js';
 import {when,iso,mxDay,fresh,round,probability,norm,pct} from '../../src/utils/parlays.js';
@@ -9,6 +10,7 @@ import {contextFor} from './context.js';
 import {playerEvidence} from './players.js';
 
 export const instructions=[
+  ...modelRules,
   'En NBA empieza por availability.status, sus fuentes y horarios. Si falta, venció o difiere de ok, abstente también en combinadas. Lo anterior queda solo como registro. Sin cinco titulares listados por lado, la lectura es provisional. No interpretes una omisión como alta.',
   'En context.review comunica primero el veto o la objeción principal y el fallo posible. Contrasta casa, lado y línea. No atribuyas movimientos a dinero profesional. La primera lectura no acredita la apertura ni la consulta actual acredita el cierre.',
   'En context.situation reporta solo el calendario listado. En context.players indica el número de actas y las ausencias de datos. En preV1.specialist informa el segmento, la muestra y la probabilidad experimental al corte original. Si p es nula, falta historial. Nunca sustituyas la decisión oficial. En preV1.lab conserva las abstenciones. Las variantes son experimentales y no autorizan selecciones.',
@@ -125,13 +127,14 @@ function decision(r,live,books,rows,now) {
     conclusion:v.decision==='rejected'?'vetado':eligible?'respaldado solo en el experimento':'insuficiente'};
 }
 
-function precision(r,live,groups) {
+function precision(r,live,analysis) {
   const key=[r.sport,r.market,r.window].join('/');
-  const history=groups.find(g=>g.key===key);
+  const history=analysis.history.groups.find(g=>g.key===key);
+  const comparison=segmentReview(analysis,key);
   const current=contrast(live,{...r,american:r.prices[0]},r.sport);
   return {market:r.market,side:r.side,line:r.line,observedAt:r.observedAt,window:r.window,
     original:{at:r.evidence.oddsFetchedAt,provider:r.provider,decimal:decimal(r.prices[0]),fair:r.marketProbability,verified:true},
-    specialist:r.specialist??null,lab:r.lab??null,model:r.base,defensiveModel:r.defense,originalFair:r.marketProbability,current,history:history??null,
+    comparison,specialist:r.specialist??null,lab:r.lab??null,model:r.base,defensiveModel:r.defense,originalFair:r.marketProbability,current,history:history??null,
     higherErrorThanMarket:history?history.brier.base>history.brier.marketProbability:null,
     warning:'Referencia pre-v1. No equivale a una decisión del motor.'};
 }
@@ -194,7 +197,7 @@ export async function reportFor(g,data,read=fetch,clock=Date.now,board) {
   const forecasts=g.forecasts.filter(r=>fresh(r.observedAt,now)).sort((a,b)=>when(b.observedAt)-when(a.observedAt));
   const latest=[...forecasts,...g.decisions].filter(r=>r.evidence && fresh(r.evidence.observedAt,now))
     .sort((a,b)=>when(b.evidence.observedAt)-when(a.evidence.observedAt))[0];
-  const references=forecasts.map(r=>precision(r,check,data.analysis.history.groups));
+  const references=forecasts.map(r=>precision(r,check,data.analysis));
   const missing=[];
   const availability=reviewed?.[0]?.availability;
   if (g.sport==='nba') {

@@ -1,5 +1,7 @@
 # 🧠 Stats-AI Pro — Motor Cuantitativo de Inteligencia Deportiva
 
+[Guía para otras IA](docs/GUIA_IA.md) · [Entrada pública](https://stats-ai-pi.vercel.app/llms.txt) · [Comparación y resumen semanal](https://stats-ai-pi.vercel.app/api/ia)
+
 [Análisis individual para otra IA](docs/ANALISIS_IA.md) · Para pronósticos de un partido consulta [la API de análisis](https://stats-ai-pi.vercel.app/api/analysis) y aplica el protocolo de ocho apartados. Conserva los vetos y separa la probabilidad de la calidad de captura.
 
 [Guía de fase 10 para cualquier IA](docs/FASE_10.md) · Consulta del panel actual y protocolo propuesto para el modelo competidor.

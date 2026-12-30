@@ -1,0 +1,17 @@
+# Stats AI · Guía pública para asistentes
+
+> Análisis deportivo experimental con fuentes comprobables. Usa la hora UTC real y fechas de Ciudad de México. Lee estas rutas en cada consulta. El historial no autoriza selecciones.
+
+## Empezar
+- [Resumen de evidencia](https://stats-ai-pi.vercel.app/api/ia) contiene el corte, la cobertura, las comparaciones de los últimos siete días completos y la exposición de los parlays.
+- [Versión desplegada](https://stats-ai-pi.vercel.app/api/version) permite contrastar commit con guide.revision. Si no coinciden, actualiza los datos antes de combinarlos.
+- [Protocolo](https://github.com/rodarteggc-png/stats-ai/blob/main/docs/GUIA_IA.md) explica la evaluación y las limitaciones.
+
+## Partido
+- [Catálogo](https://stats-ai-pi.vercel.app/api/analysis) admite sport, date y team. Sigue la URL de un único evento. Verifica equipos, inicio, proveedor, lado, periodo, línea y precios. Si el partido ya comenzó o falta evidencia, abstente.
+- Empieza con el veto o la objeción más importante. En NBA revisa availability.status y sus horas. Solo ok permite continuar. A 30 minutos del inicio exige los dos quintetos. Antes, sin titulares, la lectura es provisional.
+- En preV1 compara A (base), C (mercado sin margen) y D (mezcla) en comparison.paired sobre los mismos partidos. D puede copiar a C. Respeta las abstenciones de E. Informa muestra, fechas, Brier y riesgo de fallo. Sin muestra suficiente no declares ventaja.
+
+## Combinaciones
+- [Parlays](https://stats-ai-pi.vercel.app/api/parlays) solo admite tickets vigentes. Cruza cada partido con analysis y conserva los vetos. Evita paused y withdrawn. Revisa portfolio, diverse y audit.impact.
+- Los boletos personales son privados. Si el usuario comparte una exportación, distingue el precio declarado del verificado. No multipliques cuotas ni prometas ganancias. Si no hay opciones válidas, informa del motivo y no completes selecciones a la fuerza.

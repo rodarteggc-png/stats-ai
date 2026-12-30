@@ -1,3 +1,4 @@
+import {SaveQuote,PrivateTickets} from './PrivateTickets.jsx';
 import {useEffect,useState} from 'react';
 import {ticketAudit,customStudy,comparePrice,currentTickets,day,fresh,hourMX,labels,pairName,sports,title,mxDay,pct,selection,version,when,diversify,sensitivity,exposure,quality,open,marketState,blockReason,reasons,spreadSport} from './utils/parlays.js';
 import './parlays.css';
@@ -38,7 +39,8 @@ function Impact({audit}) {
   </div>;
 }
 
-function Builder({pool,games,now}) {
+function Builder({pool,games,now,onSave}) {
+  const [price,setPrice]=useState('');
   const [chosen,setChosen]=useState([]);
   const options=new Map();
   for (const t of pool) for (const l of t.legs) {
@@ -53,16 +55,18 @@ function Builder({pool,games,now}) {
     <p>Elige entre las selecciones vigentes de esta fecha. Esta simulación es local y queda fuera del registro.</p>
     {Array.from(options,([id,l])=><label key={id} className="pl-choice">
       <input type="checkbox" checked={chosen.includes(id)} disabled={!chosen.includes(id) && chosen.length>=4}
-        onChange={e=>setChosen(e.target.checked?[...chosen,id]:chosen.filter(x=>x!==id))}/>
+        onChange={e=>{setPrice('');setChosen(e.target.checked?[...chosen,id]:chosen.filter(x=>x!==id));}}/>
       {l.home} vs {l.away} · {selection(l)} · {pct(l.p)}
     </label>)}
     <button onClick={()=>setChosen([])}>Limpiar selección</button>
     <div aria-live="polite">{result?<><p>Probabilidad conjunta {pct(result.p)} · Equilibrio teórico {(1/result.p).toFixed(3)} · {result.method==='score'?'Dependencia por marcador':'Independencia supuesta entre partidos'}</p>
-      <Impact audit={result.audit}/></>:chosen.length>=2?<p>Selecciones incompatibles, suspendidas o sin modelo conjunto. Revisa el boleto.</p>:null}</div>
+      <Impact audit={result.audit}/>
+      <label className="pl-row">Cuota decimal total<input inputMode="decimal" value={price} maxLength={9} onChange={e=>setPrice(e.target.value.trim())}/></label>
+      <SaveQuote key={JSON.stringify(chosen)} price={price} ticket={result} games={games} onSave={onSave}/></>:chosen.length>=2?<p>Selecciones incompatibles, suspendidas o sin modelo conjunto. Revisa el boleto.</p>:null}</div>
   </details>;
 }
 
-function Ticket({ticket:t,games,now}) {
+function Ticket({ticket:t,games,now,onSave}) {
   const [price,setPrice]=useState('');
   const comparison=comparePrice(t.p,price);
   const same=t.kind==='same';
@@ -105,7 +109,7 @@ function Ticket({ticket:t,games,now}) {
         <p aria-live="polite">{comparison?
           'Esa cuota exige '+pct(comparison.required)+' de acierto para quedar en equilibrio. Diferencia del modelo '+(comparison.margin*100).toFixed(1)+' puntos porcentuales.':
           price?'Usa una cuota decimal total mayor que 1.':'Introduce la cuota total ofrecida por tu casa.'}</p>
-        <span>Dato privado sin verificar. Permanece en este navegador y se descarta al cerrar el boleto.</span>
+        <SaveQuote price={price} ticket={t} games={games} onSave={onSave}/>
       </details>
     </div>
   </article>;
@@ -137,6 +141,8 @@ export default function Parlays() {
   const [date,setDate]=useState('');
   const [kind,setKind]=useState('all');
   const [refresh,setRefresh]=useState(0);
+  const [journalRevision,setJournalRevision]=useState(0);
+  const onSave=()=>setJournalRevision(n=>n+1);
   useEffect(()=>{
     const ctrl=new AbortController();
     const get=async path=>{
@@ -188,12 +194,13 @@ export default function Parlays() {
       .map(g=><p key={g.event}>{g.home} vs {g.away} · {reasons[marketState(g,now)]}</p>)}
     <div className="pl-types">{Object.entries({all:'Todos',diverse:'Sin repetir equipos',same:labels.same,...labels}).map(([k,title])=>
       <button key={k} type="button" aria-pressed={kind===k} onClick={()=>{setKind(k);setDate(selected??'');}}>{title}</button>)}</div>
-    {kind==='diverse' && !!byDate.length && <p>{tickets.length} de {byDate.length} boletos de la jornada sin repetir partidos ni equipos. Se priorizan los que menos se cruzan. Esto no garantiza aciertos.</p>}
+    {kind==='diverse' && !!byDate.length && <p>{tickets.length} de {byDate.length} boletos de la jornada sin repetir partidos ni equipos. Se evitan partidos y equipos repetidos. Esto no garantiza aciertos.</p>}
     {kind==='mixed' && <p>Los mixtos combinan dos deportes en la misma fecha CDMX. Se guarda un boleto por pareja de deportes y fecha.</p>}
-    <Builder key={selected} pool={active.filter(t=>t.date===selected)} games={feed.games} now={now}/>
+    <PrivateTickets revision={journalRevision+'-'+refresh} now={now}/>
+    <Builder onSave={onSave} key={selected} pool={active.filter(t=>t.date===selected)} games={feed.games} now={now}/>
     <Exposure active={active} feed={feed} now={now} date={selected}/>
     <p>Sin cuota conjunta verificada. El equilibrio es teórico. «Sin esta» muestra el acierto estimado si quitas esa selección.</p>
-    {tickets.length?<div className="pl-grid">{tickets.map(t=><Ticket key={t.id} ticket={t} games={feed.games} now={now}/>)}</div>:
+    {tickets.length?<div className="pl-grid">{tickets.map(t=><Ticket key={t.id} onSave={onSave} ticket={t} games={feed.games} now={now}/>)}</div>:
       <p role="status" className="pl-empty">{fresh(feed.asOf,now)?'Sin combinaciones previas al partido con datos suficientes para este filtro.':'El corte venció. Esperando una actualización de las fuentes.'}</p>}
     <History stats={stats}/>
     <p>En tu chat privado usa <code>/parlay riesgo</code>, <code>/parlay mixto</code>, <code>/parlay mismo</code> o <code>/parlay validar ID</code> para consultar el último corte. <a href="https://github.com/rodarteggc-png/stats-ai/blob/main/docs/PARLAY_AI.md">Guía del piloto</a></p>

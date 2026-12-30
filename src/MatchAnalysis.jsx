@@ -119,10 +119,11 @@ function Report({report:r,refresh,now}) {
       </section>}
       {r.preV1?.some(f=>f.lab?.version==='paired-v1') && <details><summary>Modelos experimentales al corte original</summary>
         <p>Comparación para seguimiento. Cada valor corresponde al lado y línea de su corte original.</p>
-        {r.preV1.filter(f=>f.lab?.version==='paired-v1').map(({lab,market,side,line,window},i)=><div key={i}>
+        {r.preV1.filter(f=>f.lab?.version==='paired-v1').map(({lab,market,side,line,window,comparison},i)=><div key={i}>
           <b>{marketName[market]} {sideName[side]} {line} · {window} · {stamp(lab.at)} CDMX</b>
           <p>Base {pct(lab.models.A)}{lab.models.B!=null && ' · Defensa '+pct(lab.models.B)} · Mercado {pct(lab.models.C)}</p>
           <p>Mezcla {pct(lab.models.D)} · {lab.training} eventos en {lab.days} fechas · Peso del modelo base {pct(lab.weight)}</p>
+          {comparison?.paired?.n>0?<p>Brier en los mismos {comparison.paired.n} partidos de {comparison.paired.days} fechas · Base {number(comparison.paired.brier.base)} · Mercado {number(comparison.paired.brier.market)} · Mezcla {number(comparison.paired.brier.blend)}. Menor es mejor. La mezcla coincidió con el mercado en {comparison.paired.marketCopies} casos.</p>:<p>Sin resultados comparables de la mezcla en esta ventana.</p>}
           <p>Filtro E · {lab.models.E==null?'Abstención por '+lab.objections.map(x=>abstentions[x]??x).join(', '):pct(lab.models.E)}</p>
         </div>)}
       </details>}
@@ -174,6 +175,7 @@ export default function MatchAnalysis() {
     <span className="pl-overline">Consulta experimental · Hora CDMX</span>
     <h2>Análisis por partido</h2>
     <p>Compara la decisión original con el mercado actual y lleva las fuentes al chat de tu elección.</p>
+    <p><a href="/llms.txt" target="_blank" rel="noreferrer">Guía para conectar otra IA</a> · <a href="/api/ia" target="_blank" rel="noreferrer">Resumen semanal y datos para IA</a></p>
     <div className="ma-controls">
       <label>Deporte<select value={sport} onChange={e=>{setSport(e.target.value);reset();}}>
         {Object.entries(sports).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
