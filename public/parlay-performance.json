@@ -193,11 +193,17 @@
       ]
     },
     "2026-12-30": {
-      "tickets": 4,
-      "games": 4,
-      "total": 11,
-      "unique": 5,
+      "tickets": 7,
+      "games": 6,
+      "total": 17,
+      "unique": 7,
       "shared": [
+        {
+          "event": "bz-209709",
+          "home": "Fulham",
+          "away": "Arsenal",
+          "count": 4
+        },
         {
           "event": "bz-209711",
           "home": "Ipswich Town",
@@ -211,9 +217,15 @@
           "count": 3
         },
         {
-          "event": "bz-209709",
-          "home": "Fulham",
-          "away": "Arsenal",
+          "event": "nba-401910220",
+          "home": "Detroit Pistons",
+          "away": "New Orleans Pelicans",
+          "count": 2
+        },
+        {
+          "event": "ncaaf-401874299",
+          "home": "#2 Utah Utes",
+          "away": "#7 Miami Hurricanes",
           "count": 2
         }
       ]
@@ -392,10 +404,10 @@
     }
   },
   "total": {
-    "registered": 77,
+    "registered": 80,
     "confirmed": 77,
     "settled": 47,
-    "pending": 30,
+    "pending": 33,
     "wins": 26,
     "losses": 21,
     "hitRate": 0.5531914893617021,
@@ -407,10 +419,10 @@
   },
   "byPair": {
     "football+nba": {
-      "registered": 5,
+      "registered": 6,
       "confirmed": 5,
       "settled": 4,
-      "pending": 1,
+      "pending": 2,
       "wins": 2,
       "losses": 2,
       "hitRate": 0.5,
@@ -421,10 +433,10 @@
       "roi": null
     },
     "football+ncaaf": {
-      "registered": 4,
+      "registered": 5,
       "confirmed": 4,
       "settled": 3,
-      "pending": 1,
+      "pending": 2,
       "wins": 3,
       "losses": 0,
       "hitRate": 1,
@@ -435,10 +447,10 @@
       "roi": null
     },
     "nba+ncaaf": {
-      "registered": 5,
+      "registered": 6,
       "confirmed": 5,
       "settled": 4,
-      "pending": 1,
+      "pending": 2,
       "wins": 1,
       "losses": 3,
       "hitRate": 0.25,
@@ -563,10 +575,10 @@
       "roi": null
     },
     "mixed": {
-      "registered": 24,
+      "registered": 27,
       "confirmed": 24,
       "settled": 21,
-      "pending": 3,
+      "pending": 6,
       "wins": 12,
       "losses": 9,
       "hitRate": 0.5714285714285714,
