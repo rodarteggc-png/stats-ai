@@ -1,7 +1,7 @@
 {
   "version": "parlay-shadow-v1",
-  "asOf": "2026-12-30T07:48:58.897Z",
-  "revision": "72be71438826ba09dd3caa559b6d67540c9fe5a3",
+  "asOf": "2026-12-30T08:51:26.160Z",
+  "revision": "07b6e3ca9357e3d41f9b64101311002715249f38",
   "mode": "experimental",
   "timezone": "America/Mexico_City",
   "coverage": {
@@ -13,6 +13,194 @@
     "combinedQuotes": 0
   },
   "games": [
+    {
+      "alternative": {
+        "kind": "market",
+        "p": 0.7560924872325598
+      },
+      "event": "nba-401910220",
+      "sport": "nba",
+      "league": "nba",
+      "home": "Detroit Pistons",
+      "away": "New Orleans Pelicans",
+      "ids": [
+        "8",
+        "3"
+      ],
+      "start": "2026-12-31T00:00Z",
+      "source": "espn-nba",
+      "observedAt": "2026-12-30T01:00:12.027Z",
+      "model": [
+        0.762,
+        null,
+        0.238
+      ],
+      "book": "DraftKings",
+      "oddsAt": "2026-12-30T01:00:10.461Z"
+    },
+    {
+      "alternative": {
+        "kind": "defense",
+        "p": 0.478
+      },
+      "event": "ncaaf-401874299",
+      "sport": "ncaaf",
+      "league": "ncaaf",
+      "home": "#2 Utah Utes",
+      "away": "#7 Miami Hurricanes",
+      "ids": [
+        "254",
+        "2390"
+      ],
+      "start": "2026-12-31T00:30Z",
+      "source": "espn-ncaaf",
+      "observedAt": "2026-12-30T01:00:12.027Z",
+      "model": [
+        0.489,
+        null,
+        0.511
+      ],
+      "line": 1.5,
+      "book": "DraftKings",
+      "oddsAt": "2026-12-30T01:00:09.240Z",
+      "check": {
+        "status": "observed",
+        "at": "2026-12-30T08:51:26.000Z",
+        "event": "ncaaf-401874299",
+        "start": "2026-12-31T00:30Z",
+        "ids": [
+          "254",
+          "2390"
+        ],
+        "book": "DraftKings",
+        "line": -1.5
+      }
+    },
+    {
+      "alternative": {
+        "kind": "market",
+        "p": 0.7159049835904405
+      },
+      "event": "nba-401910221",
+      "sport": "nba",
+      "league": "nba",
+      "home": "Toronto Raptors",
+      "away": "Washington Wizards",
+      "ids": [
+        "28",
+        "27"
+      ],
+      "start": "2026-12-31T00:30Z",
+      "source": "espn-nba",
+      "observedAt": "2026-12-30T07:48:56.272Z",
+      "model": [
+        0.6779999999999999,
+        null,
+        0.32200000000000006
+      ],
+      "book": "DraftKings",
+      "oddsAt": "2026-12-30T07:48:55.018Z"
+    },
+    {
+      "alternative": {
+        "kind": "market",
+        "p": 0.18026698572952543
+      },
+      "event": "nba-401910222",
+      "sport": "nba",
+      "league": "nba",
+      "home": "Chicago Bulls",
+      "away": "Boston Celtics",
+      "ids": [
+        "4",
+        "2"
+      ],
+      "start": "2026-12-31T01:00Z",
+      "source": "espn-nba",
+      "observedAt": "2026-12-30T07:48:56.272Z",
+      "model": [
+        0.271,
+        null,
+        0.729
+      ],
+      "book": "DraftKings",
+      "oddsAt": "2026-12-30T07:48:55.018Z"
+    },
+    {
+      "alternative": {
+        "kind": "market",
+        "p": 0.5766299745977985
+      },
+      "event": "nba-401910223",
+      "sport": "nba",
+      "league": "nba",
+      "home": "Phoenix Suns",
+      "away": "Philadelphia 76ers",
+      "ids": [
+        "21",
+        "20"
+      ],
+      "start": "2026-12-31T02:00Z",
+      "source": "espn-nba",
+      "observedAt": "2026-12-30T07:48:56.272Z",
+      "model": [
+        0.534,
+        null,
+        0.46599999999999997
+      ],
+      "book": "DraftKings",
+      "oddsAt": "2026-12-30T07:48:55.018Z"
+    },
+    {
+      "alternative": {
+        "kind": "market",
+        "p": 0.34204818887102517
+      },
+      "event": "nba-401910224",
+      "sport": "nba",
+      "league": "nba",
+      "home": "Utah Jazz",
+      "away": "New York Knicks",
+      "ids": [
+        "26",
+        "18"
+      ],
+      "start": "2026-12-31T02:00Z",
+      "source": "espn-nba",
+      "observedAt": "2026-12-30T07:48:56.272Z",
+      "model": [
+        0.397,
+        null,
+        0.603
+      ],
+      "book": "DraftKings",
+      "oddsAt": "2026-12-30T07:48:55.018Z"
+    },
+    {
+      "alternative": {
+        "kind": "market",
+        "p": 0.2874244399668129
+      },
+      "event": "nba-401910225",
+      "sport": "nba",
+      "league": "nba",
+      "home": "Golden State Warriors",
+      "away": "Houston Rockets",
+      "ids": [
+        "9",
+        "10"
+      ],
+      "start": "2026-12-31T03:00Z",
+      "source": "espn-nba",
+      "observedAt": "2026-12-30T07:48:56.272Z",
+      "model": [
+        0.38,
+        null,
+        0.62
+      ],
+      "book": "DraftKings",
+      "oddsAt": "2026-12-30T07:48:55.018Z"
+    },
     {
       "event": "bz-209706",
       "sport": "football",
@@ -1693,194 +1881,6 @@
           "against": 1.027
         }
       ]
-    },
-    {
-      "alternative": {
-        "kind": "market",
-        "p": 0.7560924872325598
-      },
-      "event": "nba-401910220",
-      "sport": "nba",
-      "league": "nba",
-      "home": "Detroit Pistons",
-      "away": "New Orleans Pelicans",
-      "ids": [
-        "8",
-        "3"
-      ],
-      "start": "2026-12-31T00:00Z",
-      "source": "espn-nba",
-      "observedAt": "2026-12-30T01:00:12.027Z",
-      "model": [
-        0.762,
-        null,
-        0.238
-      ],
-      "book": "DraftKings",
-      "oddsAt": "2026-12-30T01:00:10.461Z"
-    },
-    {
-      "alternative": {
-        "kind": "defense",
-        "p": 0.478
-      },
-      "event": "ncaaf-401874299",
-      "sport": "ncaaf",
-      "league": "ncaaf",
-      "home": "#2 Utah Utes",
-      "away": "#7 Miami Hurricanes",
-      "ids": [
-        "254",
-        "2390"
-      ],
-      "start": "2026-12-31T00:30Z",
-      "source": "espn-ncaaf",
-      "observedAt": "2026-12-30T01:00:12.027Z",
-      "model": [
-        0.489,
-        null,
-        0.511
-      ],
-      "line": 1.5,
-      "book": "DraftKings",
-      "oddsAt": "2026-12-30T01:00:09.240Z",
-      "check": {
-        "status": "observed",
-        "at": "2026-12-30T07:48:58.000Z",
-        "event": "ncaaf-401874299",
-        "start": "2026-12-31T00:30Z",
-        "ids": [
-          "254",
-          "2390"
-        ],
-        "book": "DraftKings",
-        "line": -1.5
-      }
-    },
-    {
-      "alternative": {
-        "kind": "market",
-        "p": 0.7159049835904405
-      },
-      "event": "nba-401910221",
-      "sport": "nba",
-      "league": "nba",
-      "home": "Toronto Raptors",
-      "away": "Washington Wizards",
-      "ids": [
-        "28",
-        "27"
-      ],
-      "start": "2026-12-31T00:30Z",
-      "source": "espn-nba",
-      "observedAt": "2026-12-30T07:48:56.272Z",
-      "model": [
-        0.6779999999999999,
-        null,
-        0.32200000000000006
-      ],
-      "book": "DraftKings",
-      "oddsAt": "2026-12-30T07:48:55.018Z"
-    },
-    {
-      "alternative": {
-        "kind": "market",
-        "p": 0.18026698572952543
-      },
-      "event": "nba-401910222",
-      "sport": "nba",
-      "league": "nba",
-      "home": "Chicago Bulls",
-      "away": "Boston Celtics",
-      "ids": [
-        "4",
-        "2"
-      ],
-      "start": "2026-12-31T01:00Z",
-      "source": "espn-nba",
-      "observedAt": "2026-12-30T07:48:56.272Z",
-      "model": [
-        0.271,
-        null,
-        0.729
-      ],
-      "book": "DraftKings",
-      "oddsAt": "2026-12-30T07:48:55.018Z"
-    },
-    {
-      "alternative": {
-        "kind": "market",
-        "p": 0.5766299745977985
-      },
-      "event": "nba-401910223",
-      "sport": "nba",
-      "league": "nba",
-      "home": "Phoenix Suns",
-      "away": "Philadelphia 76ers",
-      "ids": [
-        "21",
-        "20"
-      ],
-      "start": "2026-12-31T02:00Z",
-      "source": "espn-nba",
-      "observedAt": "2026-12-30T07:48:56.272Z",
-      "model": [
-        0.534,
-        null,
-        0.46599999999999997
-      ],
-      "book": "DraftKings",
-      "oddsAt": "2026-12-30T07:48:55.018Z"
-    },
-    {
-      "alternative": {
-        "kind": "market",
-        "p": 0.34204818887102517
-      },
-      "event": "nba-401910224",
-      "sport": "nba",
-      "league": "nba",
-      "home": "Utah Jazz",
-      "away": "New York Knicks",
-      "ids": [
-        "26",
-        "18"
-      ],
-      "start": "2026-12-31T02:00Z",
-      "source": "espn-nba",
-      "observedAt": "2026-12-30T07:48:56.272Z",
-      "model": [
-        0.397,
-        null,
-        0.603
-      ],
-      "book": "DraftKings",
-      "oddsAt": "2026-12-30T07:48:55.018Z"
-    },
-    {
-      "alternative": {
-        "kind": "market",
-        "p": 0.2874244399668129
-      },
-      "event": "nba-401910225",
-      "sport": "nba",
-      "league": "nba",
-      "home": "Golden State Warriors",
-      "away": "Houston Rockets",
-      "ids": [
-        "9",
-        "10"
-      ],
-      "start": "2026-12-31T03:00Z",
-      "source": "espn-nba",
-      "observedAt": "2026-12-30T07:48:56.272Z",
-      "model": [
-        0.38,
-        null,
-        0.62
-      ],
-      "book": "DraftKings",
-      "oddsAt": "2026-12-30T07:48:55.018Z"
     }
   ],
   "tickets": [
