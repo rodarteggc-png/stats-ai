@@ -17,7 +17,7 @@ import { gradePendingPicks } from './gradeLedger.mjs';
 import { evidenceExclusion } from './backtest.js';
 import {collectFinals,precisionReport} from './precisionReport.mjs';
 import {baseballSnapshots} from './parlayBaseball.mjs';
-import { snapshots, dueEvents } from './precision.mjs';
+import { snapshots, dueEvents, windowMisses } from './precision.mjs';
 import { fresh } from '../src/services/sportEvidence.js';
 import { isTeamXgStale, isValidTeamXgTable, TEAM_XG_MIN_N } from '../src/services/teamXgTable.js';
 
@@ -160,6 +160,15 @@ export async function monitor({dir=dataDir, apply=false, clock=Date.now, fetchIm
   const summary={...run,requests,checkedAt:iso(now),lastScan:history.at(-1)?.observedAt ?? null,retried:missing.length,confirmations:confirmations.length,due:due.length,quotes:quotes.length,graded:added.length,pendingReview:skipped.length};
   const previous=read("precision");
   let training;
+  function recordWindow(slate,events) {
+    const at=clock();
+    const pre=snapshots(slate.eligible,previous,at,run);
+    const misses=windowMisses(events,slate,previous,pre,at,run);
+    append('window_misses',misses);
+    summary.windowMisses=(summary.windowMisses??0)+misses.length;
+    recordForecasts(pre);
+    return pre.length;
+  }
   function recordForecasts(pre) {
     if (!pre.length) return;
     if (!training) {
@@ -209,9 +218,8 @@ export async function monitor({dir=dataDir, apply=false, clock=Date.now, fetchIm
       if (games.length || read('parlay_mlb').at(-1)?.games?.length)
         append('parlay_mlb',[{observedAt:iso(at),games}]);
     }
-    const pre=snapshots(slate.eligible,previous,clock(),run);
-    recordForecasts(pre);
-    summary.health={...run,footballPilot,precisionEvents:slate.precisionEvents,precisionRows:pre.length,observedAt:summary.lastScan,challenger:counts(entries.map(r=>r.challenger.reason ?? 'predicted')),coverage:slate.coverage,sources:{...slate.sources,...requests},scheduleWarnings:slate.scheduleWarnings,
+    const precisionRows=recordWindow(slate,slate.precisionEvents??[]);
+    summary.health={...run,footballPilot,precisionEvents:slate.precisionEvents,precisionRows,observedAt:summary.lastScan,challenger:counts(entries.map(r=>r.challenger.reason ?? 'predicted')),coverage:slate.coverage,sources:{...slate.sources,...requests},scheduleWarnings:slate.scheduleWarnings,
       xg,skippedCups:slate.skippedCups,excluded:slate.excluded,
       reasons:counts(slate.excluded.flatMap(m=>m.reasons)),omitted:counts(omitted),
       candidates:decisions.length,approved:slate.approvedOpps.length,vetoes:counts(slate.vetoedOpps.map(o=>o.vetoReason)),
@@ -224,9 +232,7 @@ export async function monitor({dir=dataDir, apply=false, clock=Date.now, fetchIm
       const ids=due.filter(e=>e.id.startsWith(sport+'-')).map(e=>e.id);
       if (!ids.length) continue;
       const slate=await scan({monitorOnly:true,sport,precisionIds:ids,dateRange:'hoy_y_manana',maxHoursAhead:1.5});
-      const pre=snapshots(slate.eligible,previous,clock(),run);
-      recordForecasts(pre);
-      summary.precisionRows+=pre.length;
+      summary.precisionRows+=recordWindow(slate,due.filter(e=>e.id.startsWith(sport+'-')));
     }
   }
   const finals=await collectFinals(previous,read('precision_results'),clock,fetchImpl);

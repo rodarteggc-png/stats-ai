@@ -133,3 +133,28 @@ test('Brier del mercado exige precio opuesto observado y compara la misma muestr
   },'Local A','Visitante B');
   assert.equal(close.oppositeOdds,null);
 });
+
+test('registra el motivo de una ventana vacía, sin inventar pronósticos ni impedir reintentos',async t=>{
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'window-check-'));
+  t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+  const id='nba-123';
+  const event={id,start:opp.gameDate};
+  const file=key=>path.join(dir,'shadow_'+key+'.jsonl');
+  fs.writeFileSync(file('health'),JSON.stringify({observedAt:stamp,precisionEvents:[event,event]})+'\n');
+  const opts={dir,clock:()=>now,apply:true,scan:async o=>{
+    assert.equal(o.monitorOnly,true);
+    return {eligible:{nba:[]},excluded:[{id,reasons:['starter_out']}]};
+  }};
+  assert.equal((await monitor({...opts,apply:false})).windowMisses,1);
+  assert.equal(fs.existsSync(file('window_misses')),false);
+  await monitor(opts);
+  const row=JSON.parse(fs.readFileSync(file('window_misses')));
+  assert.equal(row.window,'T90');
+  assert.equal(row.reason,'excluded');
+  assert.deepEqual(row.filters,['starter_out']);
+  assert.equal(fs.existsSync(file('precision')),false);
+  const retry=await monitor({...opts,clock:()=>now+60000,scan:async()=>({eligible:{nba:[]}})});
+  assert.equal(retry.windowMisses,1);
+  const reasons=fs.readFileSync(file('window_misses'),'utf8').trim().split('\n').map(s=>JSON.parse(s).reason);
+  assert.deepEqual(reasons,['excluded','not_returned']);
+});

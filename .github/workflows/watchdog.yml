@@ -16,6 +16,7 @@ jobs:
       cancel-in-progress: false
     outputs:
       follow: ${{ steps.check.outputs.follow }}
+      refresh: ${{ steps.check.outputs.refresh }}
     if: github.ref == 'refs/heads/main' && github.repository == 'rodarteggc-png/stats-ai'
     runs-on: ubuntu-latest
     timeout-minutes: 2
@@ -39,11 +40,14 @@ jobs:
     needs: watch
     if: github.event_name == 'schedule' && needs.watch.outputs.follow == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 95
+    timeout-minutes: 345
     concurrency:
       group: stats-watchdog-checkpoints
       cancel-in-progress: false
     steps:
+      - name: Dar tiempo a la publicación de una agenda nueva
+        if: needs.watch.outputs.refresh == 'true'
+        run: sleep 60
       - uses: actions/checkout@v6
         with:
           ref: main

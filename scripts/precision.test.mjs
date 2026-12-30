@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {nbaDays,nbaBoards} from '../src/services/nbaService.js';
-import {windowFor,snapshots,dueEvents} from './precision.mjs';
+import {windowFor,snapshots,dueEvents,windowMisses} from './precision.mjs';
 import {calculateNflProbabilities} from '../src/utils/gridiron.js';
 import {simulateNflMatch} from '../src/utils/monteCarlo.js';
 import {getGameWeather} from '../src/services/weatherService.js';
@@ -81,4 +81,18 @@ test('Un fallo de ESPN invalida los ratings en memoria',async()=>{
   setLiveNbaRatings({previous:{}});
   await ensureLiveNbaRatings({fetchImpl:async()=>new Response(null,{status:503})});
   assert.equal(getLiveNbaRatings(),null);
+});
+
+test('fase 28 solo anota diagnósticos de ventanas sin mercados y aún abiertas',()=>{
+  const now=Date.parse('2026-12-29T22:33Z');
+  const start='2026-12-30T00:00Z';
+  const events=Array.from({length:6},(_,i)=>({id:'nba-'+(i+1),start}));
+  const evidence={eligible:{nba:[{id:'nba-2',gameDate:start},{id:'nba-3',gameDate:'2026-12-30T00:15Z'}]},
+    excluded:[{id:'nba-1',reasons:['starter_out']}]};
+  const recorded=n=>({event:'nba-'+n,start,window:'T90'});
+  const rows=windowMisses([...events,events[0]],evidence,[recorded(4)],[recorded(5)],now,{});
+  assert.deepEqual(rows.map(r=>[r.event,r.reason]),[
+    ['nba-1','excluded'],['nba-2','no_valid_market'],['nba-3','rescheduled'],['nba-6','not_returned']
+  ]);
+  assert.deepEqual(windowMisses(events,evidence,[],[],Date.parse(start),{}),[]);
 });

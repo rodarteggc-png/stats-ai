@@ -150,7 +150,12 @@ function Lab({analysis}) {
     {analysis.coverage?.continuity && <details><summary>Cobertura de la agenda · {analysis.coverage.day} CDMX</summary>
       <p>{analysis.coverage.continuity.observed} de {analysis.coverage.continuity.expected} ventanas con al menos un mercado observado · {analysis.coverage.continuity.missing} sin observación.</p>
       {Object.entries(analysis.coverage.coverage).map(([w,v])=><p key={w}>{windows[w]??w} · {v.observed} de {v.observed+v.absent}</p>)}
-      <small>Día anterior al corte. Una ausencia puede deberse a un cambio de horario, a la fuente o a la frecuencia de revisión.</small>
+      {analysis.coverage.diagnostics && <p>De las ventanas vacías, {analysis.coverage.diagnostics.reviewed} tuvieron revisión documentada y {analysis.coverage.diagnostics.unexplained} quedaron sin causa registrada.</p>}
+      {Object.entries(analysis.coverage.diagnostics?.reasons??{}).map(([reason,count])=><p key={reason}>{({
+        excluded:'Filtros de evidencia',not_returned:'Partido sin respuesta en la revisión',
+        rescheduled:'Horario distinto',no_valid_market:'Sin mercado válido'
+      })[reason]??reason} · {count}</p>)}
+      <small>Día anterior al corte. Se cuenta el último intento registrado de cada ventana que quedó vacía. Sin registro, la causa es desconocida.</small>
     </details>}
     {analysis.history?.specialists && <details><summary>Calibración por liga, mercado y ventana</summary>
       <p>Se requieren 50 partidos previos en siete fechas por segmento. El error Brier se compara sobre los mismos partidos nuevos. Menor es mejor.</p>

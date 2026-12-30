@@ -29,10 +29,7 @@ Plataforma cuantitativa de predicción deportiva y generación automatizada de a
 * **Frontend:** React 19 + Vite. Dashboard de visualización, radar de oportunidades y visor de consenso.
 * **Backend / Serverless:** Vercel Serverless Functions (`/api/scan.js` y `/api/audit.js`) con ejecución desacoplada mediante `Promise.allSettled`.
 * **Notificaciones:** Bot de Telegram con integración al canal privado/público.
-* **Automatización:** Tareas programadas en **cron-job.org** apuntando a `https://stats-ai-pi.vercel.app/api/scan` con ventanas no traslapadas:
-  - **9:30 AM CDMX (Turno Matutino):** Cubre exclusivamente partidos de **09:30 AM a 3:30 PM del mismo día** (6.0h). Acción inmediata en ligas europeas y juegos tempranos. Incluye Corte de Caja Oficial diario de ayer.
-  - **3:30 PM CDMX (Turno Vespertino):** Cubre partidos de **3:30 PM a 9:30 AM del día siguiente** (18.0h). Cartelera estelar tarde/noche (NFL Prime Time, Liga MX, MLB) y fútbol europeo matutino entre semana.
-  - **11:00 PM CDMX (Turno Nocturno Viernes y Sábado):** Cubre partidos de **11:00 PM a 9:30 AM de la mañana siguiente** (10.5h). Diseñado específicamente para carteleras tempranas de Europa (Premier League, Serie A, LaLiga desde las 5:30 AM) sin tocar el fútbol americano ni la tarde del fin de semana.
+* **Automatización vigente de capturas experimentales (fase 28)**. Consulta [MONITOREO.md](MONITOREO.md). El reloj configurado es GitHub Actions. El respaldo externo es opcional. Las notas históricas sobre cron-job.org, credenciales o proveedores no prueban su disponibilidad actual. Nunca actives envíos, escaneos forzados ni tareas recurrentes de IA para verificar la cobertura.
 * **Persistencia Contable:** `data/pick_ledger.jsonl` (Libro mayor contable inmutable para auditoría pública y verificación de CLV).
 
 ---

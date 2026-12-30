@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {watch,plan,agenda,checkpoints,followSchedule} from './watchdog.mjs';
+import {watch,plan,agenda,follow,followSchedule} from './watchdog.mjs';
 import {daily} from './watchReport.mjs';
 
 const now=Date.parse('2026-12-21T12:00Z');
@@ -52,24 +52,47 @@ test('vigila piernas de parlays y acota los refuerzos sin duplicar horarios',()=
   const d=report(400), ticket={legs:[{start:iso(29)},{start:iso(29)}]};
   d.parlays={version:'parlay-shadow-v1',asOf:iso(-2),tickets:[ticket],paused:[ticket]};
   assert.deepEqual(agenda(d,now),[now+29*60000,now+400*60000]);
-  assert.deepEqual(checkpoints(d,now),[now+4*60000,now+21*60000]);
+  assert.deepEqual(followSchedule(d,now),[4,12,21,27,62,89,315].map(m=>now+m*60000));
   assert.equal(plan(d,[run(5)],now).dispatch,true);
   d.parlays.asOf=iso(-1441);
   assert.equal(plan(d,[run(5)],now).dispatch,false);
   d.parlays.asOf=iso(-2);
   ticket.legs[0].start='?';
   assert.throws(()=>plan(d,[run(5)],now));
-  const many=report(290);
-  many.shadow=Array.from({length:100},(_,i)=>({start:iso(i+1)}));
-  assert.equal(checkpoints(many,now).length,6);
 });
 
-test('refuerzos acotados y sin duplicar ventanas',()=>{
-  assert.deepEqual(followSchedule(report(400),now),[]);
-  const times=followSchedule(report(180),now);
-  assert.deepEqual(times,[31,62,89].map(m=>now+m*60000));
-  const busy=followSchedule(report(116),now);
-  assert.ok(busy.length<=6);
-  assert.ok(busy.every((t,i)=>i===0 || t-busy[i-1]>=300000));
-  assert.ok(busy.includes(now+31*60000));
+test('fase 28 cubre inicios lejanos con un tope incluso en jornadas densas',()=>{
+  assert.deepEqual(followSchedule(report(416),now),[]);
+  assert.deepEqual(followSchedule(report(180),now).slice(0,3),[31,62,89].map(m=>now+m*60000));
+  assert.deepEqual(followSchedule(report(415),now),[now+330*60000]);
+  assert.deepEqual(followSchedule(report(270),now),[185,210,245,253,262,268].map(m=>now+m*60000));
+  const many=report(290);
+  many.shadow=Array.from({length:400},(_,i)=>({start:iso(i+1)}));
+  const busy=followSchedule(many,now);
+  assert.equal(busy.length,24);
+  assert.ok(busy.every((t,i)=>t>now && t<=now+330*60000 && (i===0 || t-busy[i-1]>=300000)));
+  assert.deepEqual(followSchedule(report(0),now),[]);
+});
+
+test('una solicitud fallida no cancela las posteriores ni relanza avisos caducados',async t=>{
+  t.mock.method(console,'warn',()=>{});
+  let current=now;
+  const sent=[];
+  await assert.rejects(follow([-3,5,12].map(m=>now+m*60000),{
+    clock:()=>current,wait:ms=>{current+=ms;},
+    notify:target=>{sent.push(target); if(sent.length===1) throw Error('offline');}
+  }),/fallaron: 1/);
+  assert.deepEqual(sent,[now+300000,now+720000]);
+});
+
+test('los intentos nunca aumentan la cobertura y una revisión resuelta deja de ser un hueco',()=>{
+  const start=iso(-420);
+  const row={event:'nba-1',start,observedAt:iso(-425),window:'T10'};
+  const m={...row,checkedAt:row.observedAt,reason:'excluded',filters:['rotation','rotation']};
+  const b={...m,event:'nba-2'};
+  const d=daily({health:[{observedAt:iso(-450),precisionEvents:[{id:'nba-1',start},{id:'nba-2',start}]}],
+    precision:[row],prices:[],results:[],misses:[m,b,{...b,reason:'not_returned',checkedAt:iso(-427)},
+      {...b,checkedAt:start,reason:'no_valid_market'},{...b,window:'T90'}]},now);
+  assert.equal(d.continuity.observed,1);
+  assert.deepEqual(d.diagnostics,{reviewed:1,unexplained:6,reasons:{excluded:1},filters:{rotation:1}});
 });

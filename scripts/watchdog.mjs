@@ -33,28 +33,42 @@ export function agenda(report,now) {
   return [...new Set(starts.filter(t=>t>now))].sort((a,b)=>a-b);
 }
 
-// Refuerzos acotados solo desde schedule. Cada aviso pasa por el mismo
-// control de concurrencia y vuelve a leer main antes de decidir.
-export function checkpoints(report,now) {
-  const targets=agenda(report,now).flatMap(t=>[85,25,8].map(m=>t-m*minute))
-    .filter(t=>t>now && t<=now+90*minute).sort((a,b)=>a-b);
-  const selected=[];
-  for (const t of targets) {
-    if (!selected.length || t-selected.at(-1)>=5*minute) selected.push(t);
-  }
-  return selected.slice(0,6);
-}
-
-// Respaldar la siguiente hora y media si se retrasa el cron. El flujo
-// manual vuelve a leer main y comprueba concurrencia antes de capturar.
+// Un único trabajo programado. Los avisos manuales nunca encadenan esperas.
+// El límite deja 15 min de margen en el trabajo de 345 minutos.
+const horizon=330*minute;
+const maxChecks=24;
 export function followSchedule(report,now) {
-  const targets=checkpoints(report,now);
-  if (!agenda(report,now).some(t=>t-now<=180*minute)) return targets;
-  for (const delta of [31,62,89]) {
-    const t=now+delta*minute;
-    if (targets.length<6 && targets.every(x=>Math.abs(x-t)>=5*minute)) targets.push(t);
+  const starts=agenda(report,now);
+  const targets=[];
+  function reserve(t) {
+    if (t>now && t<=now+horizon && targets.length<maxChecks &&
+        targets.every(other=>Math.abs(t-other)>=5*minute)) targets.push(t);
+  }
+  // Primero la ventana más estrecha. Agrupar horas coincidentes y preservar
+  // espacio para el final de la jornada aunque haya muchos partidos juntos.
+  for (const lead of [8,25,85]) for (const start of starts) reserve(start-lead*minute);
+  // Reintentos si el primer aviso coincidió con un trabajo activo o reciente.
+  // Se vuelve a evaluar la agenda y el intervalo en main en cada aviso.
+  for (const lead of [2,17,60]) for (const start of starts) reserve(start-lead*minute);
+  // Conservar la vigilancia ordinaria de los inicios a menos de tres horas.
+  if (starts.some(t=>t-now<=180*minute)) {
+    for (const delta of [31,62,89]) reserve(now+delta*minute);
   }
   return targets.sort((a,b)=>a-b);
+}
+
+export async function follow(times,{clock=Date.now,wait=sleep,notify}) {
+  let failures=0;
+  for (const target of times) {
+    await wait(Math.max(0,target-clock()));
+    if (clock()-target>=2*minute) continue;
+    try { await notify(target); }
+    catch {
+      failures++;
+      console.warn('::warning::No se pudo solicitar la revisión de '+new Date(target).toISOString());
+    }
+  }
+  if (failures) throw Error('Revisiones que fallaron: '+failures);
 }
 
 export function plan(report,runs,now=Date.now()) {
@@ -104,11 +118,9 @@ if (process.argv[1]===fileURLToPath(import.meta.url)) {
     parlays:JSON.parse(readFileSync('public/parlays.json','utf8'))};
   if (process.argv.includes('--follow')) {
     if (!apply || process.env.GITHUB_EVENT_NAME!=='schedule') throw Error('Solo el horario puede armar refuerzos');
-    for (const target of followSchedule(report,Date.now())) {
-      console.log('Próxima revisión UTC',new Date(target).toISOString());
-      await sleep(Math.max(0,target-Date.now()));
-      if (Date.now()-target<2*minute) gh(['workflow','run','watchdog.yml','-R',repo,'--ref','main']);
-    }
+    const times=followSchedule(report,Date.now());
+    console.log('Revisiones UTC',times.map(t=>new Date(t).toISOString()));
+    await follow(times,{notify:()=>gh(['workflow','run','watchdog.yml','-R',repo,'--ref','main'])});
     process.exit(0);
   }
   const result=watch({
@@ -118,7 +130,10 @@ if (process.argv[1]===fileURLToPath(import.meta.url)) {
     send:apply?()=>gh(['workflow','run',workflow,'-R',repo,'--ref','main','-f','origin=watchdog']):null
   });
   const times=followSchedule(report,Date.now()).map(t=>new Date(t).toISOString());
-  if (apply && process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT,'follow='+(times.length>0)+'\n');
+  // Un escaneo completo puede descubrir partidos que el checkout anterior no conocía.
+  const refresh=Date.now()-Date.parse(report.health.observedAt)>150*minute && (result.dispatch || result.reason==='active');
+  if (apply && process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT,
+    'follow='+(times.length>0 || refresh)+'\nrefresh='+(refresh && (!times.length || times[0]>Date.now()+2*minute))+'\n');
   const output=JSON.stringify({...result,checkpoints:times,mode:apply?'automatic':'preview'},null,2);
   console.log(output);
   if (result.stale) console.warn('::warning::Agenda de más de tres horas');

@@ -77,3 +77,22 @@ export function dueEvents(events,previous,now) {
     return w && w!=='first' && !done.has([id,start,w].join('|'));
   });
 }
+
+// Sólo diagnósticos. Un intento sin evidencia nunca sustituye a un pronóstico.
+export function windowMisses(events,slate,previous,added,now,run) {
+  const key=(event,start,window)=>JSON.stringify([event,start,window]);
+  const seen=new Set([...previous,...added].map(r=>key(r.event,r.start,r.window)));
+  const misses=[];
+  for (const {id:event,start} of events) {
+    const window=windowFor((Date.parse(start)-now)/60000);
+    if (!window || !/^(nba|nfl|ncaaf)-[0-9]+$/.test(event) || seen.has(key(event,start,window))) continue;
+    seen.add(key(event,start,window));
+    const excluded=slate.excluded?.find(r=>r.id===event);
+    const eligible=slate.eligible?.[event.split('-')[0]]?.find(r=>r.id===event);
+    const reason=excluded?'excluded':!eligible?'not_returned':
+      eligible.gameDate!==start?'rescheduled':'no_valid_market';
+    misses.push({...run,event,start,window,checkedAt:new Date(now).toISOString(),
+      reason,filters:excluded?.reasons??[]});
+  }
+  return misses;
+}

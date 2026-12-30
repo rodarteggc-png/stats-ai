@@ -1,4 +1,4 @@
-# Fase 12 · Vigilancia automática sin IA
+# Fases 12 y 28 · Vigilancia automática sin IA
 
 El único reloj activo previsto es [Vigilancia sin IA](https://github.com/rodarteggc-png/stats-ai/actions/workflows/watchdog.yml). Cada cinco minutos nominales, desde el minuto 2 UTC, consulta las últimas 50 ejecuciones de [closing-capture](https://github.com/rodarteggc-png/stats-ai/actions/workflows/closing-capture.yml) en main y las agendas de `public/performance.json` y `public/parlays.json`. GitHub puede retrasar u omitir ejecuciones. Una ejecución verde del vigilante solo acredita la comprobación o solicitud. Verifica además el resultado del flujo de captura.
 
@@ -12,11 +12,21 @@ El vigilante utiliza el token efímero de Actions con lectura del repositorio y 
 
 La agenda combina los eventos de precisión y las selecciones sin resolver. Al inicio se retira ese evento del cálculo. La hora de referencia de un éxito es la creación de la ejecución, con un mínimo de un minuto tras su fin. En caso de fallo se espera 5 minutos tras el primer fallo, 15 tras el segundo y 60 tras el tercero y siguientes. Una nueva ejecución exitosa reinicia la cuenta. La espera depende de cuándo GitHub ejecute el siguiente control. El vigilante consulta de nuevo antes de despachar, se abstiene cuando hay trabajo sin terminar y falla ante una consulta inválida. Ambos flujos tienen grupos de concurrencia separados.
 
-## Refuerzos de GitHub para las ventanas previas
+## Fase 28 · Refuerzos antes de los partidos
 
-El reloj considera cada hora de inicio futura de los parlays vigentes o suspendidos por línea, además de los eventos experimentales de precisión y las selecciones pendientes. Agrupa los inicios coincidentes. Si hay una ejecución programada, el trabajo `checkpoints` puede solicitar hasta seis revisiones en los próximos 90 minutos, con objetivos a 85, 25 y 8 minutos del inicio y al menos cinco minutos entre objetivos. El trabajo de espera está separado del control habitual. Consume minutos del ejecutor estándar de GitHub Actions del repositorio público y cero tokens de IA.
+El vigilante agrupa por hora de inicio los partidos de precisión, las selecciones pendientes y las piernas de los parlays vigentes o suspendidos por línea. Solo un disparo programado de GitHub puede iniciar el trabajo de espera. Si se espera un escaneo general con una agenda de más de 150 minutos y sin objetivo inmediato, el trabajo espera 60 segundos antes de leer de nuevo `main`. La publicación de la agenda puede tardar más.
 
-Cada refuerzo solicita únicamente otra ejecución de `watchdog.yml` por `workflow_dispatch`. Esta lee de nuevo `main`, aplica los mismos intervalos y comprueba dos veces las ejecuciones antes de solicitar una captura. Los despachos manuales y los refuerzos no pueden armar nuevos refuerzos. Si GitHub omite el evento programado o se retrasa, pueden quedar ventanas vacías. El historial conserva esas ausencias. El resumen de `npm run watch:check` muestra los objetivos posibles en UTC, sin programarlos.
+- Cada trabajo planifica como máximo 24 avisos en 330 minutos, con un mínimo de cinco minutos entre objetivos. Se priorizan las ventanas estrechas, con objetivos a 8, 25 y 85 minutos del inicio. Hay segundos intentos a 2, 17 y 60 minutos. Para los inicios en las siguientes tres horas se conservan los avisos a 31, 62 y 89 minutos desde la planificación si quedan espacios.
+- Los avisos ejecutan únicamente `watchdog.yml` sobre `main`. Cada aviso vuelve a leer la agenda y está sujeto a los intervalos de captura, la doble consulta y los controles de concurrencia. Un aviso atrasado dos minutos se omite. Si un despacho falla, los posteriores siguen programados y se informa del fallo al final.
+- El trabajo termina tras el último objetivo y tiene un límite de 345 minutos. Solo puede haber un trabajo de espera activo. Las esperas consumen tiempo del ejecutor estándar de GitHub Actions, sin llamadas a modelos de IA. Un despacho manual no genera otra cadena de esperas. Para detener la vigilancia, deshabilita el flujo y cancela cualquier espera activa.
+- El plan se fija al inicio de cada trabajo. Un cambio posterior de calendario, un partido desconocido, la cola del ejecutor o un retraso largo de GitHub pueden dejar huecos. No se reconstruyen cuotas. La opción de reloj externo sigue desactivada.
+
+### Medición para el usuario y cualquier IA
+
+1. Usa `npm run watch:check` para simular la decisión actual. Verifica por separado la conclusión de `closing-capture`. Un aviso o una ejecución verde no acreditan una cuota.
+2. Consulta `npm run watch:daily` o **Inteligencia → Auditoría experimental → Cobertura de la agenda**. Compara la fecha CDMX del informe con la del último corte. Una ventana se cubre si hay al menos un mercado observado en ese partido, inicio y ventana. El denominador incluye cuatro ventanas por partido. Una selección, un mercado adicional o un reintento no lo aumentan.
+3. Para las ventanas vacías, `analysis.coverage.diagnostics` muestra el último intento documentado. `excluded` indica filtros de evidencia, `not_returned` que el partido no apareció en la revisión, `rescheduled` un horario diferente y `no_valid_market` falta de mercado válido. Varios filtros pueden describir un mismo intento. Si se obtiene un mercado válido después, el hueco desaparece. `unexplained` incluye históricos sin trazas y fallos sin registro. No atribuirlos automáticamente a GitHub.
+4. Evalúa siete fechas completas después de activar la fase. Suma las ventanas observadas y divide por la suma de las previstas. Informa T10 por separado y las exclusiones. Contrasta con el objetivo de 95 % y con la referencia del 23 al 29 de diciembre de 2026, 144 de 340 ventanas y 13 de 85 en T10. La cobertura no mide acierto ni rentabilidad.
 
 ## Consulta y recuperación manual
 
@@ -52,6 +62,7 @@ La cuota, el cierre y el marcador se almacenan por separado. Una selección expe
 
 | Archivo en data | Contenido |
 | --- | --- |
+| shadow_window_misses.jsonl | Intentos previos sin mercado válido, con evento, inicio, ventana, hora y motivo. Se crea al primer caso. No puntúan ni bloquean otros intentos. |
 | shadow_health.jsonl | Escaneo global, cobertura y causas de exclusión. Un calendario nulo indica error. Cero indica un calendario vacío. |
 | shadow_picks.jsonl | Primera decisión por evento, mercado, selección y línea. Las nuevas filas llevan revisión, origen declarado y pronóstico B o motivo de abstención. |
 | shadow_confirmations.jsonl | Reintento de una lectura ausente dentro de 15 minutos. Nunca reemplaza una discrepancia ni crea B. |

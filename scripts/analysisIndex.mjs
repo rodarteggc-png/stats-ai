@@ -55,6 +55,6 @@ export function analysisIndex(read,entries,at) {
       base,defense,marketProbability,evidence,ratings,neutralSite,indoor,lab,specialist});
   }
   const coverage=Number.isFinite(now)?daily({health:read('shadow_health'),precision:rows,
-    prices:read('shadow_prices'),results:read('shadow_precision_results')},now):null;
+    misses:read('shadow_window_misses'),prices:read('shadow_prices'),results:read('shadow_precision_results')},now):null;
   return {at,decisions,forecasts,history,audit,coverage};
 }
