@@ -1,14 +1,14 @@
 {
   "version": "parlay-shadow-v1",
-  "asOf": "2026-12-30T22:35:35.890Z",
-  "revision": "7fbd6aa7d1a61ff23ccdfa6dd782651a64b52486",
+  "asOf": "2026-12-30T23:00:32.144Z",
+  "revision": "238d9c88449ea0e2e2da5e6846da3dba926f5f9d",
   "mode": "experimental",
   "timezone": "America/Mexico_City",
   "coverage": {
     "football": 0,
     "nba": 0,
     "nfl": 0,
-    "ncaaf": 0,
+    "ncaaf": 1,
     "mlb": 0,
     "combinedQuotes": 0
   },
@@ -44,11 +44,11 @@
           "8",
           "3"
         ],
-        "checkedAt": "2026-12-30T22:35:35.888Z",
-        "officialAt": "2026-12-30T22:30:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_05_30PM.pdf",
-        "espnAt": "2026-12-30T22:35:35.000Z",
-        "sleeperAt": "2026-12-30T22:27:43.651Z",
+        "checkedAt": "2026-12-30T23:00:32.142Z",
+        "officialAt": "2026-12-30T23:00:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_06_00PM.pdf",
+        "espnAt": "2026-12-30T23:00:31.000Z",
+        "sleeperAt": "2026-12-30T22:57:45.837Z",
         "teams": [
           {
             "id": "8",
@@ -71,7 +71,6 @@
               {
                 "name": "Jalen Duren",
                 "nba": "Questionable",
-                "sleeper": "GTD",
                 "issue": "uncertain"
               },
               {
@@ -145,7 +144,7 @@
     {
       "alternative": {
         "kind": "defense",
-        "p": 0.478
+        "p": 0.41600000000000004
       },
       "event": "ncaaf-401874299",
       "sport": "ncaaf",
@@ -158,32 +157,32 @@
       ],
       "start": "2026-12-31T00:30Z",
       "source": "espn-ncaaf",
-      "observedAt": "2026-12-30T01:00:12.027Z",
+      "observedAt": "2026-12-30T23:00:30.469Z",
       "model": [
-        0.489,
+        0.42,
         null,
-        0.511
+        0.5800000000000001
       ],
-      "line": 1.5,
-      "book": "DraftKings",
-      "oddsAt": "2026-12-30T01:00:09.240Z",
+      "line": -1.5,
+      "book": "Draft Kings",
+      "oddsAt": "2026-12-30T23:00:28.627Z",
       "check": {
         "status": "observed",
-        "at": "2026-12-30T22:35:35.000Z",
+        "at": "2026-12-30T23:00:31.000Z",
         "event": "ncaaf-401874299",
         "start": "2026-12-31T00:30Z",
         "ids": [
           "254",
           "2390"
         ],
-        "book": "DraftKings",
+        "book": "Draft Kings",
         "line": -1.5
       }
     },
     {
       "alternative": {
         "kind": "market",
-        "p": 0.7159049835904405
+        "p": 0.7279117722628122
       },
       "event": "nba-401910221",
       "sport": "nba",
@@ -196,14 +195,14 @@
       ],
       "start": "2026-12-31T00:30Z",
       "source": "espn-nba",
-      "observedAt": "2026-12-30T07:48:56.272Z",
+      "observedAt": "2026-12-30T23:00:28.591Z",
       "model": [
-        0.6779999999999999,
+        0.6729999999999999,
         null,
-        0.32200000000000006
+        0.32700000000000007
       ],
-      "book": "DraftKings",
-      "oddsAt": "2026-12-30T07:48:55.018Z",
+      "book": "Draft Kings",
+      "oddsAt": "2026-12-30T23:00:27.769Z",
       "availability": {
         "event": "nba-401910221",
         "start": "2026-12-31T00:30Z",
@@ -211,11 +210,11 @@
           "28",
           "27"
         ],
-        "checkedAt": "2026-12-30T22:35:35.888Z",
-        "officialAt": "2026-12-30T22:30:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_05_30PM.pdf",
-        "espnAt": "2026-12-30T22:35:35.000Z",
-        "sleeperAt": "2026-12-30T22:27:43.651Z",
+        "checkedAt": "2026-12-30T23:00:32.143Z",
+        "officialAt": "2026-12-30T23:00:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_06_00PM.pdf",
+        "espnAt": "2026-12-30T23:00:31.000Z",
+        "sleeperAt": "2026-12-30T22:57:45.837Z",
         "teams": [
           {
             "id": "28",
@@ -230,7 +229,7 @@
               },
               {
                 "name": "Nate Bittle",
-                "nba": "Questionable",
+                "nba": "Probable",
                 "espn": "Day-To-Day",
                 "sleeper": "GTD",
                 "issue": "uncertain"
@@ -256,7 +255,7 @@
               },
               {
                 "name": "Immanuel Quickley",
-                "nba": "Questionable",
+                "nba": "Doubtful",
                 "espn": "Day-To-Day",
                 "sleeper": "GTD",
                 "issue": "uncertain"
@@ -370,11 +369,11 @@
           "4",
           "2"
         ],
-        "checkedAt": "2026-12-30T22:35:35.889Z",
-        "officialAt": "2026-12-30T22:30:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_05_30PM.pdf",
-        "espnAt": "2026-12-30T22:35:35.000Z",
-        "sleeperAt": "2026-12-30T22:27:43.651Z",
+        "checkedAt": "2026-12-30T23:00:32.143Z",
+        "officialAt": "2026-12-30T23:00:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_06_00PM.pdf",
+        "espnAt": "2026-12-30T23:00:31.000Z",
+        "sleeperAt": "2026-12-30T22:57:45.837Z",
         "teams": [
           {
             "id": "4",
@@ -387,17 +386,17 @@
               },
               {
                 "name": "Nic Claxton",
-                "nba": "Probable",
+                "nba": "Available",
                 "espn": "Day-To-Day",
                 "sleeper": "GTD",
-                "issue": "uncertain"
+                "issue": "conflict"
               },
               {
                 "name": "Zach Collins",
-                "nba": "Probable",
+                "nba": "Available",
                 "espn": "Day-To-Day",
                 "sleeper": "GTD",
-                "issue": "uncertain"
+                "issue": "conflict"
               },
               {
                 "name": "Jaylin Sellers",
@@ -433,7 +432,7 @@
           }
         ],
         "startersListed": false,
-        "status": "nba_uncertain"
+        "status": "nba_conflict"
       }
     },
     {
@@ -467,11 +466,11 @@
           "21",
           "20"
         ],
-        "checkedAt": "2026-12-30T22:35:35.889Z",
-        "officialAt": "2026-12-30T22:30:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_05_30PM.pdf",
-        "espnAt": "2026-12-30T22:35:35.000Z",
-        "sleeperAt": "2026-12-30T22:27:43.651Z",
+        "checkedAt": "2026-12-30T23:00:32.143Z",
+        "officialAt": "2026-12-30T23:00:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_06_00PM.pdf",
+        "espnAt": "2026-12-30T23:00:31.000Z",
+        "sleeperAt": "2026-12-30T22:57:45.837Z",
         "teams": [
           {
             "id": "21",
@@ -563,11 +562,11 @@
           "26",
           "18"
         ],
-        "checkedAt": "2026-12-30T22:35:35.889Z",
-        "officialAt": "2026-12-30T22:30:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_05_30PM.pdf",
-        "espnAt": "2026-12-30T22:35:35.000Z",
-        "sleeperAt": "2026-12-30T22:27:43.651Z",
+        "checkedAt": "2026-12-30T23:00:32.143Z",
+        "officialAt": "2026-12-30T23:00:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_06_00PM.pdf",
+        "espnAt": "2026-12-30T23:00:31.000Z",
+        "sleeperAt": "2026-12-30T22:57:45.837Z",
         "teams": [
           {
             "id": "26",
@@ -685,11 +684,11 @@
           "9",
           "10"
         ],
-        "checkedAt": "2026-12-30T22:35:35.889Z",
-        "officialAt": "2026-12-30T22:30:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_05_30PM.pdf",
-        "espnAt": "2026-12-30T22:35:35.000Z",
-        "sleeperAt": "2026-12-30T22:27:43.651Z",
+        "checkedAt": "2026-12-30T23:00:32.144Z",
+        "officialAt": "2026-12-30T23:00:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_06_00PM.pdf",
+        "espnAt": "2026-12-30T23:00:31.000Z",
+        "sleeperAt": "2026-12-30T22:57:45.837Z",
         "teams": [
           {
             "id": "9",
@@ -890,68 +889,14 @@
       "id": "98b4c3b7c2dd",
       "date": "2027-01-06",
       "end": "2027-01-06T11:30:00.000Z"
+    },
+    {
+      "id": "ea58f0bd14d4",
+      "date": "2026-12-30",
+      "end": "2026-12-31T00:00:00.000Z"
     }
   ],
   "paused": [
-    {
-      "version": "parlay-shadow-v1",
-      "id": "ea58f0bd14d4",
-      "revision": "a7395ed003937fb0a36a49c26958dda49952c6a3",
-      "date": "2026-12-30",
-      "kind": "mixed",
-      "createdAt": "2026-12-30T01:00:15.058Z",
-      "legs": [
-        {
-          "event": "nba-401910220",
-          "sport": "nba",
-          "league": "nba",
-          "start": "2026-12-31T00:00Z",
-          "home": "Detroit Pistons",
-          "away": "New Orleans Pelicans",
-          "source": "espn-nba",
-          "observedAt": "2026-12-30T01:00:12.027Z",
-          "ids": [
-            "8",
-            "3"
-          ],
-          "market": "winner",
-          "side": "home",
-          "line": null,
-          "p": 0.762,
-          "period": "incl_ot"
-        },
-        {
-          "event": "ncaaf-401874299",
-          "sport": "ncaaf",
-          "league": "ncaaf",
-          "start": "2026-12-31T00:30Z",
-          "home": "#2 Utah Utes",
-          "away": "#7 Miami Hurricanes",
-          "source": "espn-ncaaf",
-          "observedAt": "2026-12-30T01:00:12.027Z",
-          "ids": [
-            "254",
-            "2390"
-          ],
-          "market": "spread",
-          "side": "away",
-          "line": -1.5,
-          "p": 0.511,
-          "period": "incl_ot"
-        }
-      ],
-      "p": 0.389382,
-      "without": [
-        0.511,
-        0.762
-      ],
-      "method": "independence",
-      "offeredOdds": null,
-      "ev": null,
-      "stake": null,
-      "approved": false,
-      "initial": 0.389382
-    },
     {
       "version": "parlay-shadow-v1",
       "id": "9cd1c94b4269",
