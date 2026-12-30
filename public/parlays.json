@@ -1,14 +1,14 @@
 {
   "version": "parlay-shadow-v1",
-  "asOf": "2026-12-30T21:40:33.553Z",
-  "revision": "35ced6db8b974ce4a11eb9222888890be08ce78f",
+  "asOf": "2026-12-30T22:35:35.890Z",
+  "revision": "7fbd6aa7d1a61ff23ccdfa6dd782651a64b52486",
   "mode": "experimental",
   "timezone": "America/Mexico_City",
   "coverage": {
     "football": 0,
     "nba": 0,
     "nfl": 0,
-    "ncaaf": 1,
+    "ncaaf": 0,
     "mlb": 0,
     "combinedQuotes": 0
   },
@@ -44,11 +44,11 @@
           "8",
           "3"
         ],
-        "checkedAt": "2026-12-30T21:40:33.550Z",
-        "officialAt": "2026-12-30T21:30:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_04_30PM.pdf",
-        "espnAt": "2026-12-30T21:40:33.000Z",
-        "sleeperAt": "2026-12-30T21:37:40.271Z",
+        "checkedAt": "2026-12-30T22:35:35.888Z",
+        "officialAt": "2026-12-30T22:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_05_30PM.pdf",
+        "espnAt": "2026-12-30T22:35:35.000Z",
+        "sleeperAt": "2026-12-30T22:27:43.651Z",
         "teams": [
           {
             "id": "8",
@@ -64,15 +64,15 @@
               {
                 "name": "Cade Cunningham",
                 "nba": "Out",
+                "espn": "Out",
                 "sleeper": "Out",
                 "issue": null
               },
               {
                 "name": "Jalen Duren",
                 "nba": "Questionable",
-                "espn": "Out",
                 "sleeper": "GTD",
-                "issue": "conflict"
+                "issue": "uncertain"
               },
               {
                 "name": "Ugonna Onyenso",
@@ -125,10 +125,10 @@
               },
               {
                 "name": "Michael Porter Jr.",
-                "nba": "Questionable",
-                "espn": "Day-To-Day",
-                "sleeper": "GTD",
-                "issue": "uncertain"
+                "nba": "Out",
+                "espn": "Out",
+                "sleeper": "Out",
+                "issue": null
               },
               {
                 "name": "Julian Reese",
@@ -169,7 +169,7 @@
       "oddsAt": "2026-12-30T01:00:09.240Z",
       "check": {
         "status": "observed",
-        "at": "2026-12-30T21:40:33.000Z",
+        "at": "2026-12-30T22:35:35.000Z",
         "event": "ncaaf-401874299",
         "start": "2026-12-31T00:30Z",
         "ids": [
@@ -177,7 +177,7 @@
           "2390"
         ],
         "book": "DraftKings",
-        "line": 1.5
+        "line": -1.5
       }
     },
     {
@@ -211,11 +211,11 @@
           "28",
           "27"
         ],
-        "checkedAt": "2026-12-30T21:40:33.551Z",
-        "officialAt": "2026-12-30T21:30:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_04_30PM.pdf",
-        "espnAt": "2026-12-30T21:40:33.000Z",
-        "sleeperAt": "2026-12-30T21:37:40.271Z",
+        "checkedAt": "2026-12-30T22:35:35.888Z",
+        "officialAt": "2026-12-30T22:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_05_30PM.pdf",
+        "espnAt": "2026-12-30T22:35:35.000Z",
+        "sleeperAt": "2026-12-30T22:27:43.651Z",
         "teams": [
           {
             "id": "28",
@@ -370,11 +370,11 @@
           "4",
           "2"
         ],
-        "checkedAt": "2026-12-30T21:40:33.552Z",
-        "officialAt": "2026-12-30T21:30:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_04_30PM.pdf",
-        "espnAt": "2026-12-30T21:40:33.000Z",
-        "sleeperAt": "2026-12-30T21:37:40.271Z",
+        "checkedAt": "2026-12-30T22:35:35.889Z",
+        "officialAt": "2026-12-30T22:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_05_30PM.pdf",
+        "espnAt": "2026-12-30T22:35:35.000Z",
+        "sleeperAt": "2026-12-30T22:27:43.651Z",
         "teams": [
           {
             "id": "4",
@@ -467,11 +467,11 @@
           "21",
           "20"
         ],
-        "checkedAt": "2026-12-30T21:40:33.552Z",
-        "officialAt": "2026-12-30T21:30:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_04_30PM.pdf",
-        "espnAt": "2026-12-30T21:40:33.000Z",
-        "sleeperAt": "2026-12-30T21:37:40.271Z",
+        "checkedAt": "2026-12-30T22:35:35.889Z",
+        "officialAt": "2026-12-30T22:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_05_30PM.pdf",
+        "espnAt": "2026-12-30T22:35:35.000Z",
+        "sleeperAt": "2026-12-30T22:27:43.651Z",
         "teams": [
           {
             "id": "21",
@@ -563,11 +563,11 @@
           "26",
           "18"
         ],
-        "checkedAt": "2026-12-30T21:40:33.552Z",
-        "officialAt": "2026-12-30T21:30:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_04_30PM.pdf",
-        "espnAt": "2026-12-30T21:40:33.000Z",
-        "sleeperAt": "2026-12-30T21:37:40.271Z",
+        "checkedAt": "2026-12-30T22:35:35.889Z",
+        "officialAt": "2026-12-30T22:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_05_30PM.pdf",
+        "espnAt": "2026-12-30T22:35:35.000Z",
+        "sleeperAt": "2026-12-30T22:27:43.651Z",
         "teams": [
           {
             "id": "26",
@@ -685,11 +685,11 @@
           "9",
           "10"
         ],
-        "checkedAt": "2026-12-30T21:40:33.552Z",
-        "officialAt": "2026-12-30T21:30:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_04_30PM.pdf",
-        "espnAt": "2026-12-30T21:40:33.000Z",
-        "sleeperAt": "2026-12-30T21:37:40.271Z",
+        "checkedAt": "2026-12-30T22:35:35.889Z",
+        "officialAt": "2026-12-30T22:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_05_30PM.pdf",
+        "espnAt": "2026-12-30T22:35:35.000Z",
+        "sleeperAt": "2026-12-30T22:27:43.651Z",
         "teams": [
           {
             "id": "9",
