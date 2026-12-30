@@ -1,7 +1,7 @@
 // src/services/sleeperService.js
 // ALIMENTADOR OFICIAL DE LESIONES Y REPORTES DE BAJAS VÍA SLEEPER API (100% GRATUITO Y PÚBLICO)
 // Provee micro-inteligencia de estatus de jugadores al minuto para NBA y NFL.
-// Fail-safe: Timeout estricto de 2.5s y caché en memoria con TTL de 3 horas.
+// Fail-safe: Caché de 3 minutos en NBA, 3 horas en NFL.
 
 const SLEEPER_CACHE = {
   nba: { data: null, timestamp: 0 },
@@ -79,7 +79,7 @@ const TEAM_ABBR_MAP = {
   'washington commanders': 'WAS', 'commanders': 'WAS'
 };
 
-function normalizeTeamToAbbr(teamName = '') {
+export function normalizeTeamToAbbr(teamName = '') {
   const norm = (teamName || '').toLowerCase().trim();
   for (const [key, abbr] of Object.entries(TEAM_ABBR_MAP)) {
     if (norm && norm === key) {
@@ -93,15 +93,24 @@ function normalizeTeamToAbbr(teamName = '') {
  * Descarga y categoriza jugadores lesionados por equipo desde Sleeper
  * @param {'nba' | 'nfl'} sport 
  */
+const requests = new Map();
 export async function getSleeperInjuries(sport = 'nba') {
   const cleanSport = sport.toLowerCase() === 'nfl' ? 'nfl' : 'nba';
   const now = Date.now();
   const cached = SLEEPER_CACHE[cleanSport];
 
-  if (cached.data && (now - cached.timestamp < CACHE_TTL_MS)) {
+  if (cached.data && now>=cached.fetchedAt && (cleanSport==='nba'?
+      now-cached.fetchedAt<180000 && now-cached.timestamp<900000:now-cached.timestamp<CACHE_TTL_MS)) {
     return cached.data;
   }
 
+  if (!requests.has(cleanSport)) {
+    requests.set(cleanSport, download(cleanSport,now).finally(()=>requests.delete(cleanSport)));
+  }
+  return requests.get(cleanSport);
+}
+
+async function download(cleanSport,now) {
   try {
     const url = `https://api.sleeper.app/v1/players/${cleanSport}`;
     const res = await fetch(url, {
@@ -117,6 +126,13 @@ export async function getSleeperInjuries(sport = 'nba') {
       return null;
     }
 
+    const date=Date.parse(res.headers?.get('date'));
+    const age=Number(res.headers?.get('age')??0)*1000;
+    if (cleanSport==='nba') {
+      if (!(age>=0) || date>Date.now()+30000) return null;
+      now=Math.min(now,Date.now()-age,Number.isFinite(date)?date:now);
+      if (Date.now()-now>=900000) return null;
+    }
     const raw = await res.json();
     if (!raw || Array.isArray(raw) || typeof raw !== 'object') return null;
     const teamInjuriesMap = new Map();
@@ -150,6 +166,7 @@ export async function getSleeperInjuries(sport = 'nba') {
 
     SLEEPER_CACHE[cleanSport] = {
       data: teamInjuriesMap,
+      fetchedAt: Date.now(),
       timestamp: now
     };
 

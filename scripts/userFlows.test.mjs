@@ -910,6 +910,7 @@ test('el analisis multideporte ordena candidatos sin enviar alertas ni forzar un
       matches: { nbaMatches: [{}], nflMatches: [{}] },
       coverage: { nba: { scheduled: 1, evaluated: 1 }, nfl: { scheduled: 1, evaluated: 1 } }, notices: [], usage: { requests: 2, oddsCalls: 1, oddsCredits: 3 }
     }),
+    screenNba: async matches=>matches,
     evaluate: input => ({ approvedOpps: input.nbaMatches ? [candidate] : [{ ...candidate, id: 'nfl-test', sport: 'NFL', game: 'C vs D', prob: '68%', match: { home: { name: 'C' }, away: { name: 'D' } } }] })
   });
   assert.equal(result.candidates.length, 2);

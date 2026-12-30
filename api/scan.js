@@ -1,6 +1,6 @@
 // api/scan.js - Vercel Serverless Function
 import { runAlertEngine, sendTelegramMessage } from '../scripts/alertEngine.js';
-import {digest} from './_lib/parlayMenu.js';
+import {digestLive} from './_lib/parlayMenu.js';
 import { requireCronAuth } from './_lib/security.js';
 
 export function resolveScanTargetChat(vip, env = process.env) {
@@ -38,7 +38,7 @@ export default async function handler(req, res) {
     if (vip && !paper && !audit && !force && result.sentCount>0 &&
         process.env.PARLAY_PILOT_DIGEST==='1' && process.env.CRON_SECRET &&
         process.env.TELEGRAM_VIP_CHAT_ID && /^[1-9]\d+$/.test(targetChat) && targetChat!==process.env.TELEGRAM_CHAT_ID) {
-      const text=digest();
+      const text=await digestLive().catch(()=>null);
       if (text) await sendTelegramMessage(text,false,targetChat).catch(()=>false);
     }
 

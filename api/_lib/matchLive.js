@@ -129,7 +129,15 @@ export async function enrichEvent(g,live,read,clock) {
         when(c.date)!==when(g.start) || !pre(c.status) || c.competitors?.length!==2 ||
         !sides.every((s,i)=>c.competitors.find(t=>t.homeAway===s)?.team?.id===live.ids[i]))
       return {status:'conflict',at:iso(at)};
-    return {...live,contextAt:iso(at),teams:live.ids.map(k=>teamContext(body,k,at))};
+    const teams=live.ids.map(k=>teamContext(body,k,at));
+    // Una lista vacía explícita es distinta de una sección omitida o descartada al validar.
+    if (g.sport==='nba') for (const t of teams) {
+      const entries=unique(body.injuries,t.id);
+      const source=entries?.length===1?entries[0].injuries:null;
+      if (Array.isArray(source) && source.length===0) t.injuryReports=[];
+      else if (source?.length!==t.injuryReports?.length) t.injuryReports=null;
+    }
+    return {...live,contextAt:iso(at),teams};
   } catch {return live;}
 }
 

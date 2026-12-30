@@ -15,6 +15,10 @@ import {menu,digest,auditModel} from '../api/_lib/parlayMenu.js';
 import {extractTicketSelections} from '../api/_lib/parlayLive.js';
 
 const now=when('2026-12-20T22:00Z'), revision='a'.repeat(40), observedAt=iso(now-1000);
+function checkedNba(g) {
+  return {...g,availability:{event:g.event,start:g.start,ids:g.ids.map(String),status:'ok',
+    officialAt:observedAt,checkedAt:observedAt,espnAt:observedAt,sleeperAt:observedAt}};
+}
 const start=iso(now+4*3600000), date=mxDay(when(start)), rates=[1.65,1.3];
 const game={event:'bz-67',league:2,sport:'football',source:'bzzoiro',start,observedAt,ids:[10,11],
   home:'Equipo A',away:'Equipo B',model:forecast(...rates),rates,n:[5,4]};
@@ -78,7 +82,8 @@ test('NBA solo con respaldo de equipos, hora, cuotas y ratings. Mixto independie
   assert.equal(valid.length,1);
   for (const change of [{teamNames:null},{prices:[]},{ratings:null},{evidence:{}},{observedAt:iso(now-day)}])
     assert.deepEqual(usGames([{...r,...change}],[],now),[]);
-  const mixed=candidates([...games,...valid],now,revision).find(t=>t.kind==='mixed');
+  assert.equal(marketState(valid[0],now),'nba_missing');
+  const mixed=candidates([...games,...valid.map(checkedNba)],now,revision).find(t=>t.kind==='mixed');
   assert.equal(mixed.method,'independence');
   assert.equal(mixed.p,Number((mixed.legs[0].p*0.65).toFixed(6)));
   assert.ok(!candidates([...games,{...valid[0],start:iso(now+day)}],now,revision).some(t=>t.kind==='mixed'));
@@ -271,7 +276,7 @@ test('MLB no admite datos ausentes, juegos ambiguos, abridores distintos ni marc
 test('cinco deportes, diez parejas distintas, consulta por deporte y fecha, sin mezclar mercados del mismo partido',()=>{
   const gs=[game,...usGames([gridironSample(),gridironSample('ncaaf','7')],[],now).map(checked),
     ...baseballSnapshots([mlbSample()],now),
-    {...game,event:'nba-7',sport:'nba',league:'nba',source:'espn-nba',home:'Verde',away:'Blanco',model:[0.6,null,0.4]}];
+    checkedNba({...game,event:'nba-7',sport:'nba',league:'nba',source:'espn-nba',home:'Verde',away:'Blanco',model:[0.6,null,0.4]})];
   const ts=candidates(gs,now,revision);
   const mixed=ts.filter(t=>t.kind==='mixed');
   const data={...feed,tickets:ts,games:gs};

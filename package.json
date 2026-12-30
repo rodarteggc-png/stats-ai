@@ -14,6 +14,8 @@
     "audit:nightly": "node scripts/auditNightly.mjs",
     "audit:sync": "node scripts/auditSync.mjs",
     "verify:real": "node scripts/verifyRealData.mjs",
+    "verify:nba": "node scripts/verifyNba.mjs",
+    "audit:29": "node scripts/audit29.mjs",
     "verify:lab": "node scripts/verifyLab.mjs",
     "parlays": "node scripts/parlays.mjs",
     "football:status": "node scripts/footballStatus.mjs",
@@ -46,12 +48,13 @@
     "ledger:learn": "node scripts/learnFromLedger.mjs",
     "hits:report": "node scripts/hitsReport.mjs",
     "context:audit": "node scripts/contextAudit.mjs",
-    "test": "node --test scripts/specialists.test.mjs scripts/lab.test.mjs scripts/integrity15.test.mjs scripts/context.test.mjs scripts/analysis.test.mjs scripts/parlays.test.mjs scripts/football.test.mjs scripts/providerCheck.test.mjs scripts/userFlows.test.mjs scripts/captureClosingOdds.test.mjs scripts/realImport.test.mjs scripts/learnFromLedger.test.mjs scripts/fixBatch.test.mjs scripts/securityBatch.test.mjs scripts/fixBatch2.test.mjs scripts/hitsReport.test.mjs scripts/realRacha.test.mjs scripts/nbaMcStatsNull.test.mjs scripts/uwcl.test.mjs scripts/marketLineTotals.test.mjs scripts/geminiFallback.test.mjs scripts/nflPlayerStats.test.mjs scripts/propLine.test.mjs scripts/safePicks.test.mjs scripts/tuningPhase1.test.mjs scripts/tuningPhase2.test.mjs scripts/tuningPhase3.test.mjs scripts/tuningPhase4.test.mjs scripts/gap1MlAway.test.mjs scripts/gap2AsianHandicap.test.mjs scripts/gap3FailClosed.test.mjs scripts/nflMlBuilder.test.mjs scripts/soccerProps.test.mjs scripts/corners.test.mjs scripts/nflWeekView.test.mjs scripts/dynamicEloNamespace.test.mjs scripts/cupCoverage.test.mjs scripts/scannerTriggers.test.mjs scripts/cuotaThrottling.test.mjs scripts/teamXg.test.mjs scripts/xgFetch.test.mjs scripts/forensicFixes.test.mjs scripts/v2.test.mjs scripts/calibrationShadow.test.mjs scripts/dataIntegrity.test.mjs scripts/sportEvidence.test.mjs scripts/monitor.test.mjs scripts/performance.test.mjs scripts/challenger.test.mjs scripts/dataQuality.test.mjs scripts/marketStudy.test.mjs scripts/precision.test.mjs scripts/watchdog.test.mjs"
+    "test": "node --test scripts/specialists.test.mjs scripts/lab.test.mjs scripts/integrity15.test.mjs scripts/context.test.mjs scripts/nbaAvailability.test.mjs scripts/analysis.test.mjs scripts/parlays.test.mjs scripts/football.test.mjs scripts/providerCheck.test.mjs scripts/userFlows.test.mjs scripts/captureClosingOdds.test.mjs scripts/realImport.test.mjs scripts/learnFromLedger.test.mjs scripts/fixBatch.test.mjs scripts/securityBatch.test.mjs scripts/fixBatch2.test.mjs scripts/hitsReport.test.mjs scripts/realRacha.test.mjs scripts/nbaMcStatsNull.test.mjs scripts/uwcl.test.mjs scripts/marketLineTotals.test.mjs scripts/geminiFallback.test.mjs scripts/nflPlayerStats.test.mjs scripts/propLine.test.mjs scripts/safePicks.test.mjs scripts/tuningPhase1.test.mjs scripts/tuningPhase2.test.mjs scripts/tuningPhase3.test.mjs scripts/tuningPhase4.test.mjs scripts/gap1MlAway.test.mjs scripts/gap2AsianHandicap.test.mjs scripts/gap3FailClosed.test.mjs scripts/nflMlBuilder.test.mjs scripts/soccerProps.test.mjs scripts/corners.test.mjs scripts/nflWeekView.test.mjs scripts/dynamicEloNamespace.test.mjs scripts/cupCoverage.test.mjs scripts/scannerTriggers.test.mjs scripts/cuotaThrottling.test.mjs scripts/teamXg.test.mjs scripts/xgFetch.test.mjs scripts/forensicFixes.test.mjs scripts/v2.test.mjs scripts/calibrationShadow.test.mjs scripts/dataIntegrity.test.mjs scripts/sportEvidence.test.mjs scripts/monitor.test.mjs scripts/performance.test.mjs scripts/challenger.test.mjs scripts/dataQuality.test.mjs scripts/marketStudy.test.mjs scripts/precision.test.mjs scripts/watchdog.test.mjs"
   },
   "dependencies": {
     "html-to-image": "^1.11.13",
     "react": "^19.2.7",
-    "react-dom": "^19.2.7"
+    "react-dom": "^19.2.7",
+    "unpdf": "3.1.1"
   },
   "devDependencies": {
     "@types/react": "^19.2.17",

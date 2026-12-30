@@ -1,3 +1,4 @@
+import {screenNba} from './nbaAvailability.js';
 import { buildOpportunitiesAndTopSlate } from '../../scripts/alertEngine.js';
 import { loadFutureModelData } from './futureData.js';
 import { capDisplayedProb } from '../../src/utils/displayProb.js';
@@ -50,6 +51,12 @@ export async function scanFutureMultiSport(options = {}) {
   const end = start + 48 * 3600000;
   const data = await (options.loadData || loadFutureModelData)(options);
   const approved = [];
+  if (data.matches.nbaMatches?.length) {
+    const ready=await (options.screenNba??screenNba)(data.matches.nbaMatches);
+    const held=data.matches.nbaMatches.length-ready.length;
+    if (held) data.notices.push('NBA · '+held+' en pausa por disponibilidad sin confirmar.');
+    data.matches.nbaMatches=ready;
+  }
   for (const [group, matches] of Object.entries(data.matches)) {
     for (const match of matches) {
       try {

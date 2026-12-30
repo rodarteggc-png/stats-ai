@@ -148,7 +148,7 @@ export default function Parlays() {
     };
     const board=get('api/parlays').catch(async ()=>{
       const feed=await get('parlays');
-      return {...feed,games:feed.games.map(g=>spreadSport(g.sport)?{...g,check:null}:g)};
+      return {...feed,games:feed.games.map(g=>g.sport==='nba'?{...g,availability:null}:spreadSport(g.sport)?{...g,check:null}:g)};
     });
     Promise.all([board,get('parlay-performance')]).then(([feed,stats])=>{
       if (!ctrl.signal.aborted) { setNow(Date.now()); setData({feed,stats}); }
@@ -184,6 +184,8 @@ export default function Parlays() {
       {Object.entries(sports).map(([s,label])=><span key={s}>{label} <b>{fresh(feed.asOf,now)?
         feed.games.filter(g=>g.sport===s && marketState(g,now)==='ok').length:'—'}</b></span>)}
     </div>
+    {kind==='nba' && feed.games.filter(g=>g.sport==='nba' && when(g.start)>now && marketState(g,now)!=='ok')
+      .map(g=><p key={g.event}>{g.home} vs {g.away} · {reasons[marketState(g,now)]}</p>)}
     <div className="pl-types">{Object.entries({all:'Todos',diverse:'Sin repetir equipos',same:labels.same,...labels}).map(([k,title])=>
       <button key={k} type="button" aria-pressed={kind===k} onClick={()=>{setKind(k);setDate(selected??'');}}>{title}</button>)}</div>
     {kind==='diverse' && !!byDate.length && <p>{tickets.length} de {byDate.length} boletos de la jornada sin repetir partidos ni equipos. Se priorizan los que menos se cruzan. Esto no garantiza aciertos.</p>}

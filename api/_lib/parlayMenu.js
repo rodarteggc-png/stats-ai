@@ -18,6 +18,11 @@ const safe = t=>String(t).replace(/[_*`[\]<>\r\n]/g,'').slice(0,95);
 const fmt = ms=>mxDay(ms)+' '+hourMX(ms);
 const terms = 'Experimental · Sin cuota conjunta verificada. Sin recomendación de importe.';
 
+export async function digestLive() {
+  const feed=await liveBoard(board);
+  return digest(Date.now(),feed);
+}
+
 export async function menuLive(input) {
   if (/^(ayuda|help|historial)\b/i.test(input)) return menu(input);
   const feed=await liveBoard(board);
@@ -25,7 +30,7 @@ export async function menuLive(input) {
 }
 
 export async function auditLiveModel(selections) {
-  if (!selections.some(s=>s.market==='spread')) return auditModel(selections);
+  if (!selections.some(s=>s.market==='spread' || !s.sport || s.sport==='nba')) return auditModel(selections);
   const feed=await liveBoard(board);
   return auditModel(selections,Date.now(),feed);
 }
@@ -125,7 +130,11 @@ export function menu(input,now=Date.now(),feed=board,performance=stats) {
   }
   if (!fresh(feed.asOf,now)) return 'Corte vencido. No se muestran parlays antiguos. Consulta /parlay historial.';
   const found=active.filter(t=>args.every(w=>filters[norm(w)](t)));
-  if (!found.length) return 'Sin combinaciones verificables para este filtro. No se fuerza un boleto.\n'+help;
+  if (!found.length) {
+    const held=args.includes('nba')?feed.games.filter(g=>g.sport==='nba' && when(g.start)>now && marketState(g,now)!=='ok')
+      .map(g=>fmt(when(g.start))+' CDMX · '+safe(g.home)+' vs '+safe(g.away)+' · '+reasons[marketState(g,now)]):[];
+    return ['Sin combinaciones verificables para este filtro. No se fuerza un boleto.',...held,help].join('\n');
+  }
   const group=found.filter(t=>t.date===found[0].date);
   const slate=cmd==='diversos'?diversify(group):group;
   const risk=risks(active.filter(t=>t.date===slate[0].date));

@@ -1,3 +1,5 @@
+import {verifyNba} from './nbaAvailability.js';
+import {nbaState,nbaReasons} from '../../src/utils/nbaStatus.js';
 import {when,iso,mxDay,fresh,round,probability,norm,pct} from '../../src/utils/parlays.js';
 import {decimal,teamLabel} from '../../src/utils/espnEvidence.js';
 import {summarize} from '../../src/utils/performance.js';
@@ -7,6 +9,7 @@ import {contextFor} from './context.js';
 import {playerEvidence} from './players.js';
 
 export const instructions=[
+  'En NBA empieza por availability.status, sus fuentes y horarios. Si falta, venció o difiere de ok, abstente también en combinadas. Lo anterior queda solo como registro. Sin cinco titulares listados por lado, la lectura es provisional. No interpretes una omisión como alta.',
   'En context.review comunica primero el veto o la objeción principal y el fallo posible. Contrasta casa, lado y línea. No atribuyas movimientos a dinero profesional. La primera lectura no acredita la apertura ni la consulta actual acredita el cierre.',
   'En context.situation reporta solo el calendario listado. En context.players indica el número de actas y las ausencias de datos. En preV1.specialist informa el segmento, la muestra y la probabilidad experimental al corte original. Si p es nula, falta historial. Nunca sustituyas la decisión oficial. En preV1.lab conserva las abstenciones. Las variantes son experimentales y no autorizan selecciones.',
   'Usa context solo como contraste experimental. Describe el cruce, la objeción más fuerte y qué obligaría a revisar. Los minutos son escenarios condicionales. Sin cuota conjunta, no valores el parlay.',
@@ -176,8 +179,11 @@ export async function reportFor(g,data,read=fetch,clock=Date.now,board) {
   const reader=boardReader(read,clock);
   const [live,boards]=await Promise.all([liveEvidence(g,read,clock),
     Promise.all(g.decisions.map(r=>reader(r)))]);
-  const players=live.status==='verified' && live.teams?
-    await playerEvidence(live,read,clock,g):null;
+  const [reviewed,players]=await Promise.all([
+    g.sport==='nba'?verifyNba([g],read,clock,live):null,
+    live.status==='verified' && live.teams?
+      playerEvidence(live,read,clock,g):null
+  ]);
   const now=clock();
   if (!(when(g.start)>now)) return {status:'started'};
   const ttl=when(g.start)-now<=1800000?300000:900000;
@@ -190,6 +196,15 @@ export async function reportFor(g,data,read=fetch,clock=Date.now,board) {
     .sort((a,b)=>when(b.evidence.observedAt)-when(a.evidence.observedAt))[0];
   const references=forecasts.map(r=>precision(r,check,data.analysis.history.groups));
   const missing=[];
+  const availability=reviewed?.[0]?.availability;
+  if (g.sport==='nba') {
+    const status=nbaState({...g,availability},now);
+    if (availability) availability.status=status;
+    if (status!=='ok') {
+      missing.push('NBA en pausa · '+nbaReasons[status]+'.');
+      for (const d of decisions) if (d.decision!=='rejected') d.conclusion='insuficiente';
+    }
+  }
   if (!verified) missing.push('Evento sin verificación actual de identidad, estado y horario.');
   if (!check.teams?.every(t=>t.form)) missing.push('Forma reciente incompleta.');
   if (!check.teams?.every(t=>t.injuryReports)) missing.push('Cobertura incompleta de lesiones.');
@@ -199,10 +214,11 @@ export async function reportFor(g,data,read=fetch,clock=Date.now,board) {
   const scan=data.health?.observedAt;
   if (!fresh(scan,now) || now-when(scan)>10800000) missing.push('Escaneo general de más de tres horas o sin hora verificable.');
   const report={status:verified?'verified_event':'insufficient',game:describe(g),checkedAt:iso(now),scanAt:scan,
-    live:check,missing,recent:trends(check.teams,g.start),atCapture:latest?.evidence??null,ratings:forecasts.find(r=>r.ratings)?.ratings??null,
+    availability,live:check,missing,recent:trends(check.teams,g.start),atCapture:latest?.evidence??null,ratings:forecasts.find(r=>r.ratings)?.ratings??null,
     pilot:fresh(g.observedAt,now)?model(g,check):null,preV1:references,decisions,
     conclusion:decisions.some(d=>d.conclusion.startsWith('respaldado'))?'revisar mercados respaldados por separado':
       decisions.length && decisions.every(d=>d.decision==='rejected')?'solo vetos':'insuficiente',
     historicalConfidence:null,warning:'Sin confianza calibrada por partido. Brier menor indica menor error. Los antecedentes son descriptivos.'};
-  return {...report,context:contextFor(report,board,players)};
+  const current=board && g.sport==='nba'?{...board,games:board.games.map(v=>v.event===g.event?{...v,availability}:v)}:board;
+  return {...report,context:contextFor(report,current,players)};
 }

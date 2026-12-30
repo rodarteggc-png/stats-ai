@@ -1,3 +1,4 @@
+import {verifyNba} from './_lib/nbaAvailability.js';
 import data from '../public/performance.json' with {type:'json'};
 import board from '../public/parlays.json' with {type:'json'};
 import {mxDay,day,norm,sports,iso} from '../src/utils/parlays.js';
@@ -9,6 +10,12 @@ export async function queryAnalysis(query,read=fetch,clock=Date.now) {
   const now=clock(),{sport,event,team,date}=query;
   const meta={version:'analysis-v1',mode:'experimental',revision:process.env.VERCEL_GIT_COMMIT_SHA??null,
     requestedAt:iso(now),timezone:'America/Mexico_City',docs,instructions};
+  if (query.availability==='nba' && Object.keys(query).length===2 && [mxDay(now),mxDay(now+day)].includes(date)) {
+    const games=catalog(data,board,now,await discover('nba',date,read,clock))
+      .filter(g=>g.sport==='nba' && mxDay(Date.parse(g.start))===date);
+    const rows=await verifyNba(games,read,clock);
+    return {...meta,status:'availability',checks:rows.map(g=>g.availability).filter(Boolean)};
+  }
   if (Object.entries(query).some(([k,v])=>!['team','sport','date','event'].includes(k) ||
       typeof v!=='string' || !v.trim() || v.length>90) ||
       (sport && !Object.hasOwn(sports,sport)) || (event && (!/^(bz|nba|nfl|ncaaf|mlb)-[1-9]\d*$/.test(event) || team)) ||

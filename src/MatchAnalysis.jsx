@@ -1,8 +1,9 @@
+import {nbaState,nbaReasons} from './utils/nbaStatus.js';
 import {useEffect,useState} from 'react';
 import {day,hourMX,mxDay,pct,sports,when} from './utils/parlays.js';
 import './analysis.css';
 
-const guide='Analiza este partido con la evidencia de Stats AI. Respeta los vetos y separa la calidad de los datos de la probabilidad. Comprueba la vigencia antes de responder. Explica evidencias a favor y en contra, muestra, cuotas y conclusión por mercado. Consulta context.review y context.situation. Explica qué puede invalidar cada lectura y qué falta confirmar. Usa context para contrastar ataque, rival y posibles fallos. Mantén condicionales las estimaciones de jugadores. Si el encuentro empezó o la evidencia venció, abstente.';
+const guide='En NBA revisa primero availability. Si falta o no está en ok, abstente incluso en combinadas. Analiza este partido con la evidencia de Stats AI. Respeta los vetos y separa la calidad de los datos de la probabilidad. Comprueba la vigencia antes de responder. Explica evidencias a favor y en contra, muestra, cuotas y conclusión por mercado. Consulta context.review y context.situation. Explica qué puede invalidar cada lectura y qué falta confirmar. Usa context para contrastar ataque, rival y posibles fallos. Mantén condicionales las estimaciones de jugadores. Si el encuentro empezó o la evidencia venció, abstente.';
 const status={line_changed:'Cambió la línea',price_changed:'Cambió la cuota',same:'Coincide con el corte',unverified:'Sin confirmar'};
 const stamp=s=>Number.isFinite(when(s))?mxDay(when(s))+' · '+hourMX(when(s)):'Pendiente';
 const number=n=>Number.isFinite(n)?n.toFixed(2):'—';
@@ -80,7 +81,8 @@ function Report({report:r,refresh,now}) {
   const g=r.game;
   if (!g || when(g.start)<=now) return <p role="status">Partido iniciado o sin identificación única. Actualiza la consulta.</p>;
   const text=guide+'\n'+JSON.stringify(r);
-  const outdated=now-when(r.checkedAt)>=300000 || [r.live.at,r.live.contextAt].some(at=>at && now-when(at)>=(when(g.start)-now<=1800000?300000:900000));
+  const a=r.availability;
+  const outdated=(a?.status==='ok' && nbaState({...g,ids:a.ids,availability:a},now)!=='ok') || now-when(r.checkedAt)>=300000 || [r.live.at,r.live.contextAt].some(at=>at && now-when(at)>=(when(g.start)-now<=1800000?300000:900000));
   const copy=async()=>{
     try {await navigator.clipboard.writeText(text);setMessage('Copiado. Pega el informe en tu otro chat.');}
     catch {setMessage('Abre el informe completo y copia el texto manualmente.');}
@@ -95,6 +97,13 @@ function Report({report:r,refresh,now}) {
       <p>Consulta {stamp(r.checkedAt)} · Escaneo general {stamp(r.scanAt)} · CDMX</p>
       <div className="ma-callout"><b>{r.conclusion==='solo vetos'?'Todos los mercados evaluados fueron vetados':r.conclusion==='insuficiente'?'Evidencia insuficiente para aprobar un pronóstico':'Revisar cada mercado por separado'}</b>
         <p>{r.missing.join(' ')}</p></div>
+      {a && <section className="ma-callout">
+        <b>{a.status==='ok'?(a.startersListed?'Sin discrepancias · Titulares listados':'Provisional · Faltan titulares'):'En pausa · '+nbaReasons[a.status]}</b>
+        <p>{a.url?<a href={a.url} target="_blank" rel="noreferrer">Parte NBA</a>:'Parte NBA'} {stamp(a.officialAt)} · ESPN {stamp(a.espnAt)} · Sleeper {stamp(a.sleeperAt)} CDMX</p>
+        {a.teams.map((t,i)=><div key={t.id}><strong>{i?g.away:g.home}</strong>
+          {t.submitted===false?' · Sin parte enviado':t.players.filter(p=>p.issue).map((p,j)=>
+            <p key={j}>{p.name} · NBA {p.nba??'—'} · ESPN {p.espn??'—'} · Sleeper {p.sleeper??'—'}</p>)}</div>)}
+      </section>}
       {!!r.recent && <div className="ma-two">{r.recent.map((v,i)=><div key={i}><b>{i?g.away:g.home}</b>
         <p>{v?v.wins+' victorias en '+v.n+' partidos · '+number(v.averageScored)+' a favor y '+number(v.averageConceded)+' en contra por juego':'Forma pendiente'}</p>
         <p>{r.live.teams[i].injuryReports?.length??'Sin datos de'} reportes de lesiones</p>

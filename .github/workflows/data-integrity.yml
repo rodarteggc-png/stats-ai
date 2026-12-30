@@ -17,7 +17,8 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
+      - run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
       - name: Probar ausencias y trazabilidad
-        run: node --test scripts/analysis.test.mjs scripts/parlays.test.mjs scripts/dataIntegrity.test.mjs scripts/sportEvidence.test.mjs scripts/monitor.test.mjs scripts/teamXg.test.mjs scripts/performance.test.mjs scripts/challenger.test.mjs scripts/dataQuality.test.mjs scripts/marketStudy.test.mjs scripts/precision.test.mjs scripts/watchdog.test.mjs
+        run: node --test scripts/nbaAvailability.test.mjs scripts/analysis.test.mjs scripts/parlays.test.mjs scripts/dataIntegrity.test.mjs scripts/sportEvidence.test.mjs scripts/monitor.test.mjs scripts/teamXg.test.mjs scripts/performance.test.mjs scripts/challenger.test.mjs scripts/dataQuality.test.mjs scripts/marketStudy.test.mjs scripts/precision.test.mjs scripts/watchdog.test.mjs
       - name: Contrastar con fuentes deportivas reales
         run: npm run verify:real

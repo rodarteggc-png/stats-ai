@@ -1,5 +1,7 @@
 # MEMORIA A LARGO PLAZO: STATS-AI PRO
 
+[Fase 29 · Disponibilidad NBA y auditoría](docs/AUDITORIA_FASE_29.md) · Antes de presentar un pronóstico o parlay NBA, revisa `availability` en la API vigente. Si falta, venció o su estado difiere de `ok`, abstente y explica el motivo. En los últimos 30 minutos exige los dos quintetos. Antes, sin titulares, la lectura es provisional. En combinadas, descarta modelos NBA de más de tres horas. Conserva los vetos y separa el historial experimental.
+
 [Análisis individual para otra IA](docs/ANALISIS_IA.md) · Para pronósticos de un partido consulta [la API de análisis](https://stats-ai-pi.vercel.app/api/analysis) y aplica el protocolo de ocho apartados. Conserva los vetos y separa la probabilidad de la calidad de captura.
 
 [Guía de fase 10 para cualquier IA](docs/FASE_10.md) · Consulta del panel actual y protocolo propuesto para el modelo competidor.

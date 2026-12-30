@@ -1,3 +1,5 @@
+import {screenNba} from '../api/_lib/nbaAvailability.js';
+import {nbaState} from '../src/utils/nbaStatus.js';
 import {entryPrice,decimal} from '../src/utils/espnEvidence.js';
 import { prepareSlate, fresh } from '../src/services/sportEvidence.js';
 import { observedNumber, observedOdds, observedStake, probabilityPct, consensusLabel, settledProfit } from '../src/utils/observations.js';
@@ -4729,7 +4731,9 @@ export async function runAlertEngine(options = {}) {
   );
 
   if (monitorOnly && options.precisionIds) {
-    return prepareSlate({soccer:[],mlb:[],nba:nbaMatches,nfl:nflMatches,ncaaf:ncaafMatches});
+    const slate=await prepareSlate({soccer:[],mlb:[],nba:nbaMatches,nfl:nflMatches,ncaaf:ncaafMatches});
+    await screenNba(slate.eligible.nba);
+    return slate;
   }
 
   // 4. Inteligencia de Colegiados y Árbitros para Fútbol
@@ -4791,7 +4795,8 @@ export async function runAlertEngine(options = {}) {
     soccer: enrichedSoccer, mlb: enrichedMlb, nfl: enrichedNfl, ncaaf: enrichedNcaaf, nba: enrichedNba
   });
   if (excluded.length) console.log('Exclusiones por evidencia deportiva', JSON.stringify(excluded));
-  const allMatchesWithOdds = Object.values(eligible).flat();
+  const nbaReady=await screenNba(eligible.nba);
+  const allMatchesWithOdds = Object.values({...eligible,nba:nbaReady}).flat();
   try {
     if (!monitorOnly) await detectAndAlertSteamMoves(allMatchesWithOdds, isVipOnly);
   } catch (err) {
@@ -4813,7 +4818,7 @@ export async function runAlertEngine(options = {}) {
     mlbMatches: eligible.mlb,
     nflMatches: eligible.nfl,
     ncaafMatches: eligible.ncaaf,
-    nbaMatches: eligible.nba,
+    nbaMatches: nbaReady.filter(m=>nbaState(m.nbaCheck)==='ok'),
     maxPicksToSend,
     sentCache,
     isForce
@@ -4827,6 +4832,7 @@ export async function runAlertEngine(options = {}) {
       upcoming: groups[kind].length, eligible: eligible[kind].length,
       providers: [...new Set(eligible[kind].map(m => m.market?.sharpBookmaker || m.market?.provider || m.vegas?.provider).filter(Boolean))]
     }]));
+    coverage.nba.availability=eligible.nba.map(m=>({event:m.id,status:nbaState(m.nbaCheck)}));
     if (footballBridge) coverage.soccer.xgBridge=footballBridge;
     if (soccerRaw.missingBoards?.length) {
       coverage.soccer.missingBoards = soccerRaw.missingBoards;
@@ -4850,6 +4856,11 @@ export async function runAlertEngine(options = {}) {
       })
     : topSlate;
 
+  const checkedGame=pick=>nbaReady.find(m=>pick.id?.endsWith('-'+m.id))?.nbaCheck;
+  const currentNba=pick=>!pick.id?.startsWith('nba-') || nbaState(checkedGame(pick))==='ok';
+  const provisional=pick=>pick.id?.startsWith('nba-') && !checkedGame(pick)?.availability?.startersListed;
+  const lineupNote='NBA provisional · Faltan titulares. Volver a verificar antes del inicio.';
+  toSend=toSend.filter(currentNba);
   // Además, identificar TODAS las oportunidades con Unanimidad 3/3 (incluyendo las que no entraron al Top 6 de Telegram)
   // para guardarlas automáticamente en la Memoria de Auditoría y calificarlas contra resultados oficiales
   const allUnanimousOpps = approvedOpps.filter(opp => opp.consensus && opp.consensus.votesPassed === 3);
@@ -5099,12 +5110,13 @@ export async function runAlertEngine(options = {}) {
   // Consolida las selecciones en un único informe ejecutivo profesional con lenguaje natural, análisis táctico y estrategia de combinadas
   try {
     const aiReportText = await generateAiExecutiveReport(toSend, shiftBadge, cdmxDateFmt);
-    if (aiReportText) {
+    // Si caducó la revisión, descartar la síntesis y conservar el resto en el envío individual.
+    if (aiReportText && toSend.every(currentNba)) {
       // Racha del sistema UNA vez por turno (no va en cada pick).
       const systemStreakLine = getSystemStreakLine();
       const aiReportWithStreak = systemStreakLine ? `${aiReportText}\n\n${systemStreakLine}` : aiReportText;
       console.log('🤖 Enviando Dictamen Consolidado de IA Senior Tipster a Telegram...');
-      const reportOk = await sendTelegramMessage(aiReportWithStreak, isDryRun, targetChatId);
+      const reportOk = await sendTelegramMessage(toSend.some(provisional)?lineupNote+'\n'+aiReportWithStreak:aiReportWithStreak, isDryRun, targetChatId);
       if (reportOk) {
         aiExecutiveReportSent = true;
         for (const pick of toSend) {
@@ -5175,6 +5187,7 @@ export async function runAlertEngine(options = {}) {
 
   // PASO 4B: MODO DE RESPALDO RESILIENTE (Si la IA no estuvo disponible o falló, despachar en formato individual clásico)
   if (!aiExecutiveReportSent) {
+    toSend=toSend.filter(currentNba);
     if (toSend.length >= 2) {
       const summaryLines = toSend.map((p, idx) => {
         const isProp = isPlayerIndividualProp(p);
@@ -5191,6 +5204,7 @@ export async function runAlertEngine(options = {}) {
         ...(systemStreakLine ? [systemStreakLine] : []),
         ``,
         `📊 *RESUMEN DEL SLATE (${toSend.length} SELECCIONES ACTIVAS):*`,
+        ...(toSend.some(provisional)?[lineupNote]:[]),
         ...summaryLines,
         ``,
         `💼 _A continuación el análisis cuantitativo individual de cada selección: 👇_`
@@ -5200,6 +5214,7 @@ export async function runAlertEngine(options = {}) {
     }
 
     for (const pick of toSend) {
+      if (!currentNba(pick)) continue;
     let timeStr = 'Hoy';
     try {
       const gDate = new Date(pick.gameDate);
@@ -5304,6 +5319,7 @@ export async function runAlertEngine(options = {}) {
 
     const message = [
       headerTitle,
+      ...(provisional(pick)?[lineupNote]:[]),
       ``,
       `🏆 *${pick.sport}* | ${pick.league}`,
       `⚔️ *${pick.game}*`,
@@ -5342,6 +5358,7 @@ export async function runAlertEngine(options = {}) {
       consensusLines
     ].join('\n');
 
+    if (!currentNba(pick)) continue;
     const ok = await sendTelegramMessage(message, isDryRun, targetChatId);
     if (ok) {
       sentCount++;

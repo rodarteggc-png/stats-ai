@@ -1,5 +1,7 @@
 # Guía de parlays para el usuario y para cualquier IA
 
+[Fase 29 · Disponibilidad NBA y auditoría](AUDITORIA_FASE_29.md) · Antes de presentar un pronóstico o parlay NBA, revisa `availability` en la API vigente. Si falta, venció o su estado difiere de `ok`, abstente y explica el motivo. En los últimos 30 minutos exige los dos quintetos. Antes, sin titulares, la lectura es provisional. En combinadas, descarta modelos NBA de más de tres horas. Conserva los vetos y separa el historial experimental.
+
 ## Cómo consultar el piloto
 
 Abre [Parlays](https://stats-ai-pi.vercel.app/#parlays) o usa el chat privado autorizado de Telegram. Se muestran simulaciones previas al partido. El modelo aún se está evaluando. No se colocan apuestas ni se indica un importe.

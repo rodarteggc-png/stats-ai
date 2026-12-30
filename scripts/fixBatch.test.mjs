@@ -2,7 +2,8 @@
 // Cada test apunta a un gate/veto nuevo. Los tests de userFlows.test.mjs que
 // dependían del comportamiento viejo se actualizaron deliberadamente ahí
 // (bases NBA con ratingsSource 'live'; motivos de veto NBA en /futuro).
-import { test } from 'node:test';
+import { test, mock } from 'node:test';
+import {nbaSources} from '../api/_lib/nbaAvailability.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -326,7 +327,7 @@ test('C5: turno con candado activo se registra, avisa al VIP y no despacha', asy
 function nbaScoreboardMock(gameDate) {
   return {
     events: [{
-      id: 'nba-test-1', date: gameDate,
+      id: '1234567', date: gameDate,
       status: { type: { state: 'pre' } },
       competitions: [{
         competitors: [
@@ -339,11 +340,24 @@ function nbaScoreboardMock(gameDate) {
   };
 }
 
-async function runNbaDryRun({ withAi, gameDate = new Date(Date.now() + 2 * 3600000).toISOString(), scanWindow = { maxHoursAhead: 48 } }) {
+const mockStart=new Date(Math.floor(Date.now()/60000)*60000 + 2 * 3600000).toISOString();
+async function runNbaDryRun({ withAi, missingReport=false, gameDate = mockStart, scanWindow = { maxHoursAhead: 48 } }) {
   const calls = [];
+  const parts=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',
+    month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:true}).formatToParts(new Date(gameDate)).map(p=>[p.type,p.value]));
+  const report=mock.method(nbaSources,'officialReport',async()=>missingReport?null:({
+    at:Date.now(),games:[{date:[parts.month,parts.day,parts.year].join('/'),time:parts.hour+':'+parts.minute,
+      pair:'WAS@BOS',teams:{BOS:{submitted:true,players:[]},WAS:{submitted:true,players:[]}}}]
+  }));
   const handler = async (input, opts) => {
     const url = String(input);
     calls.push({ url, body: opts?.body ? JSON.parse(opts.body) : null });
+    if (url.includes('summary?event=1234567')) {
+      const teams=['1','2'].map((id,i)=>({team:{id},homeAway:i?'away':'home'}));
+      return okJson({header:{id:'1234567',competitions:[{id:'1234567',date:gameDate,
+        status:{type:{state:'pre',name:'STATUS_SCHEDULED'}},competitors:teams}]},
+        injuries:teams.map(({team})=>({team,injuries:[]}))});
+    }
     if (url.includes('generativelanguage.googleapis.com')) {
       return okJson({ candidates: [{ content: { parts: [{ text: '🧠 *DICTAMEN DEL ANALISTA IA — STATS-AI PRO*\nReporte de prueba.' }] } }] });
     }
@@ -403,12 +417,19 @@ async function runNbaDryRun({ withAi, gameDate = new Date(Date.now() + 2 * 36000
         runAlertEngine({ force: true, vip: true, sport: 'nba', skipAudit: true, dryRun: true, ...scanWindow })));
     return { result, calls, ledgerBefore, ledgerFile };
   } finally {
+    report.mock.restore();
     clearLiveNbaRatings();
     clearNbaRatingsCache();
     restoreFile(cacheFile, cacheBackup);
     restoreFile(shiftLog, logBackup);
   }
 }
+
+test('NBA sin parte no llega al resumen ni a IA aunque supere el resto de filtros',async()=>{
+  const {result,calls}=await runNbaDryRun({withAi:true,missingReport:true});
+  assert.equal(result.sentCount,0);
+  assert.ok(!calls.some(c=>c.url.includes('generativelanguage.googleapis.com')));
+});
 
 test('solo el VIP privado usa 12 horas sin ampliar el turno matutino', async (context) => {
   context.mock.timers.enable({ apis: ['Date'], now: new Date('2026-11-18T18:48:00Z') });

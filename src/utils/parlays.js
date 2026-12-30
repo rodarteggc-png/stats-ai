@@ -1,3 +1,4 @@
+import {nbaState,nbaReasons} from './nbaStatus.js';
 // Piloto prospectivo. Los precios de los mercados sencillos nunca son el precio del boleto.
 export const version = 'parlay-shadow-v1';
 export const day = 86400000;
@@ -126,6 +127,10 @@ export function currentTickets(feed,now=Date.now()) {
 // El modelo y la comprobación de mercado tienen relojes independientes.
 export function marketState(g,now) {
   if (!g || !fresh(g.observedAt,now) || !(when(g.start)>now)) return 'expired';
+  if (g.sport==='nba') {
+    const state=nbaState(g,now);
+    return state==='ok' && now-when(g.observedAt)>10800000?'nba_model':state;
+  }
   if (!spreadSport(g.sport)) return 'ok';
   const c=g.check, age=now-when(c?.at);
   if (when(c?.at)<when(g.observedAt) || !(age>=0 && age<(when(g.start)-now<=30*60000?5:15)*60000)) return 'unverified';
@@ -135,7 +140,7 @@ export function marketState(g,now) {
   return c.line===g.line?'ok':'moved';
 }
 
-export const reasons={expired:'datos vencidos o juego iniciado',changed:'cambio de evento u horario',
+export const reasons={...nbaReasons,nba_model:'modelo NBA de más de tres horas',expired:'datos vencidos o juego iniciado',changed:'cambio de evento u horario',
   moved:'cambió el hándicap',unverified:'hándicap sin confirmar',missing:'sin modelo compatible con el boleto original'};
 
 export function blockReason(t,games,now) {
@@ -174,6 +179,9 @@ export function quality(l,g,now) {
   const items=[(minutes>=60?Math.floor(minutes/60)+' h ':'')+minutes%60+' min desde el modelo'];
   if (l.sport==='football') items.push(g?.n?.length===2?'xG en '+g.n.join('/')+' partidos (local/visita)':'muestra pendiente');
   if (l.market==='spread') items.push(marketState(g,now)==='ok'?'hándicap revisado '+hourMX(when(g.check.at)):'hándicap pendiente');
+  if (l.sport==='nba') items.push(marketState(g,now)==='ok'?
+    'parte NBA '+hourMX(when(g.availability.officialAt))+' CDMX · '+(g.availability.startersListed?'titulares listados':'provisional, faltan titulares'):
+    'disponibilidad sin confirmar');
   if (l.sport==='mlb') items.push('abridores del corte');
   if ((l.sport==='nba' || l.market==='spread') && !probability(g?.alternative?.p)) items.push('sin referencia adicional');
   if (probability(g?.alternative?.p)) {

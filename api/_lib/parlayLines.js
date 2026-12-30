@@ -1,3 +1,4 @@
+import {verifyNba} from './nbaAvailability.js';
 import {espnBook,sameBook} from '../../src/utils/espnEvidence.js';
 import {ticketAudit,when,iso,spreadSport,fresh,diversify,currentTickets,blockReason,open,marketState} from '../../src/utils/parlays.js';
 
@@ -34,6 +35,7 @@ export function inspectLine(g,events,now) {
 export async function verifyLines(games,read=fetch,clock=Date.now) {
   const now=clock();
   const targets=games.filter(g=>spreadSport(g.sport) && when(g.start)>now && fresh(g.observedAt,now));
+  const nba=verifyNba(games,read,clock);
   const checks=new Map();
   await Promise.all(Object.entries(Object.groupBy(targets,endpoint)).map(async ([url,rows])=>{
     try {
@@ -47,7 +49,8 @@ export async function verifyLines(games,read=fetch,clock=Date.now) {
       for (const g of rows) checks.set(g.event,inspectLine(g,data.events,observed));
     } catch { /* Sin segunda lectura se suspende el mercado. */ }
   }));
-  return games.map(g=>spreadSport(g.sport)?{...g,check:checks.get(g.event)??null}:g);
+  const reviewed=await nba;
+  return reviewed.map(g=>spreadSport(g.sport)?{...g,check:checks.get(g.event)??null}:g);
 }
 
 export function splitBoard(feed,now) {

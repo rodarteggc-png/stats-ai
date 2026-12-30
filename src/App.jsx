@@ -1,3 +1,5 @@
+import {nbaGame,nbaState,nbaReasons} from './utils/nbaStatus.js';
+import {mxDay} from './utils/parlays.js';
 import MatchAnalysis from "./MatchAnalysis.jsx";
 import Parlays from "./Parlays.jsx";
 import Performance from "./Performance.jsx";
@@ -72,6 +74,23 @@ function SimulatorPrices({result,onSave}) {
   </section>;
 }
 
+async function checkBasketball(matches) {
+  const games=matches.map(nbaGame);
+  const dates=[...new Set(games.map(g=>mxDay(Date.parse(g.start))))];
+  const batches=await Promise.all(dates.map(async date=>{
+    try {
+      const response=await fetch('/api/analysis?availability=nba&date='+date,{cache:'no-store',signal:AbortSignal.timeout(15000)});
+      return response.ok?(await response.json()).checks??[]:[];
+    } catch { return []; }
+  }));
+  const checks=batches.flat();
+  return matches.filter((m,i)=>{
+    const availability=checks.find(a=>a.event===games[i].event);
+    m.nbaCheck={...games[i],availability};
+    return nbaState(m.nbaCheck)==='ok';
+  });
+}
+
 export default function App() {
   const [activeTab, setActiveTab] = useState(window.location.hash === "#analisis" ? "analisis" : window.location.hash === "#parlays" ? "parlays" : window.location.hash === "#inteligencia" ? "inteligencia" : "simulador");
   useEffect(() => {
@@ -105,7 +124,15 @@ export default function App() {
 
   // Radar State
   const [radarLoading, setRadarLoading] = useState(false);
-  const [radarResults, setRadarResults] = useState([]);
+  const [radarRows, setRadarResults] = useState([]);
+  const [nbaTime,setNbaTime]=useState(Date.now);
+  const [nbaHeld,setNbaHeld]=useState(0);
+  useEffect(()=>{
+    if (!radarRows.some(r=>r.match?.nbaCheck) && !analysisResult?.match?.nbaCheck) return;
+    const interval=setInterval(()=>setNbaTime(Date.now()),5000);
+    return ()=>clearInterval(interval);
+  },[radarRows,analysisResult]);
+  const radarResults=radarRows.filter(r=>!r.match?.nbaCheck || nbaState(r.match.nbaCheck,nbaTime)==='ok');
   const [radarDateRange, setRadarDateRange] = useState("hoy"); // hoy, manana, fin_de_semana
   const [radarFilter, setRadarFilter] = useState("all"); // "all" | "approved" | "unanimous" | "consensus"
   const [excludedCount, setExcludedCount] = useState(0);
@@ -505,9 +532,11 @@ export default function App() {
         }));
       }
       const { eligible, excluded } = await prepareSlate({[kind]:upcoming});
-      const activeSchedule = eligible[kind];
+      const activeSchedule=kind==='nba'?await checkBasketball(eligible.nba):eligible[kind];
+      setNbaHeld(eligible[kind].length-activeSchedule.length);
+      setNbaTime(Date.now());
       setRawScheduleCount(activeSchedule.length);
-      setExcludedCount(excluded.length);
+      setExcludedCount(excluded.length+eligible[kind].length-activeSchedule.length);
       if (kind === 'mlb') setDailyMlbProps(generateDailyMlbProps(activeSchedule));
 
       // Preparar lote de simulación asíncrona en segundo plano (Web Worker con fallback automático)
@@ -1663,6 +1692,9 @@ export default function App() {
       } else if (activeSport === 'nba') {
         backgroundColor = "#0b1329";
         accentColor = "#f59e0b";
+        if (!(await checkBasketball([matchData])).length)
+          throw new Error(nbaReasons[nbaState(matchData.nbaCheck)]??'Partido NBA sin verificar.');
+        setNbaTime(Date.now());
         const probs=matchData.probabilities;
         if (probs?.ratingsSource!=='live' || !fresh(matchData.ratingEvidence?.at,Date.now()))
           throw new Error('Faltan ratings NBA actuales de ambos equipos.');
@@ -2108,6 +2140,8 @@ export default function App() {
               )}
             </div>
 
+            {activeSport==='nba' && (nbaHeld>0 || radarRows.length>radarResults.length) &&
+              <p role="status">{nbaHeld} partidos NBA en pausa por disponibilidad. Consulta Análisis para ver el parte. Actualiza el radar si venció la revisión.</p>}
             {radarResults.length > 0 && (() => {
               const isApprovedRadarPick = (r) => {
                 if (!r) return false;
@@ -3122,7 +3156,8 @@ export default function App() {
               </div>
             )}
 
-            {analysisResult && !loading && (
+            {analysisResult?.match?.nbaCheck && nbaState(analysisResult.match.nbaCheck,nbaTime)!=="ok" && <p role="status">Revisión NBA vencida. Actualiza el análisis.</p>}
+            {analysisResult && !loading && (!analysisResult.match?.nbaCheck || nbaState(analysisResult.match.nbaCheck,nbaTime)==="ok") && (
               <div style={{ display: "flex", gap: 20, alignItems: "flex-start", flexWrap: "wrap" }}>
                 
                 {/* 1. MATCH CARD (EXPORTABLE) */}
