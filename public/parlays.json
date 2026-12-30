@@ -1,7 +1,7 @@
 {
   "version": "parlay-shadow-v1",
-  "asOf": "2026-12-30T20:07:34.399Z",
-  "revision": "34e9773cb1e3fdc8a42836f4d2cd93e5a6593dee",
+  "asOf": "2026-12-30T21:40:33.553Z",
+  "revision": "35ced6db8b974ce4a11eb9222888890be08ce78f",
   "mode": "experimental",
   "timezone": "America/Mexico_City",
   "coverage": {
@@ -44,11 +44,11 @@
           "8",
           "3"
         ],
-        "checkedAt": "2026-12-30T20:07:34.397Z",
-        "officialAt": "2026-12-30T20:00:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_03_00PM.pdf",
-        "espnAt": "2026-12-30T20:07:34.000Z",
-        "sleeperAt": "2026-12-30T20:07:33.219Z",
+        "checkedAt": "2026-12-30T21:40:33.550Z",
+        "officialAt": "2026-12-30T21:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_04_30PM.pdf",
+        "espnAt": "2026-12-30T21:40:33.000Z",
+        "sleeperAt": "2026-12-30T21:37:40.271Z",
         "teams": [
           {
             "id": "8",
@@ -169,7 +169,7 @@
       "oddsAt": "2026-12-30T01:00:09.240Z",
       "check": {
         "status": "observed",
-        "at": "2026-12-30T20:07:34.000Z",
+        "at": "2026-12-30T21:40:33.000Z",
         "event": "ncaaf-401874299",
         "start": "2026-12-31T00:30Z",
         "ids": [
@@ -211,11 +211,11 @@
           "28",
           "27"
         ],
-        "checkedAt": "2026-12-30T20:07:34.397Z",
-        "officialAt": "2026-12-30T20:00:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_03_00PM.pdf",
-        "espnAt": "2026-12-30T20:07:34.000Z",
-        "sleeperAt": "2026-12-30T20:07:33.219Z",
+        "checkedAt": "2026-12-30T21:40:33.551Z",
+        "officialAt": "2026-12-30T21:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_04_30PM.pdf",
+        "espnAt": "2026-12-30T21:40:33.000Z",
+        "sleeperAt": "2026-12-30T21:37:40.271Z",
         "teams": [
           {
             "id": "28",
@@ -370,11 +370,11 @@
           "4",
           "2"
         ],
-        "checkedAt": "2026-12-30T20:07:34.398Z",
-        "officialAt": "2026-12-30T20:00:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_03_00PM.pdf",
-        "espnAt": "2026-12-30T20:07:34.000Z",
-        "sleeperAt": "2026-12-30T20:07:33.219Z",
+        "checkedAt": "2026-12-30T21:40:33.552Z",
+        "officialAt": "2026-12-30T21:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_04_30PM.pdf",
+        "espnAt": "2026-12-30T21:40:33.000Z",
+        "sleeperAt": "2026-12-30T21:37:40.271Z",
         "teams": [
           {
             "id": "4",
@@ -467,11 +467,11 @@
           "21",
           "20"
         ],
-        "checkedAt": "2026-12-30T20:07:34.398Z",
-        "officialAt": "2026-12-30T20:00:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_03_00PM.pdf",
-        "espnAt": "2026-12-30T20:07:34.000Z",
-        "sleeperAt": "2026-12-30T20:07:33.219Z",
+        "checkedAt": "2026-12-30T21:40:33.552Z",
+        "officialAt": "2026-12-30T21:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_04_30PM.pdf",
+        "espnAt": "2026-12-30T21:40:33.000Z",
+        "sleeperAt": "2026-12-30T21:37:40.271Z",
         "teams": [
           {
             "id": "21",
@@ -507,6 +507,8 @@
               {
                 "name": "Joel Embiid",
                 "nba": "Out",
+                "espn": "Out",
+                "sleeper": "Out",
                 "issue": null
               },
               {
@@ -519,19 +521,15 @@
               {
                 "name": "LeBron James",
                 "nba": "Out",
+                "espn": "Out",
+                "sleeper": "Out",
                 "issue": null
-              },
-              {
-                "name": "Jaylen Brown",
-                "espn": "Day-To-Day",
-                "sleeper": "GTD",
-                "issue": "uncertain"
               }
             ]
           }
         ],
         "startersListed": false,
-        "status": "nba_uncertain"
+        "status": "ok"
       }
     },
     {
@@ -565,11 +563,11 @@
           "26",
           "18"
         ],
-        "checkedAt": "2026-12-30T20:07:34.398Z",
-        "officialAt": "2026-12-30T20:00:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_03_00PM.pdf",
-        "espnAt": "2026-12-30T20:07:34.000Z",
-        "sleeperAt": "2026-12-30T20:07:33.219Z",
+        "checkedAt": "2026-12-30T21:40:33.552Z",
+        "officialAt": "2026-12-30T21:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_04_30PM.pdf",
+        "espnAt": "2026-12-30T21:40:33.000Z",
+        "sleeperAt": "2026-12-30T21:37:40.271Z",
         "teams": [
           {
             "id": "26",
@@ -687,11 +685,11 @@
           "9",
           "10"
         ],
-        "checkedAt": "2026-12-30T20:07:34.398Z",
-        "officialAt": "2026-12-30T20:00:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_03_00PM.pdf",
-        "espnAt": "2026-12-30T20:07:34.000Z",
-        "sleeperAt": "2026-12-30T20:07:33.219Z",
+        "checkedAt": "2026-12-30T21:40:33.552Z",
+        "officialAt": "2026-12-30T21:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_04_30PM.pdf",
+        "espnAt": "2026-12-30T21:40:33.000Z",
+        "sleeperAt": "2026-12-30T21:37:40.271Z",
         "teams": [
           {
             "id": "9",
@@ -700,7 +698,6 @@
               {
                 "name": "Jimmy Butler III",
                 "nba": "Out",
-                "espn": "Out",
                 "sleeper": "Out",
                 "issue": null
               },
@@ -729,6 +726,13 @@
                 "issue": null
               },
               {
+                "name": "Gary Payton II",
+                "nba": "Questionable",
+                "espn": "Day-To-Day",
+                "sleeper": "GTD",
+                "issue": "uncertain"
+              },
+              {
                 "name": "Kristaps Porzingis",
                 "nba": "Out",
                 "issue": null
@@ -750,40 +754,53 @@
           },
           {
             "id": "10",
-            "submitted": false,
+            "submitted": true,
             "players": [
               {
-                "name": "Julian Phillips",
-                "espn": "Day-To-Day",
-                "sleeper": "DTD",
-                "issue": "uncertain"
+                "name": "Kevin Durant",
+                "nba": "Out",
+                "espn": "Out",
+                "sleeper": "Out",
+                "issue": null
               },
               {
                 "name": "Tari Eason",
+                "nba": "Questionable",
                 "espn": "Day-To-Day",
                 "sleeper": "GTD",
                 "issue": "uncertain"
+              },
+              {
+                "name": "Julian Phillips",
+                "nba": "Out",
+                "espn": "Day-To-Day",
+                "sleeper": "DTD",
+                "issue": "conflict"
+              },
+              {
+                "name": "Alperen Sengun",
+                "nba": "Questionable",
+                "espn": "Day-To-Day",
+                "sleeper": "GTD",
+                "issue": "uncertain"
+              },
+              {
+                "name": "Fred VanVleet",
+                "nba": "Out",
+                "espn": "Out",
+                "sleeper": "Out",
+                "issue": null
               }
             ]
           }
         ],
         "startersListed": false,
-        "status": "nba_pending"
+        "status": "nba_conflict"
       }
     }
   ],
   "tickets": [],
   "withdrawn": [
-    {
-      "id": "8dbfd6a7c479",
-      "date": "2026-12-30",
-      "end": "2026-12-30T20:15:00.000Z"
-    },
-    {
-      "id": "f0b58533562d",
-      "date": "2026-12-30",
-      "end": "2026-12-30T20:15:00.000Z"
-    },
     {
       "id": "01c21bf5bc4c",
       "date": "2027-01-01",
