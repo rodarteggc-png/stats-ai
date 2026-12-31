@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "season": 2026,
-  "generatedAt": "2026-12-30T09:37:22.774-06:00",
-  "generatedAtUtc": "2026-12-30T15:37:22.774Z",
+  "generatedAt": "2026-12-31T11:08:43.077-06:00",
+  "generatedAtUtc": "2026-12-31T17:08:43.077Z",
   "windowN": 5,
   "teams": {
     "atalanta": {
@@ -1269,8 +1269,8 @@
     "missingStats": 0,
     "missingBoards": 0,
     "statsErrors": 0,
-    "teamsRequested": 32,
-    "trackedTeams": 32,
+    "teamsRequested": 6,
+    "trackedTeams": 6,
     "teamsUpdated": 0,
     "teamsWithData": 0,
     "teamsWithCorners": 0,
@@ -1280,6 +1280,6 @@
     "coveragePct": 0,
     "pushRecommended": false
   },
-  "collectionDate": "2026-12-30",
+  "collectionDate": "2026-12-31",
   "provider": "api-sports"
 }
