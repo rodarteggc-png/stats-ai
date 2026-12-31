@@ -1,7 +1,7 @@
 {
   "version": "parlay-shadow-v1",
-  "asOf": "2026-12-31T19:52:41.473Z",
-  "revision": "c2f162d806dcad5ffee6e051801086202f0f0fd9",
+  "asOf": "2026-12-31T19:58:24.063Z",
+  "revision": "27bc29fef55b570d797e3b49f8b12b133fc0f712",
   "mode": "experimental",
   "timezone": "America/Mexico_City",
   "coverage": {
@@ -13,389 +13,6 @@
     "combinedQuotes": 0
   },
   "games": [
-    {
-      "alternative": {
-        "kind": "market",
-        "p": 0.8051051705566663
-      },
-      "event": "nba-401910227",
-      "sport": "nba",
-      "league": "nba",
-      "home": "Atlanta Hawks",
-      "away": "Milwaukee Bucks",
-      "ids": [
-        "1",
-        "15"
-      ],
-      "start": "2026-12-31T20:00Z",
-      "source": "espn-nba",
-      "observedAt": "2026-12-31T19:52:40.730Z",
-      "model": [
-        0.81,
-        null,
-        0.18999999999999995
-      ],
-      "book": "DraftKings",
-      "oddsAt": "2026-12-31T19:52:40.350Z",
-      "availability": {
-        "event": "nba-401910227",
-        "start": "2026-12-31T20:00Z",
-        "ids": [
-          "1",
-          "15"
-        ],
-        "checkedAt": "2026-12-31T19:52:41.471Z",
-        "officialAt": "2026-12-31T19:45:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_02_45PM.pdf",
-        "espnAt": "2026-12-31T19:52:41.000Z",
-        "sleeperAt": "2026-12-31T19:49:04.302Z",
-        "teams": [
-          {
-            "id": "1",
-            "submitted": true,
-            "players": [
-              {
-                "name": "Rafael Castro",
-                "nba": "Available",
-                "issue": null
-              },
-              {
-                "name": "RayJ Dennis",
-                "nba": "Available",
-                "issue": null
-              },
-              {
-                "name": "Mouhamed Gueye",
-                "nba": "Out",
-                "espn": "Out",
-                "sleeper": "Out",
-                "issue": null
-              },
-              {
-                "name": "Jalen Johnson",
-                "nba": "Out",
-                "espn": "Out",
-                "sleeper": "Out",
-                "issue": null
-              },
-              {
-                "name": "Jock Landale",
-                "nba": "Out",
-                "espn": "Out",
-                "sleeper": "Out",
-                "issue": null
-              },
-              {
-                "name": "Asa Newell",
-                "nba": "Out",
-                "espn": "Out",
-                "sleeper": "Out",
-                "issue": null
-              },
-              {
-                "name": "Henri Veesaar",
-                "nba": "Out",
-                "sleeper": "IR",
-                "issue": null
-              },
-              {
-                "name": "Aaron Wiggins",
-                "nba": "Out",
-                "espn": "Out",
-                "sleeper": "Out",
-                "issue": null
-              },
-              {
-                "name": "Jalen Wilson",
-                "nba": "Available",
-                "issue": null
-              }
-            ]
-          },
-          {
-            "id": "15",
-            "submitted": true,
-            "players": [
-              {
-                "name": "Jaime Jaquez Jr.",
-                "nba": "Out",
-                "espn": "Out",
-                "sleeper": "Out",
-                "issue": null
-              },
-              {
-                "name": "Kam Jones",
-                "nba": "Out",
-                "issue": null
-              },
-              {
-                "name": "Kyle Kuzma",
-                "nba": "Out",
-                "espn": "Out",
-                "sleeper": "Out",
-                "issue": null
-              },
-              {
-                "name": "Ryan Rollins",
-                "nba": "Out",
-                "espn": "Out",
-                "sleeper": "Out",
-                "issue": null
-              },
-              {
-                "name": "Myles Turner",
-                "nba": "Out",
-                "espn": "Out",
-                "sleeper": "Out",
-                "issue": null
-              }
-            ]
-          }
-        ],
-        "startersListed": false,
-        "status": "nba_lineup"
-      }
-    },
-    {
-      "alternative": {
-        "kind": "market",
-        "p": 0.7906272273699215
-      },
-      "event": "nba-401910228",
-      "sport": "nba",
-      "league": "nba",
-      "home": "Cleveland Cavaliers",
-      "away": "LA Clippers",
-      "ids": [
-        "5",
-        "12"
-      ],
-      "start": "2026-12-31T20:00Z",
-      "source": "espn-nba",
-      "observedAt": "2026-12-31T19:52:40.730Z",
-      "model": [
-        0.7040000000000001,
-        null,
-        0.29599999999999993
-      ],
-      "book": "DraftKings",
-      "oddsAt": "2026-12-31T19:52:40.350Z",
-      "availability": {
-        "event": "nba-401910228",
-        "start": "2026-12-31T20:00Z",
-        "ids": [
-          "5",
-          "12"
-        ],
-        "checkedAt": "2026-12-31T19:52:41.472Z",
-        "officialAt": "2026-12-31T19:45:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_02_45PM.pdf",
-        "espnAt": "2026-12-31T19:52:41.000Z",
-        "sleeperAt": "2026-12-31T19:49:04.302Z",
-        "teams": [
-          {
-            "id": "5",
-            "submitted": true,
-            "players": [
-              {
-                "name": "Zack Austin",
-                "nba": "Out",
-                "issue": null
-              },
-              {
-                "name": "Norchad Omier",
-                "nba": "Out",
-                "issue": null
-              },
-              {
-                "name": "Nae'Qwan Tomlin",
-                "nba": "Out",
-                "espn": "Out",
-                "sleeper": "Out",
-                "issue": null
-              },
-              {
-                "name": "Jaylon Tyson",
-                "nba": "Out",
-                "espn": "Out",
-                "sleeper": "Out",
-                "issue": null
-              },
-              {
-                "name": "Ernest Udeh Jr.",
-                "nba": "Out",
-                "issue": null
-              }
-            ]
-          },
-          {
-            "id": "12",
-            "submitted": true,
-            "players": [
-              {
-                "name": "Bradley Beal",
-                "nba": "Out",
-                "espn": "Out",
-                "sleeper": "Out",
-                "issue": null
-              },
-              {
-                "name": "Darius Garland",
-                "nba": "Available",
-                "issue": null
-              },
-              {
-                "name": "Nick Martinelli",
-                "nba": "Out",
-                "issue": null
-              },
-              {
-                "name": "Baba Miller",
-                "nba": "Out",
-                "espn": "Out",
-                "sleeper": "Out",
-                "issue": null
-              },
-              {
-                "name": "Jordan Miller",
-                "nba": "Out",
-                "espn": "Out",
-                "sleeper": "Out",
-                "issue": null
-              },
-              {
-                "name": "Keaton Wagler",
-                "nba": "Available",
-                "issue": null
-              }
-            ]
-          }
-        ],
-        "startersListed": false,
-        "status": "nba_lineup"
-      }
-    },
-    {
-      "alternative": {
-        "kind": "market",
-        "p": 0.5324675324675324
-      },
-      "event": "nba-401910229",
-      "sport": "nba",
-      "league": "nba",
-      "home": "Indiana Pacers",
-      "away": "Orlando Magic",
-      "ids": [
-        "11",
-        "19"
-      ],
-      "start": "2026-12-31T20:00Z",
-      "source": "espn-nba",
-      "observedAt": "2026-12-31T19:52:40.730Z",
-      "model": [
-        0.5589999999999999,
-        null,
-        0.44100000000000006
-      ],
-      "book": "DraftKings",
-      "oddsAt": "2026-12-31T19:52:40.350Z",
-      "availability": {
-        "event": "nba-401910229",
-        "start": "2026-12-31T20:00Z",
-        "ids": [
-          "11",
-          "19"
-        ],
-        "checkedAt": "2026-12-31T19:52:41.472Z",
-        "officialAt": "2026-12-31T19:45:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_02_45PM.pdf",
-        "espnAt": "2026-12-31T19:52:41.000Z",
-        "sleeperAt": "2026-12-31T19:49:04.302Z",
-        "teams": [
-          {
-            "id": "11",
-            "submitted": true,
-            "players": [
-              {
-                "name": "Tyrese Haliburton",
-                "nba": "Out",
-                "espn": "Out",
-                "sleeper": "Out",
-                "issue": null
-              },
-              {
-                "name": "Quenton Jackson",
-                "nba": "Out",
-                "espn": "Out",
-                "sleeper": "Out",
-                "issue": null
-              },
-              {
-                "name": "T.J. McConnell",
-                "nba": "Available",
-                "issue": null
-              },
-              {
-                "name": "Ben Sheppard",
-                "nba": "Out",
-                "espn": "Out",
-                "sleeper": "Out",
-                "issue": null
-              }
-            ]
-          },
-          {
-            "id": "19",
-            "submitted": true,
-            "players": [
-              {
-                "name": "Paolo Banchero",
-                "nba": "Out",
-                "espn": "Out",
-                "sleeper": "Out",
-                "issue": null
-              },
-              {
-                "name": "Goga Bitadze",
-                "nba": "Out",
-                "espn": "Out",
-                "sleeper": "IR",
-                "issue": null
-              },
-              {
-                "name": "Jonathan Isaac",
-                "nba": "Out",
-                "espn": "Out",
-                "sleeper": "Out",
-                "issue": null
-              },
-              {
-                "name": "Izaiyah Nelson",
-                "nba": "Out",
-                "sleeper": "Out",
-                "issue": null
-              },
-              {
-                "name": "Noah Penda",
-                "nba": "Out",
-                "espn": "Out",
-                "sleeper": "Out",
-                "issue": null
-              },
-              {
-                "name": "Franz Wagner",
-                "nba": "Out",
-                "espn": "Out",
-                "sleeper": "Out",
-                "issue": null
-              }
-            ]
-          }
-        ],
-        "startersListed": false,
-        "status": "nba_lineup"
-      }
-    },
     {
       "alternative": {
         "kind": "market",
@@ -427,11 +44,11 @@
           "23",
           "17"
         ],
-        "checkedAt": "2026-12-31T19:52:41.472Z",
+        "checkedAt": "2026-12-31T19:58:24.061Z",
         "officialAt": "2026-12-31T19:45:00.000Z",
         "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_02_45PM.pdf",
-        "espnAt": "2026-12-31T19:52:41.000Z",
-        "sleeperAt": "2026-12-31T19:49:04.302Z",
+        "espnAt": "2026-12-31T19:58:23.000Z",
+        "sleeperAt": "2026-12-31T19:49:03.817Z",
         "teams": [
           {
             "id": "23",
@@ -546,11 +163,11 @@
           "3",
           "13"
         ],
-        "checkedAt": "2026-12-31T19:52:41.472Z",
+        "checkedAt": "2026-12-31T19:58:24.062Z",
         "officialAt": "2026-12-31T19:45:00.000Z",
         "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_02_45PM.pdf",
-        "espnAt": "2026-12-31T19:52:41.000Z",
-        "sleeperAt": "2026-12-31T19:49:04.302Z",
+        "espnAt": "2026-12-31T19:58:23.000Z",
+        "sleeperAt": "2026-12-31T19:49:03.817Z",
         "teams": [
           {
             "id": "3",
@@ -676,11 +293,11 @@
           "25",
           "14"
         ],
-        "checkedAt": "2026-12-31T19:52:41.472Z",
+        "checkedAt": "2026-12-31T19:58:24.063Z",
         "officialAt": "2026-12-31T19:45:00.000Z",
         "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_02_45PM.pdf",
-        "espnAt": "2026-12-31T19:52:41.000Z",
-        "sleeperAt": "2026-12-31T19:49:04.302Z",
+        "espnAt": "2026-12-31T19:58:23.000Z",
+        "sleeperAt": "2026-12-31T19:49:03.817Z",
         "teams": [
           {
             "id": "25",
@@ -778,7 +395,7 @@
       "oddsAt": "2026-12-31T02:52:37.464Z",
       "check": {
         "status": "observed",
-        "at": "2026-12-31T19:52:41.000Z",
+        "at": "2026-12-31T19:58:23.000Z",
         "event": "nfl-401873156",
         "start": "2027-01-01T01:15Z",
         "ids": [
@@ -816,7 +433,7 @@
       "oddsAt": "2026-12-31T02:52:37.466Z",
       "check": {
         "status": "observed",
-        "at": "2026-12-31T19:52:41.000Z",
+        "at": "2026-12-31T19:58:23.000Z",
         "event": "ncaaf-401874431",
         "start": "2027-01-01T00:30Z",
         "ids": [
@@ -858,11 +475,11 @@
           "21",
           "18"
         ],
-        "checkedAt": "2026-12-31T19:52:41.472Z",
+        "checkedAt": "2026-12-31T19:58:24.063Z",
         "officialAt": "2026-12-31T19:45:00.000Z",
         "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_02_45PM.pdf",
-        "espnAt": "2026-12-31T19:52:41.000Z",
-        "sleeperAt": "2026-12-31T19:49:04.302Z",
+        "espnAt": "2026-12-31T19:58:23.000Z",
+        "sleeperAt": "2026-12-31T19:49:03.817Z",
         "teams": [
           {
             "id": "21",
@@ -1019,6 +636,11 @@
       "id": "b4d0459da996",
       "date": "2027-01-07",
       "end": "2027-01-07T20:00:00.000Z"
+    },
+    {
+      "id": "20766e5f2949",
+      "date": "2026-12-31",
+      "end": "2026-12-31T20:00:00.000Z"
     }
   ],
   "paused": [
@@ -1198,65 +820,6 @@
       "stake": null,
       "approved": false,
       "initial": 0.352222
-    },
-    {
-      "version": "parlay-shadow-v1",
-      "id": "20766e5f2949",
-      "revision": "4cd7cce8f7698ba972aab04f0f68a8679d66331e",
-      "date": "2026-12-31",
-      "kind": "nba",
-      "createdAt": "2026-12-31T19:20:26.443Z",
-      "legs": [
-        {
-          "event": "nba-401910227",
-          "sport": "nba",
-          "league": "nba",
-          "start": "2026-12-31T20:00Z",
-          "home": "Atlanta Hawks",
-          "away": "Milwaukee Bucks",
-          "source": "espn-nba",
-          "observedAt": "2026-12-31T19:52:40.730Z",
-          "ids": [
-            "1",
-            "15"
-          ],
-          "market": "winner",
-          "side": "home",
-          "line": null,
-          "p": 0.81,
-          "period": "incl_ot"
-        },
-        {
-          "event": "nba-401910229",
-          "sport": "nba",
-          "league": "nba",
-          "start": "2026-12-31T20:00Z",
-          "home": "Indiana Pacers",
-          "away": "Orlando Magic",
-          "source": "espn-nba",
-          "observedAt": "2026-12-31T19:52:40.730Z",
-          "ids": [
-            "11",
-            "19"
-          ],
-          "market": "winner",
-          "side": "home",
-          "line": null,
-          "p": 0.559,
-          "period": "incl_ot"
-        }
-      ],
-      "p": 0.45279,
-      "without": [
-        0.559,
-        0.81
-      ],
-      "method": "independence",
-      "offeredOdds": null,
-      "ev": null,
-      "stake": null,
-      "approved": false,
-      "initial": 0.45279
     }
   ],
   "diverse": {}
