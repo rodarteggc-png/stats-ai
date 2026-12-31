@@ -1,7 +1,7 @@
 {
   "version": "parlay-shadow-v1",
-  "asOf": "2026-12-31T19:58:24.063Z",
-  "revision": "27bc29fef55b570d797e3b49f8b12b133fc0f712",
+  "asOf": "2026-12-31T20:20:41.865Z",
+  "revision": "2fade43553f6c9c53e4ffbc2eca054cf6624dde2",
   "mode": "experimental",
   "timezone": "America/Mexico_City",
   "coverage": {
@@ -44,11 +44,11 @@
           "23",
           "17"
         ],
-        "checkedAt": "2026-12-31T19:58:24.061Z",
-        "officialAt": "2026-12-31T19:45:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_02_45PM.pdf",
-        "espnAt": "2026-12-31T19:58:23.000Z",
-        "sleeperAt": "2026-12-31T19:49:03.817Z",
+        "checkedAt": "2026-12-31T20:20:41.864Z",
+        "officialAt": "2026-12-31T20:15:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_03_15PM.pdf",
+        "espnAt": "2026-12-31T20:20:41.000Z",
+        "sleeperAt": "2026-12-31T20:19:06.502Z",
         "teams": [
           {
             "id": "23",
@@ -163,11 +163,11 @@
           "3",
           "13"
         ],
-        "checkedAt": "2026-12-31T19:58:24.062Z",
-        "officialAt": "2026-12-31T19:45:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_02_45PM.pdf",
-        "espnAt": "2026-12-31T19:58:23.000Z",
-        "sleeperAt": "2026-12-31T19:49:03.817Z",
+        "checkedAt": "2026-12-31T20:20:41.865Z",
+        "officialAt": "2026-12-31T20:15:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_03_15PM.pdf",
+        "espnAt": "2026-12-31T20:20:41.000Z",
+        "sleeperAt": "2026-12-31T20:19:06.502Z",
         "teams": [
           {
             "id": "3",
@@ -293,11 +293,11 @@
           "25",
           "14"
         ],
-        "checkedAt": "2026-12-31T19:58:24.063Z",
-        "officialAt": "2026-12-31T19:45:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_02_45PM.pdf",
-        "espnAt": "2026-12-31T19:58:23.000Z",
-        "sleeperAt": "2026-12-31T19:49:03.817Z",
+        "checkedAt": "2026-12-31T20:20:41.865Z",
+        "officialAt": "2026-12-31T20:15:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_03_15PM.pdf",
+        "espnAt": "2026-12-31T20:20:41.000Z",
+        "sleeperAt": "2026-12-31T20:19:06.502Z",
         "teams": [
           {
             "id": "25",
@@ -395,7 +395,7 @@
       "oddsAt": "2026-12-31T02:52:37.464Z",
       "check": {
         "status": "observed",
-        "at": "2026-12-31T19:58:23.000Z",
+        "at": "2026-12-31T20:20:41.000Z",
         "event": "nfl-401873156",
         "start": "2027-01-01T01:15Z",
         "ids": [
@@ -433,7 +433,7 @@
       "oddsAt": "2026-12-31T02:52:37.466Z",
       "check": {
         "status": "observed",
-        "at": "2026-12-31T19:58:23.000Z",
+        "at": "2026-12-31T20:20:41.000Z",
         "event": "ncaaf-401874431",
         "start": "2027-01-01T00:30Z",
         "ids": [
@@ -475,55 +475,80 @@
           "21",
           "18"
         ],
-        "checkedAt": "2026-12-31T19:58:24.063Z",
-        "officialAt": "2026-12-31T19:45:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_02_45PM.pdf",
-        "espnAt": "2026-12-31T19:58:23.000Z",
-        "sleeperAt": "2026-12-31T19:49:03.817Z",
+        "checkedAt": "2026-12-31T20:20:41.865Z",
+        "officialAt": "2026-12-31T20:15:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_03_15PM.pdf",
+        "espnAt": "2026-12-31T20:20:41.000Z",
+        "sleeperAt": "2026-12-31T20:19:06.502Z",
         "teams": [
           {
             "id": "21",
-            "submitted": false,
+            "submitted": true,
             "players": [
               {
-                "name": "Koa Peat",
+                "name": "Dillon Brooks",
+                "nba": "Out",
                 "espn": "Out",
                 "sleeper": "Out",
-                "issue": "uncertain"
+                "issue": null
               },
               {
-                "name": "Dillon Brooks",
+                "name": "Koa Peat",
+                "nba": "Out",
                 "espn": "Out",
                 "sleeper": "Out",
-                "issue": "uncertain"
+                "issue": null
               },
               {
                 "name": "Mark Williams",
+                "nba": "Out",
                 "espn": "Out",
                 "sleeper": "Out",
-                "issue": "uncertain"
+                "issue": null
               }
             ]
           },
           {
             "id": "18",
-            "submitted": false,
+            "submitted": true,
             "players": [
               {
-                "name": "Miles McBride",
+                "name": "OG Anunoby",
+                "nba": "Out",
                 "espn": "Out",
                 "sleeper": "Out",
+                "issue": null
+              },
+              {
+                "name": "Jalen Brunson",
+                "nba": "Questionable",
+                "espn": "Day-To-Day",
+                "sleeper": "GTD",
                 "issue": "uncertain"
               },
               {
                 "name": "Mohamed Diawara",
+                "nba": "Out",
                 "espn": "Out",
                 "sleeper": "Out",
-                "issue": "uncertain"
+                "issue": null
+              },
+              {
+                "name": "Miles McBride",
+                "nba": "Out",
+                "espn": "Out",
+                "sleeper": "Out",
+                "issue": null
+              },
+              {
+                "name": "Landry Shamet",
+                "nba": "Out",
+                "espn": "Out",
+                "sleeper": "Out",
+                "issue": null
               },
               {
                 "name": "Tyler Nickel",
-                "espn": "Day-To-Day",
                 "sleeper": "DTD",
                 "issue": "uncertain"
               }
@@ -531,7 +556,7 @@
           }
         ],
         "startersListed": false,
-        "status": "nba_pending"
+        "status": "nba_uncertain"
       }
     }
   ],
@@ -636,11 +661,6 @@
       "id": "b4d0459da996",
       "date": "2027-01-07",
       "end": "2027-01-07T20:00:00.000Z"
-    },
-    {
-      "id": "20766e5f2949",
-      "date": "2026-12-31",
-      "end": "2026-12-31T20:00:00.000Z"
     }
   ],
   "paused": [
