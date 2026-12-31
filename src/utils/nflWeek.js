@@ -74,7 +74,15 @@ export function getNflGameAnalysis(game, now = Date.now()) {
     confidence = isHeavySpread ? "MEDIA" : "BAJA";
   }
 
+  // El equipo que cubre la línea puede ser el menos probable de ganar el juego.
+  const homePick = pick.team === game.home.name;
+  const pickProbability = pickType === 'moneyline'
+    ? (homePick ? hWin : aWin)
+    : Number(homePick ? probs.homeCoverProb : probs.awayCoverProb);
   return {
+    pickProbability,
+    winner: hWin === aWin ? null : hWin > aWin ? game.home : game.away,
+    winProbability: Math.max(hWin, aWin),
     homeWin: hWin,
     awayWin: aWin,
     predictedSpread: probs.predictedSpread,

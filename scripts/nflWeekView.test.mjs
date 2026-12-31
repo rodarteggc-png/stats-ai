@@ -327,6 +327,9 @@ test('NFL semanal requiere datos de ambos equipos, temporada, hora y línea prev
   };
   const a = getNflGameAnalysis(game, now);
   assert.ok(a.pick && Math.abs(a.homeWin + a.awayWin - 100) < 0.1);
+  assert.equal(a.winner.abbr, "CIN");
+  assert.equal(a.pickProbability, a.homeWin);
+  assert.equal(a.winProbability, a.homeWin);
   assert.ok(getNflGameAnalysis({ ...game, vegas: { spread: 0 }, home: { ...game.home, turnoverDiff: 0 } }, now).pick);
   for (const change of [
     { gameDate: null }, { gameDate: new Date(now).toISOString() }, { isCompleted: true },
@@ -338,4 +341,23 @@ test('NFL semanal requiere datos de ambos equipos, temporada, hora y línea prev
     const result = getNflGameAnalysis({ ...game, ...change }, now);
     assert.ok(result.reason && !result.pick);
   }
+});
+
+test('Quiniela NFL distingue la victoria del visitante de la cobertura del local', () => {
+  // BUF @ MIA, consulta previa de la semana 17 del 31 de diciembre de 2026.
+  const now = Date.parse('2026-12-31T18:46:30Z');
+  const game = {
+    gameDate: '2027-01-03T18:00Z', seasonYear: 2026, gameStatus: 'STATUS_SCHEDULED',
+    home: { name: 'Miami Dolphins', abbr: 'MIA', statsSource: 'espn', season: 2026, ypp: 5.14, turnoverDiff: -3 },
+    away: { name: 'Buffalo Bills', abbr: 'BUF', statsSource: 'espn', season: 2026, ypp: 6.14, turnoverDiff: -8 },
+    hasRealSpread: true, hasRealTotal: true, vegas: { spread: 16.5, overUnder: 43.5 },
+    weather: { windMph: 10 }, oddsFetchedAt: '2026-12-31T18:46:16.417Z'
+  };
+  const result = getNflGameAnalysis(game, now);
+  assert.equal(result.winner.abbr, 'BUF');
+  assert.equal(result.winProbability, result.awayWin);
+  assert.equal(result.winProbability, 67.3);
+  assert.equal(result.pick.abbr, 'MIA');
+  assert.equal(result.pickProbability, 78.2);
+  assert.equal(getNflGameAnalysis({ ...game, isCompleted: true }, now).winProbability, undefined);
 });

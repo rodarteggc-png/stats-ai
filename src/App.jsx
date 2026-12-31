@@ -1,3 +1,4 @@
+import { NflPickOdds, NflQuiniela } from "./NflQuiniela.jsx";
 import { useNflWeek } from "./useNflWeek.js";
 import { getNflGameAnalysis } from "./utils/nflWeek.js";
 import {contextForSimulator} from './utils/modelContext.js';
@@ -2742,7 +2743,7 @@ export default function App() {
                 NFL por semana
               </h2>
               <p style={{ color: "#a8a29e", fontSize: 14, maxWidth: 600, margin: "0 auto 20px auto" }}>
-                Simulación previa al partido con datos de ESPN. Los porcentajes estiman quién gana el juego. El hándicap se evalúa aparte.
+                La confianza alta, media o baja califica la selección. Para tu quiniela, consulta la probabilidad de ganar sin hándicap.
               </p>
               
               <div style={{ display: "flex", justifyContent: "center", gap: 10, flexWrap: "wrap", marginBottom: 15 }}>
@@ -2797,7 +2798,8 @@ export default function App() {
             {nflWeekData?.games.length === 0 && <p role="status">ESPN no publicó partidos para esta semana.</p>}
 
             {nflWeekData?.games.length > 0 && (
-              <div style={{ display: "flex", flexDirection: "column", gap: 0, opacity: nflWeekLoading ? 0.55 : 1, transition: "opacity 0.3s" }}>
+              <div>
+                <NflQuiniela games={nflWeekData.games} analyses={weekAnalysis} />
                 {/* Header de la tabla */}
                 <div className="nfl-grid-header" style={{ gap: 0, background: "#1e293b", borderRadius: "12px 12px 0 0", padding: "12px 16px", fontWeight: 800, fontSize: 11, color: "#94a3b8", textTransform: "uppercase", letterSpacing: 0.5 }}>
                   <div>Partido</div>
@@ -2861,7 +2863,7 @@ export default function App() {
                         <span className="mobile-label">Local · {game.home.abbr}</span>
                         <div>
                           <div style={{ fontSize: 22, fontWeight: 900, color: homeWinColor }}>
-                            {analysis.homeWin.toFixed(0)}%
+                            {analysis.homeWin.toFixed(1)}%
                           </div>
                           <div style={{ fontSize: 12, color: "#94a3b8" }}>Elo {game.home.elo ?? '—'}</div>
                         </div>
@@ -2872,7 +2874,7 @@ export default function App() {
                         <span className="mobile-label">Visita · {game.away.abbr}</span>
                         <div>
                           <div style={{ fontSize: 22, fontWeight: 900, color: awayWinColor }}>
-                            {analysis.awayWin.toFixed(0)}%
+                            {analysis.awayWin.toFixed(1)}%
                           </div>
                           <div style={{ fontSize: 12, color: "#94a3b8" }}>Elo {game.away.elo ?? '—'}</div>
                         </div>
@@ -2942,6 +2944,7 @@ export default function App() {
                           <div style={{ fontSize: 12, color: confColor, fontWeight: 700, marginTop: 4 }}>
                             {analysis.confidence === "ALTA" ? "🔥 ALTA" : analysis.confidence === "MEDIA" ? "⚡ MEDIA" : "🔘 BAJA"}
                           </div>
+                          <NflPickOdds analysis={analysis} />
                         </div>
                       </div>
                     </div>
@@ -3002,8 +3005,9 @@ export default function App() {
                             const a = allAnalysis[i];
                             if (a.confidence !== "ALTA") return null;
                             return (
-                              <div key={g.id} style={{ fontSize: 13, color: "#e2e8f0", marginBottom: 4 }}>
-                                ✅ <b>{a.pick.team}</b> {a.pick.detail} ({a.pick.type}) | Línea: {g.hasRealSpread ? g.vegas.details : 'sin línea'}
+                              <div key={g.id} className="nfl-high-pick">
+                                <b>{a.pick.team}</b> {a.pick.detail} ({a.pick.type}) · {g.away.abbr} @ {g.home.abbr} · Línea {g.vegas.details}
+                                <NflPickOdds analysis={a} />
                               </div>
                             );
                           })}

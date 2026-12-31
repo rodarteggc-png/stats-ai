@@ -503,3 +503,47 @@ code {
   .nfl-week-status { margin-bottom: 10px; border-radius: 12px; }
   .nfl-week-select, .nfl-week-select + button { width: 100%; }
 }
+
+.nfl-pick-odds {
+  margin-top: 5px;
+  color: #cbd5e1;
+  font-size: 13px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+.nfl-winner, .nfl-quiniela-row b { color: #6ee7b7; }
+.nfl-high-pick {
+  border-top: 1px solid #334155;
+  padding: 10px 0;
+  color: #f1f5f9;
+  font-size: 14px;
+}
+.nfl-quiniela {
+  background: #0f172a;
+  border: 1px solid #334155;
+  border-radius: 12px;
+  padding: 0 16px;
+  margin-bottom: 18px;
+  color: #f1f5f9;
+}
+.nfl-quiniela summary {
+  padding: 15px 0;
+  font-weight: 700;
+  cursor: pointer;
+  color: #93c5fd;
+}
+.nfl-quiniela p {
+  color: #cbd5e1;
+  margin: 0 0 12px;
+  font-size: 14px;
+}
+.nfl-quiniela-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid #334155;
+  font-variant-numeric: tabular-nums;
+}
+.nfl-quiniela-row small { display: block; color: #94a3b8; }
