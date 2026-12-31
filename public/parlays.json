@@ -1,7 +1,7 @@
 {
   "version": "parlay-shadow-v1",
-  "asOf": "2026-12-31T22:35:42.463Z",
-  "revision": "8c19580b0e0ed01b259fd6b98cb276656b54cc1d",
+  "asOf": "2026-12-31T22:43:27.346Z",
+  "revision": "de9ff4abd286135255d645832d17b19b9c38bfb5",
   "mode": "experimental",
   "timezone": "America/Mexico_City",
   "coverage": {
@@ -44,11 +44,11 @@
           "23",
           "17"
         ],
-        "checkedAt": "2026-12-31T22:35:42.461Z",
+        "checkedAt": "2026-12-31T22:43:27.345Z",
         "officialAt": "2026-12-31T22:30:00.000Z",
         "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_05_30PM.pdf",
-        "espnAt": "2026-12-31T22:35:42.000Z",
-        "sleeperAt": "2026-12-31T22:29:15.225Z",
+        "espnAt": "2026-12-31T22:43:27.000Z",
+        "sleeperAt": "2026-12-31T22:39:16.049Z",
         "teams": [
           {
             "id": "23",
@@ -129,7 +129,7 @@
           }
         ],
         "startersListed": false,
-        "status": "nba_stale"
+        "status": "nba_lineup"
       }
     },
     {
@@ -163,11 +163,11 @@
           "3",
           "13"
         ],
-        "checkedAt": "2026-12-31T22:35:42.462Z",
+        "checkedAt": "2026-12-31T22:43:27.345Z",
         "officialAt": "2026-12-31T22:30:00.000Z",
         "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_05_30PM.pdf",
-        "espnAt": "2026-12-31T22:35:42.000Z",
-        "sleeperAt": "2026-12-31T22:29:15.225Z",
+        "espnAt": "2026-12-31T22:43:27.000Z",
+        "sleeperAt": "2026-12-31T22:39:16.049Z",
         "teams": [
           {
             "id": "3",
@@ -293,11 +293,11 @@
           "25",
           "14"
         ],
-        "checkedAt": "2026-12-31T22:35:42.462Z",
+        "checkedAt": "2026-12-31T22:43:27.346Z",
         "officialAt": "2026-12-31T22:30:00.000Z",
         "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_05_30PM.pdf",
-        "espnAt": "2026-12-31T22:35:42.000Z",
-        "sleeperAt": "2026-12-31T22:29:15.225Z",
+        "espnAt": "2026-12-31T22:43:27.000Z",
+        "sleeperAt": "2026-12-31T22:39:16.049Z",
         "teams": [
           {
             "id": "25",
@@ -395,7 +395,7 @@
       "oddsAt": "2026-12-31T02:52:37.464Z",
       "check": {
         "status": "observed",
-        "at": "2026-12-31T22:35:42.000Z",
+        "at": "2026-12-31T22:43:27.000Z",
         "event": "nfl-401873156",
         "start": "2027-01-01T01:15Z",
         "ids": [
@@ -433,7 +433,7 @@
       "oddsAt": "2026-12-31T02:52:37.466Z",
       "check": {
         "status": "observed",
-        "at": "2026-12-31T22:35:42.000Z",
+        "at": "2026-12-31T22:43:27.000Z",
         "event": "ncaaf-401874431",
         "start": "2027-01-01T00:30Z",
         "ids": [
@@ -475,11 +475,11 @@
           "21",
           "18"
         ],
-        "checkedAt": "2026-12-31T22:35:42.462Z",
+        "checkedAt": "2026-12-31T22:43:27.346Z",
         "officialAt": "2026-12-31T22:30:00.000Z",
         "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_05_30PM.pdf",
-        "espnAt": "2026-12-31T22:35:42.000Z",
-        "sleeperAt": "2026-12-31T22:29:15.225Z",
+        "espnAt": "2026-12-31T22:43:27.000Z",
+        "sleeperAt": "2026-12-31T22:39:16.049Z",
         "teams": [
           {
             "id": "21",
