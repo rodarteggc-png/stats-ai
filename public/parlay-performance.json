@@ -415,13 +415,39 @@
           "count": 2
         }
       ]
+    },
+    "2026-12-31": {
+      "tickets": 3,
+      "games": 3,
+      "total": 6,
+      "unique": 3,
+      "shared": [
+        {
+          "event": "nba-401910233",
+          "home": "Oklahoma City Thunder",
+          "away": "Miami Heat",
+          "count": 2
+        },
+        {
+          "event": "ncaaf-401874431",
+          "home": "Missouri Tigers",
+          "away": "Baylor Bears",
+          "count": 2
+        },
+        {
+          "event": "nfl-401873156",
+          "home": "Cincinnati Bengals",
+          "away": "Baltimore Ravens",
+          "count": 2
+        }
+      ]
     }
   },
   "total": {
-    "registered": 83,
+    "registered": 86,
     "confirmed": 83,
     "settled": 60,
-    "pending": 23,
+    "pending": 26,
     "wins": 39,
     "losses": 21,
     "hitRate": 0.65,
@@ -461,10 +487,10 @@
       "roi": null
     },
     "nba+ncaaf": {
-      "registered": 6,
+      "registered": 7,
       "confirmed": 6,
       "settled": 5,
-      "pending": 1,
+      "pending": 2,
       "wins": 2,
       "losses": 3,
       "hitRate": 0.4,
@@ -475,10 +501,10 @@
       "roi": null
     },
     "ncaaf+nfl": {
-      "registered": 3,
+      "registered": 4,
       "confirmed": 3,
       "settled": 3,
-      "pending": 0,
+      "pending": 1,
       "wins": 1,
       "losses": 2,
       "hitRate": 0.3333333333333333,
@@ -489,10 +515,10 @@
       "roi": null
     },
     "nba+nfl": {
-      "registered": 4,
+      "registered": 5,
       "confirmed": 4,
       "settled": 4,
-      "pending": 0,
+      "pending": 1,
       "wins": 2,
       "losses": 2,
       "hitRate": 0.5,
@@ -589,10 +615,10 @@
       "roi": null
     },
     "mixed": {
-      "registered": 27,
+      "registered": 30,
       "confirmed": 27,
       "settled": 25,
-      "pending": 2,
+      "pending": 5,
       "wins": 16,
       "losses": 9,
       "hitRate": 0.64,
