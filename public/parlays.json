@@ -1,7 +1,7 @@
 {
   "version": "parlay-shadow-v1",
-  "asOf": "2026-12-31T00:58:31.093Z",
-  "revision": "ee77616ab2fc0d4ac3db02e7961b049b968d1a96",
+  "asOf": "2026-12-31T01:35:31.955Z",
+  "revision": "dcdf199412d6697d0ca159540a3d0bc64eab36fd",
   "mode": "experimental",
   "timezone": "America/Mexico_City",
   "coverage": {
@@ -21,7 +21,7 @@
       "away": "Everton",
       "start": "2027-01-01T20:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-31T00:53:30.771Z",
+      "observedAt": "2026-12-31T00:59:20.178Z",
       "model": [
         0.52155,
         0.23727,
@@ -62,7 +62,7 @@
       "away": "Genoa",
       "start": "2027-01-02T11:30:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-31T00:53:30.771Z",
+      "observedAt": "2026-12-31T00:59:20.178Z",
       "model": [
         0.39883,
         0.26721,
@@ -103,7 +103,7 @@
       "away": "Manchester United",
       "start": "2027-01-02T12:30:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-31T00:53:30.771Z",
+      "observedAt": "2026-12-31T00:59:20.178Z",
       "model": [
         0.40085,
         0.22939,
@@ -144,7 +144,7 @@
       "away": "Atlético Madrid",
       "start": "2027-01-02T13:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-31T00:53:30.771Z",
+      "observedAt": "2026-12-31T00:59:20.178Z",
       "model": [
         0.36339,
         0.24247,
@@ -185,7 +185,7 @@
       "away": "Lazio",
       "start": "2027-01-02T14:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-31T00:53:30.771Z",
+      "observedAt": "2026-12-31T00:59:20.178Z",
       "model": [
         0.44315,
         0.23747,
@@ -226,7 +226,7 @@
       "away": "Venezia",
       "start": "2027-01-02T14:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-31T00:53:30.771Z",
+      "observedAt": "2026-12-31T00:59:20.178Z",
       "model": [
         0.29199,
         0.25303,
@@ -267,7 +267,7 @@
       "away": "Ipswich Town",
       "start": "2027-01-02T15:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-31T00:53:30.771Z",
+      "observedAt": "2026-12-31T00:59:20.178Z",
       "model": [
         0.5472,
         0.22046,
@@ -308,7 +308,7 @@
       "away": "Crystal Palace",
       "start": "2027-01-02T15:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-31T00:53:30.771Z",
+      "observedAt": "2026-12-31T00:59:20.178Z",
       "model": [
         0.53161,
         0.22142,
@@ -349,7 +349,7 @@
       "away": "Coventry City",
       "start": "2027-01-02T15:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-31T00:53:30.771Z",
+      "observedAt": "2026-12-31T00:59:20.178Z",
       "model": [
         0.5542,
         0.19888,
@@ -390,7 +390,7 @@
       "away": "Fulham",
       "start": "2027-01-02T15:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-31T00:53:30.771Z",
+      "observedAt": "2026-12-31T00:59:20.178Z",
       "model": [
         0.62337,
         0.18876,
@@ -431,7 +431,7 @@
       "away": "Hull City",
       "start": "2027-01-02T15:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-31T00:53:30.771Z",
+      "observedAt": "2026-12-31T00:59:20.178Z",
       "model": [
         0.4896,
         0.25202,
@@ -472,7 +472,7 @@
       "away": "Valencia",
       "start": "2027-01-02T15:15:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-31T00:53:30.771Z",
+      "observedAt": "2026-12-31T00:59:20.178Z",
       "model": [
         0.26167,
         0.26303,
@@ -513,7 +513,7 @@
       "away": "Olympique de Marseille",
       "start": "2027-01-02T16:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-31T00:53:30.771Z",
+      "observedAt": "2026-12-31T00:59:20.178Z",
       "model": [
         0.39774,
         0.22975,
@@ -554,7 +554,7 @@
       "away": "Frosinone",
       "start": "2027-01-02T17:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-31T00:53:30.771Z",
+      "observedAt": "2026-12-31T00:59:20.178Z",
       "model": [
         0.41473,
         0.20657,
@@ -595,7 +595,7 @@
       "away": "Aston Villa",
       "start": "2027-01-02T17:30:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-31T00:53:30.771Z",
+      "observedAt": "2026-12-31T00:59:20.178Z",
       "model": [
         0.35016,
         0.2176,
@@ -636,7 +636,7 @@
       "away": "Osasuna",
       "start": "2027-01-02T17:30:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-31T00:53:30.771Z",
+      "observedAt": "2026-12-31T00:59:20.178Z",
       "model": [
         0.33362,
         0.2425,
@@ -677,7 +677,7 @@
       "away": "AC Milan",
       "start": "2027-01-02T19:45:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-31T00:53:30.771Z",
+      "observedAt": "2026-12-31T00:59:20.178Z",
       "model": [
         0.32964,
         0.2564,
@@ -718,7 +718,7 @@
       "away": "OGC Nice",
       "start": "2027-01-02T20:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-31T00:53:30.771Z",
+      "observedAt": "2026-12-31T00:59:20.178Z",
       "model": [
         0.40076,
         0.25245,
@@ -759,7 +759,7 @@
       "away": "AJ Auxerre",
       "start": "2027-01-02T20:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-31T00:53:30.771Z",
+      "observedAt": "2026-12-31T00:59:20.178Z",
       "model": [
         0.62362,
         0.20209,
@@ -800,7 +800,7 @@
       "away": "Angers",
       "start": "2027-01-02T20:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-31T00:53:30.771Z",
+      "observedAt": "2026-12-31T00:59:20.178Z",
       "model": [
         0.491,
         0.24541,
@@ -841,7 +841,7 @@
       "away": "Stade Rennais",
       "start": "2027-01-02T20:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-31T00:53:30.771Z",
+      "observedAt": "2026-12-31T00:59:20.178Z",
       "model": [
         0.34971,
         0.2407,
@@ -882,7 +882,7 @@
       "away": "FC Barcelona",
       "start": "2027-01-02T20:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-31T00:53:30.771Z",
+      "observedAt": "2026-12-31T00:59:20.178Z",
       "model": [
         0.19035,
         0.19431,
@@ -923,7 +923,7 @@
       "away": "Santa Clara",
       "start": "2027-01-02T20:30:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-31T00:53:30.771Z",
+      "observedAt": "2026-12-31T00:59:20.178Z",
       "model": [
         0.45548,
         0.23529,
@@ -964,7 +964,7 @@
       "away": "Sassuolo",
       "start": "2027-01-03T11:30:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-31T00:53:30.771Z",
+      "observedAt": "2026-12-31T00:59:20.178Z",
       "model": [
         0.5651,
         0.19644,
@@ -1005,7 +1005,7 @@
       "away": "Newcastle United",
       "start": "2027-01-03T14:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-31T00:53:30.771Z",
+      "observedAt": "2026-12-31T00:59:20.178Z",
       "model": [
         0.52848,
         0.23187,
@@ -1046,7 +1046,7 @@
       "away": "Lecce",
       "start": "2027-01-03T14:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-31T00:53:30.771Z",
+      "observedAt": "2026-12-31T00:59:20.178Z",
       "model": [
         0.41314,
         0.254,
@@ -1087,7 +1087,7 @@
       "away": "RC Strasbourg",
       "start": "2027-01-03T16:15:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-31T00:53:30.771Z",
+      "observedAt": "2026-12-31T00:59:20.178Z",
       "model": [
         0.32613,
         0.25059,
@@ -1128,7 +1128,7 @@
       "away": "Tottenham Hotspur",
       "start": "2027-01-03T16:30:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-31T00:53:30.771Z",
+      "observedAt": "2026-12-31T00:59:20.178Z",
       "model": [
         0.40926,
         0.24907,
@@ -1169,7 +1169,7 @@
       "away": "Juventus",
       "start": "2027-01-03T19:45:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-31T00:53:30.771Z",
+      "observedAt": "2026-12-31T00:59:20.178Z",
       "model": [
         0.27508,
         0.24309,
@@ -1210,7 +1210,7 @@
       "away": "Monza",
       "start": "2027-01-05T17:30:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-31T00:53:30.771Z",
+      "observedAt": "2026-12-31T00:59:20.178Z",
       "model": [
         0.30148,
         0.23464,
@@ -1251,7 +1251,7 @@
       "away": "AS Roma",
       "start": "2027-01-05T17:30:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-31T00:53:30.771Z",
+      "observedAt": "2026-12-31T00:59:20.178Z",
       "model": [
         0.33776,
         0.22614,
@@ -1292,7 +1292,7 @@
       "away": "Brentford",
       "start": "2027-01-05T19:30:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-31T00:53:30.771Z",
+      "observedAt": "2026-12-31T00:59:20.178Z",
       "model": [
         0.43046,
         0.22069,
@@ -1333,7 +1333,7 @@
       "away": "Bournemouth",
       "start": "2027-01-05T19:30:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-31T00:53:30.771Z",
+      "observedAt": "2026-12-31T00:59:20.178Z",
       "model": [
         0.46441,
         0.21953,
@@ -1374,7 +1374,7 @@
       "away": "Aston Villa",
       "start": "2027-01-05T19:30:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-31T00:53:30.771Z",
+      "observedAt": "2026-12-31T00:59:20.178Z",
       "model": [
         0.30409,
         0.22413,
@@ -1415,7 +1415,7 @@
       "away": "Hull City",
       "start": "2027-01-05T19:30:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-31T00:53:30.771Z",
+      "observedAt": "2026-12-31T00:59:20.178Z",
       "model": [
         0.58708,
         0.21778,
@@ -1456,7 +1456,7 @@
       "away": "Fiorentina",
       "start": "2027-01-05T19:45:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-31T00:53:30.771Z",
+      "observedAt": "2026-12-31T00:59:20.178Z",
       "model": [
         0.29713,
         0.27061,
@@ -1497,7 +1497,7 @@
       "away": "Liverpool FC",
       "start": "2027-01-05T20:15:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-31T00:53:30.771Z",
+      "observedAt": "2026-12-31T00:59:20.178Z",
       "model": [
         0.31021,
         0.2276,
@@ -1538,7 +1538,7 @@
       "away": "Torino",
       "start": "2027-01-06T11:30:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-31T00:53:30.771Z",
+      "observedAt": "2026-12-31T00:59:20.178Z",
       "model": [
         0.50936,
         0.24632,
@@ -1579,7 +1579,7 @@
       "away": "Bologna",
       "start": "2027-01-06T14:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-31T00:53:30.771Z",
+      "observedAt": "2026-12-31T00:59:20.178Z",
       "model": [
         0.46801,
         0.21872,
@@ -1620,7 +1620,7 @@
       "away": "Parma",
       "start": "2027-01-06T14:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-31T00:53:30.771Z",
+      "observedAt": "2026-12-31T00:59:20.178Z",
       "model": [
         0.44781,
         0.2377,
@@ -1661,7 +1661,7 @@
       "away": "Chelsea",
       "start": "2027-01-06T19:30:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-31T00:53:30.771Z",
+      "observedAt": "2026-12-31T00:59:20.178Z",
       "model": [
         0.1617,
         0.20913,
@@ -1702,7 +1702,7 @@
       "away": "Tottenham Hotspur",
       "start": "2027-01-06T19:30:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-31T00:53:30.771Z",
+      "observedAt": "2026-12-31T00:59:20.178Z",
       "model": [
         0.18668,
         0.19338,
@@ -1743,7 +1743,7 @@
       "away": "Coventry City",
       "start": "2027-01-06T19:30:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-31T00:53:30.771Z",
+      "observedAt": "2026-12-31T00:59:20.178Z",
       "model": [
         0.41235,
         0.23705,
@@ -1784,7 +1784,7 @@
       "away": "Inter",
       "start": "2027-01-06T19:45:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-31T00:53:30.771Z",
+      "observedAt": "2026-12-31T00:59:20.178Z",
       "model": [
         0.3393,
         0.207,
@@ -1825,7 +1825,7 @@
       "away": "Manchester City",
       "start": "2027-01-06T20:15:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-31T00:53:30.771Z",
+      "observedAt": "2026-12-31T00:59:20.178Z",
       "model": [
         0.42505,
         0.25175,
@@ -1866,7 +1866,7 @@
       "away": "Udinese",
       "start": "2027-01-07T17:30:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-31T00:53:30.771Z",
+      "observedAt": "2026-12-31T00:59:20.178Z",
       "model": [
         0.25186,
         0.24225,
@@ -1907,7 +1907,7 @@
       "away": "Newcastle United",
       "start": "2027-01-07T20:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2026-12-31T00:53:30.771Z",
+      "observedAt": "2026-12-31T00:59:20.178Z",
       "model": [
         0.51503,
         0.23017,
@@ -1971,11 +1971,11 @@
           "21",
           "20"
         ],
-        "checkedAt": "2026-12-31T00:58:31.091Z",
-        "officialAt": "2026-12-31T00:45:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_07_45PM.pdf",
-        "espnAt": "2026-12-31T00:58:30.000Z",
-        "sleeperAt": "2026-12-31T00:57:53.791Z",
+        "checkedAt": "2026-12-31T01:35:31.951Z",
+        "officialAt": "2026-12-31T01:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_08_30PM.pdf",
+        "espnAt": "2026-12-31T01:35:31.000Z",
+        "sleeperAt": "2026-12-31T01:27:55.846Z",
         "teams": [
           {
             "id": "21",
@@ -1993,6 +1993,11 @@
                 "nba": "Out",
                 "espn": "Out",
                 "sleeper": "Out",
+                "issue": null
+              },
+              {
+                "name": "Duop Reath",
+                "nba": "Out",
                 "issue": null
               },
               {
@@ -2033,7 +2038,7 @@
           }
         ],
         "startersListed": false,
-        "status": "ok"
+        "status": "nba_stale"
       }
     },
     {
@@ -2052,14 +2057,14 @@
       ],
       "start": "2026-12-31T02:00Z",
       "source": "espn-nba",
-      "observedAt": "2026-12-31T00:35:35.005Z",
+      "observedAt": "2026-12-31T01:35:29.670Z",
       "model": [
         0.397,
         null,
         0.603
       ],
-      "book": "DraftKings",
-      "oddsAt": "2026-12-31T00:35:34.196Z",
+      "book": "Draft Kings",
+      "oddsAt": "2026-12-31T01:35:28.872Z",
       "availability": {
         "event": "nba-401910224",
         "start": "2026-12-31T02:00Z",
@@ -2067,11 +2072,11 @@
           "26",
           "18"
         ],
-        "checkedAt": "2026-12-31T00:58:31.092Z",
-        "officialAt": "2026-12-31T00:45:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_07_45PM.pdf",
-        "espnAt": "2026-12-31T00:58:30.000Z",
-        "sleeperAt": "2026-12-31T00:57:53.791Z",
+        "checkedAt": "2026-12-31T01:35:31.952Z",
+        "officialAt": "2026-12-31T01:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_08_30PM.pdf",
+        "espnAt": "2026-12-31T01:35:31.000Z",
+        "sleeperAt": "2026-12-31T01:27:55.846Z",
         "teams": [
           {
             "id": "26",
@@ -2091,10 +2096,10 @@
               },
               {
                 "name": "Jaxson Hayes",
-                "nba": "Questionable",
-                "espn": "Day-To-Day",
-                "sleeper": "GTD",
-                "issue": "uncertain"
+                "nba": "Out",
+                "espn": "Out",
+                "sleeper": "Out",
+                "issue": null
               },
               {
                 "name": "Chucky Hepburn",
@@ -2189,11 +2194,11 @@
           "9",
           "10"
         ],
-        "checkedAt": "2026-12-31T00:58:31.092Z",
-        "officialAt": "2026-12-31T00:45:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_07_45PM.pdf",
-        "espnAt": "2026-12-31T00:58:30.000Z",
-        "sleeperAt": "2026-12-31T00:57:53.791Z",
+        "checkedAt": "2026-12-31T01:35:31.954Z",
+        "officialAt": "2026-12-31T01:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_08_30PM.pdf",
+        "espnAt": "2026-12-31T01:35:31.000Z",
+        "sleeperAt": "2026-12-31T01:27:55.846Z",
         "teams": [
           {
             "id": "9",
@@ -2202,6 +2207,7 @@
               {
                 "name": "Jimmy Butler III",
                 "nba": "Out",
+                "espn": "Out",
                 "sleeper": "Out",
                 "issue": null
               },
@@ -2243,10 +2249,9 @@
               },
               {
                 "name": "Will Richard",
-                "nba": "Questionable",
-                "espn": "Day-To-Day",
+                "nba": "Available",
                 "sleeper": "GTD",
-                "issue": "uncertain"
+                "issue": "conflict"
               },
               {
                 "name": "Anthony Davis",
@@ -2333,11 +2338,11 @@
           "30",
           "24"
         ],
-        "checkedAt": "2026-12-31T00:58:31.092Z",
-        "officialAt": "2026-12-31T00:45:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_07_45PM.pdf",
-        "espnAt": "2026-12-31T00:58:30.000Z",
-        "sleeperAt": "2026-12-31T00:57:53.791Z",
+        "checkedAt": "2026-12-31T01:35:31.954Z",
+        "officialAt": "2026-12-31T01:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_08_30PM.pdf",
+        "espnAt": "2026-12-31T01:35:31.000Z",
+        "sleeperAt": "2026-12-31T01:27:55.846Z",
         "teams": [
           {
             "id": "30",
@@ -2438,11 +2443,11 @@
           "1",
           "15"
         ],
-        "checkedAt": "2026-12-31T00:58:31.092Z",
-        "officialAt": "2026-12-31T00:45:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_07_45PM.pdf",
-        "espnAt": "2026-12-31T00:58:30.000Z",
-        "sleeperAt": "2026-12-31T00:57:53.791Z",
+        "checkedAt": "2026-12-31T01:35:31.954Z",
+        "officialAt": "2026-12-31T01:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_08_30PM.pdf",
+        "espnAt": "2026-12-31T01:35:31.000Z",
+        "sleeperAt": "2026-12-31T01:27:55.846Z",
         "teams": [
           {
             "id": "1",
@@ -2575,11 +2580,11 @@
           "5",
           "12"
         ],
-        "checkedAt": "2026-12-31T00:58:31.093Z",
-        "officialAt": "2026-12-31T00:45:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_07_45PM.pdf",
-        "espnAt": "2026-12-31T00:58:30.000Z",
-        "sleeperAt": "2026-12-31T00:57:53.791Z",
+        "checkedAt": "2026-12-31T01:35:31.954Z",
+        "officialAt": "2026-12-31T01:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-30_08_30PM.pdf",
+        "espnAt": "2026-12-31T01:35:31.000Z",
+        "sleeperAt": "2026-12-31T01:27:55.846Z",
         "teams": [
           {
             "id": "5",
@@ -2685,7 +2690,7 @@
           "home": "Leeds United",
           "away": "Everton",
           "source": "bzzoiro",
-          "observedAt": "2026-12-31T00:53:30.771Z",
+          "observedAt": "2026-12-31T00:59:20.178Z",
           "ids": [
             19,
             20
@@ -2704,7 +2709,7 @@
           "home": "Leeds United",
           "away": "Everton",
           "source": "bzzoiro",
-          "observedAt": "2026-12-31T00:53:30.771Z",
+          "observedAt": "2026-12-31T00:59:20.178Z",
           "ids": [
             19,
             20
@@ -2773,7 +2778,7 @@
           "home": "Arsenal",
           "away": "Ipswich Town",
           "source": "bzzoiro",
-          "observedAt": "2026-12-31T00:53:30.771Z",
+          "observedAt": "2026-12-31T00:59:20.178Z",
           "ids": [
             18,
             200
@@ -2792,7 +2797,7 @@
           "home": "Liverpool FC",
           "away": "Coventry City",
           "source": "bzzoiro",
-          "observedAt": "2026-12-31T00:53:30.771Z",
+          "observedAt": "2026-12-31T00:59:20.178Z",
           "ids": [
             1,
             203
@@ -2811,7 +2816,7 @@
           "home": "Levante UD",
           "away": "Valencia",
           "source": "bzzoiro",
-          "observedAt": "2026-12-31T00:53:30.771Z",
+          "observedAt": "2026-12-31T00:59:20.178Z",
           "ids": [
             46,
             47
@@ -2830,7 +2835,7 @@
           "home": "Torino",
           "away": "Venezia",
           "source": "bzzoiro",
-          "observedAt": "2026-12-31T00:53:30.771Z",
+          "observedAt": "2026-12-31T00:59:20.178Z",
           "ids": [
             78,
             1285
@@ -2919,7 +2924,7 @@
           "home": "Arsenal",
           "away": "Ipswich Town",
           "source": "bzzoiro",
-          "observedAt": "2026-12-31T00:53:30.771Z",
+          "observedAt": "2026-12-31T00:59:20.178Z",
           "ids": [
             18,
             200
@@ -2938,7 +2943,7 @@
           "home": "Arsenal",
           "away": "Ipswich Town",
           "source": "bzzoiro",
-          "observedAt": "2026-12-31T00:53:30.771Z",
+          "observedAt": "2026-12-31T00:59:20.178Z",
           "ids": [
             18,
             200
@@ -3007,7 +3012,7 @@
           "home": "Arsenal",
           "away": "Ipswich Town",
           "source": "bzzoiro",
-          "observedAt": "2026-12-31T00:53:30.771Z",
+          "observedAt": "2026-12-31T00:59:20.178Z",
           "ids": [
             18,
             200
@@ -3026,7 +3031,7 @@
           "home": "Liverpool FC",
           "away": "Coventry City",
           "source": "bzzoiro",
-          "observedAt": "2026-12-31T00:53:30.771Z",
+          "observedAt": "2026-12-31T00:59:20.178Z",
           "ids": [
             1,
             203
@@ -3045,7 +3050,7 @@
           "home": "Levante UD",
           "away": "Valencia",
           "source": "bzzoiro",
-          "observedAt": "2026-12-31T00:53:30.771Z",
+          "observedAt": "2026-12-31T00:59:20.178Z",
           "ids": [
             46,
             47
@@ -3124,7 +3129,7 @@
           "home": "Arsenal",
           "away": "Ipswich Town",
           "source": "bzzoiro",
-          "observedAt": "2026-12-31T00:53:30.771Z",
+          "observedAt": "2026-12-31T00:59:20.178Z",
           "ids": [
             18,
             200
@@ -3143,7 +3148,7 @@
           "home": "Liverpool FC",
           "away": "Coventry City",
           "source": "bzzoiro",
-          "observedAt": "2026-12-31T00:53:30.771Z",
+          "observedAt": "2026-12-31T00:59:20.178Z",
           "ids": [
             1,
             203
@@ -3212,7 +3217,7 @@
           "home": "Chelsea",
           "away": "Newcastle United",
           "source": "bzzoiro",
-          "observedAt": "2026-12-31T00:53:30.771Z",
+          "observedAt": "2026-12-31T00:59:20.178Z",
           "ids": [
             13,
             4
@@ -3231,7 +3236,7 @@
           "home": "Chelsea",
           "away": "Newcastle United",
           "source": "bzzoiro",
-          "observedAt": "2026-12-31T00:53:30.771Z",
+          "observedAt": "2026-12-31T00:59:20.178Z",
           "ids": [
             13,
             4
@@ -3300,7 +3305,7 @@
           "home": "Chelsea",
           "away": "Newcastle United",
           "source": "bzzoiro",
-          "observedAt": "2026-12-31T00:53:30.771Z",
+          "observedAt": "2026-12-31T00:59:20.178Z",
           "ids": [
             13,
             4
@@ -3319,7 +3324,7 @@
           "home": "Manchester City",
           "away": "Tottenham Hotspur",
           "source": "bzzoiro",
-          "observedAt": "2026-12-31T00:53:30.771Z",
+          "observedAt": "2026-12-31T00:59:20.178Z",
           "ids": [
             12,
             9
@@ -3388,7 +3393,7 @@
           "home": "Brighton & Hove Albion",
           "away": "Bournemouth",
           "source": "bzzoiro",
-          "observedAt": "2026-12-31T00:53:30.771Z",
+          "observedAt": "2026-12-31T00:59:20.178Z",
           "ids": [
             5,
             2
@@ -3407,7 +3412,7 @@
           "home": "Arsenal",
           "away": "Brentford",
           "source": "bzzoiro",
-          "observedAt": "2026-12-31T00:53:30.771Z",
+          "observedAt": "2026-12-31T00:59:20.178Z",
           "ids": [
             18,
             16
@@ -3426,7 +3431,7 @@
           "home": "Sunderland",
           "away": "Liverpool FC",
           "source": "bzzoiro",
-          "observedAt": "2026-12-31T00:53:30.771Z",
+          "observedAt": "2026-12-31T00:59:20.178Z",
           "ids": [
             7,
             1
@@ -3445,7 +3450,7 @@
           "home": "Everton",
           "away": "Aston Villa",
           "source": "bzzoiro",
-          "observedAt": "2026-12-31T00:53:30.771Z",
+          "observedAt": "2026-12-31T00:59:20.178Z",
           "ids": [
             20,
             3
@@ -3534,7 +3539,7 @@
           "home": "Brighton & Hove Albion",
           "away": "Bournemouth",
           "source": "bzzoiro",
-          "observedAt": "2026-12-31T00:53:30.771Z",
+          "observedAt": "2026-12-31T00:59:20.178Z",
           "ids": [
             5,
             2
@@ -3553,7 +3558,7 @@
           "home": "Arsenal",
           "away": "Brentford",
           "source": "bzzoiro",
-          "observedAt": "2026-12-31T00:53:30.771Z",
+          "observedAt": "2026-12-31T00:59:20.178Z",
           "ids": [
             18,
             16
@@ -3572,7 +3577,7 @@
           "home": "Sunderland",
           "away": "Liverpool FC",
           "source": "bzzoiro",
-          "observedAt": "2026-12-31T00:53:30.771Z",
+          "observedAt": "2026-12-31T00:59:20.178Z",
           "ids": [
             7,
             1
@@ -3651,7 +3656,7 @@
           "home": "Brighton & Hove Albion",
           "away": "Bournemouth",
           "source": "bzzoiro",
-          "observedAt": "2026-12-31T00:53:30.771Z",
+          "observedAt": "2026-12-31T00:59:20.178Z",
           "ids": [
             5,
             2
@@ -3670,7 +3675,7 @@
           "home": "Arsenal",
           "away": "Brentford",
           "source": "bzzoiro",
-          "observedAt": "2026-12-31T00:53:30.771Z",
+          "observedAt": "2026-12-31T00:59:20.178Z",
           "ids": [
             18,
             16
@@ -3739,7 +3744,7 @@
           "home": "Arsenal",
           "away": "Brentford",
           "source": "bzzoiro",
-          "observedAt": "2026-12-31T00:53:30.771Z",
+          "observedAt": "2026-12-31T00:59:20.178Z",
           "ids": [
             18,
             16
@@ -3758,7 +3763,7 @@
           "home": "Arsenal",
           "away": "Brentford",
           "source": "bzzoiro",
-          "observedAt": "2026-12-31T00:53:30.771Z",
+          "observedAt": "2026-12-31T00:59:20.178Z",
           "ids": [
             18,
             16
@@ -3827,7 +3832,7 @@
           "home": "Crystal Palace",
           "away": "Chelsea",
           "source": "bzzoiro",
-          "observedAt": "2026-12-31T00:53:30.771Z",
+          "observedAt": "2026-12-31T00:59:20.178Z",
           "ids": [
             14,
             13
@@ -3846,7 +3851,7 @@
           "home": "Fulham",
           "away": "Tottenham Hotspur",
           "source": "bzzoiro",
-          "observedAt": "2026-12-31T00:53:30.771Z",
+          "observedAt": "2026-12-31T00:59:20.178Z",
           "ids": [
             6,
             9
@@ -3865,7 +3870,7 @@
           "home": "Juventus",
           "away": "Torino",
           "source": "bzzoiro",
-          "observedAt": "2026-12-31T00:53:30.771Z",
+          "observedAt": "2026-12-31T00:59:20.178Z",
           "ids": [
             73,
             78
@@ -3884,7 +3889,7 @@
           "home": "Frosinone",
           "away": "Bologna",
           "source": "bzzoiro",
-          "observedAt": "2026-12-31T00:53:30.771Z",
+          "observedAt": "2026-12-31T00:59:20.178Z",
           "ids": [
             1277,
             66
@@ -3973,7 +3978,7 @@
           "home": "Crystal Palace",
           "away": "Chelsea",
           "source": "bzzoiro",
-          "observedAt": "2026-12-31T00:53:30.771Z",
+          "observedAt": "2026-12-31T00:59:20.178Z",
           "ids": [
             14,
             13
@@ -3992,7 +3997,7 @@
           "home": "Fulham",
           "away": "Tottenham Hotspur",
           "source": "bzzoiro",
-          "observedAt": "2026-12-31T00:53:30.771Z",
+          "observedAt": "2026-12-31T00:59:20.178Z",
           "ids": [
             6,
             9
@@ -4011,7 +4016,7 @@
           "home": "Juventus",
           "away": "Torino",
           "source": "bzzoiro",
-          "observedAt": "2026-12-31T00:53:30.771Z",
+          "observedAt": "2026-12-31T00:59:20.178Z",
           "ids": [
             73,
             78
@@ -4090,7 +4095,7 @@
           "home": "Crystal Palace",
           "away": "Chelsea",
           "source": "bzzoiro",
-          "observedAt": "2026-12-31T00:53:30.771Z",
+          "observedAt": "2026-12-31T00:59:20.178Z",
           "ids": [
             14,
             13
@@ -4109,7 +4114,7 @@
           "home": "Fulham",
           "away": "Tottenham Hotspur",
           "source": "bzzoiro",
-          "observedAt": "2026-12-31T00:53:30.771Z",
+          "observedAt": "2026-12-31T00:59:20.178Z",
           "ids": [
             6,
             9
@@ -4178,7 +4183,7 @@
           "home": "Crystal Palace",
           "away": "Chelsea",
           "source": "bzzoiro",
-          "observedAt": "2026-12-31T00:53:30.771Z",
+          "observedAt": "2026-12-31T00:59:20.178Z",
           "ids": [
             14,
             13
@@ -4197,7 +4202,7 @@
           "home": "Crystal Palace",
           "away": "Chelsea",
           "source": "bzzoiro",
-          "observedAt": "2026-12-31T00:53:30.771Z",
+          "observedAt": "2026-12-31T00:59:20.178Z",
           "ids": [
             14,
             13
@@ -4266,7 +4271,7 @@
           "home": "Sassuolo",
           "away": "Udinese",
           "source": "bzzoiro",
-          "observedAt": "2026-12-31T00:53:30.771Z",
+          "observedAt": "2026-12-31T00:59:20.178Z",
           "ids": [
             61,
             75
@@ -4285,7 +4290,7 @@
           "home": "Manchester United",
           "away": "Newcastle United",
           "source": "bzzoiro",
-          "observedAt": "2026-12-31T00:53:30.771Z",
+          "observedAt": "2026-12-31T00:59:20.178Z",
           "ids": [
             17,
             4
@@ -4354,7 +4359,7 @@
           "home": "Manchester United",
           "away": "Newcastle United",
           "source": "bzzoiro",
-          "observedAt": "2026-12-31T00:53:30.771Z",
+          "observedAt": "2026-12-31T00:59:20.178Z",
           "ids": [
             17,
             4
@@ -4373,7 +4378,7 @@
           "home": "Manchester United",
           "away": "Newcastle United",
           "source": "bzzoiro",
-          "observedAt": "2026-12-31T00:53:30.771Z",
+          "observedAt": "2026-12-31T00:59:20.178Z",
           "ids": [
             17,
             4
