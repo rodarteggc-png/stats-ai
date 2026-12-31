@@ -1,7 +1,7 @@
 {
   "version": "parlay-shadow-v1",
-  "asOf": "2026-12-31T22:43:27.346Z",
-  "revision": "de9ff4abd286135255d645832d17b19b9c38bfb5",
+  "asOf": "2026-12-31T22:58:23.410Z",
+  "revision": "395c252a5a037930cba99dbf23c4c4445eea5137",
   "mode": "experimental",
   "timezone": "America/Mexico_City",
   "coverage": {
@@ -13,125 +13,6 @@
     "combinedQuotes": 0
   },
   "games": [
-    {
-      "alternative": {
-        "kind": "market",
-        "p": 0.381213370957239
-      },
-      "event": "nba-401910231",
-      "sport": "nba",
-      "league": "nba",
-      "home": "Sacramento Kings",
-      "away": "Brooklyn Nets",
-      "ids": [
-        "23",
-        "17"
-      ],
-      "start": "2026-12-31T23:00Z",
-      "source": "espn-nba",
-      "observedAt": "2026-12-31T02:52:39.703Z",
-      "model": [
-        0.384,
-        null,
-        0.616
-      ],
-      "book": "Draft Kings",
-      "oddsAt": "2026-12-31T02:52:38.380Z",
-      "availability": {
-        "event": "nba-401910231",
-        "start": "2026-12-31T23:00Z",
-        "ids": [
-          "23",
-          "17"
-        ],
-        "checkedAt": "2026-12-31T22:43:27.345Z",
-        "officialAt": "2026-12-31T22:30:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_05_30PM.pdf",
-        "espnAt": "2026-12-31T22:43:27.000Z",
-        "sleeperAt": "2026-12-31T22:39:16.049Z",
-        "teams": [
-          {
-            "id": "23",
-            "submitted": true,
-            "players": [
-              {
-                "name": "Leaky Black",
-                "nba": "Out",
-                "espn": "Out",
-                "sleeper": "Out",
-                "issue": null
-              },
-              {
-                "name": "De'Andre Hunter",
-                "nba": "Out",
-                "espn": "Out",
-                "sleeper": "Out",
-                "issue": null
-              },
-              {
-                "name": "Jonathan Mogbo",
-                "nba": "Available",
-                "issue": null
-              },
-              {
-                "name": "Keegan Murray",
-                "nba": "Available",
-                "issue": null
-              },
-              {
-                "name": "Sean Pedulla",
-                "nba": "Available",
-                "issue": null
-              },
-              {
-                "name": "Ben Simmons",
-                "nba": "Out",
-                "espn": "Out",
-                "sleeper": "IR",
-                "issue": null
-              },
-              {
-                "name": "Gabe Vincent",
-                "nba": "Out",
-                "espn": "Out",
-                "sleeper": "Out",
-                "issue": null
-              }
-            ]
-          },
-          {
-            "id": "17",
-            "submitted": true,
-            "players": [
-              {
-                "name": "Chaney Johnson",
-                "nba": "Out",
-                "issue": null
-              },
-              {
-                "name": "Drake Powell",
-                "nba": "Out",
-                "issue": null
-              },
-              {
-                "name": "Ben Saraf",
-                "nba": "Out",
-                "issue": null
-              },
-              {
-                "name": "Nolan Traore",
-                "nba": "Out",
-                "espn": "Out",
-                "sleeper": "Out",
-                "issue": null
-              }
-            ]
-          }
-        ],
-        "startersListed": false,
-        "status": "nba_lineup"
-      }
-    },
     {
       "alternative": {
         "kind": "market",
@@ -163,11 +44,11 @@
           "3",
           "13"
         ],
-        "checkedAt": "2026-12-31T22:43:27.345Z",
-        "officialAt": "2026-12-31T22:30:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_05_30PM.pdf",
-        "espnAt": "2026-12-31T22:43:27.000Z",
-        "sleeperAt": "2026-12-31T22:39:16.049Z",
+        "checkedAt": "2026-12-31T22:58:23.409Z",
+        "officialAt": "2026-12-31T22:45:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_05_45PM.pdf",
+        "espnAt": "2026-12-31T22:58:23.000Z",
+        "sleeperAt": "2026-12-31T22:49:17.129Z",
         "teams": [
           {
             "id": "3",
@@ -293,11 +174,11 @@
           "25",
           "14"
         ],
-        "checkedAt": "2026-12-31T22:43:27.346Z",
-        "officialAt": "2026-12-31T22:30:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_05_30PM.pdf",
-        "espnAt": "2026-12-31T22:43:27.000Z",
-        "sleeperAt": "2026-12-31T22:39:16.049Z",
+        "checkedAt": "2026-12-31T22:58:23.410Z",
+        "officialAt": "2026-12-31T22:45:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_05_45PM.pdf",
+        "espnAt": "2026-12-31T22:58:23.000Z",
+        "sleeperAt": "2026-12-31T22:49:17.129Z",
         "teams": [
           {
             "id": "25",
@@ -395,7 +276,7 @@
       "oddsAt": "2026-12-31T02:52:37.464Z",
       "check": {
         "status": "observed",
-        "at": "2026-12-31T22:43:27.000Z",
+        "at": "2026-12-31T22:58:23.000Z",
         "event": "nfl-401873156",
         "start": "2027-01-01T01:15Z",
         "ids": [
@@ -433,7 +314,7 @@
       "oddsAt": "2026-12-31T02:52:37.466Z",
       "check": {
         "status": "observed",
-        "at": "2026-12-31T22:43:27.000Z",
+        "at": "2026-12-31T22:58:23.000Z",
         "event": "ncaaf-401874431",
         "start": "2027-01-01T00:30Z",
         "ids": [
@@ -475,11 +356,11 @@
           "21",
           "18"
         ],
-        "checkedAt": "2026-12-31T22:43:27.346Z",
-        "officialAt": "2026-12-31T22:30:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_05_30PM.pdf",
-        "espnAt": "2026-12-31T22:43:27.000Z",
-        "sleeperAt": "2026-12-31T22:39:16.049Z",
+        "checkedAt": "2026-12-31T22:58:23.410Z",
+        "officialAt": "2026-12-31T22:45:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_05_45PM.pdf",
+        "espnAt": "2026-12-31T22:58:23.000Z",
+        "sleeperAt": "2026-12-31T22:49:17.129Z",
         "teams": [
           {
             "id": "21",
