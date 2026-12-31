@@ -401,20 +401,34 @@
           "count": 2
         }
       ]
+    },
+    "2027-01-07": {
+      "tickets": 2,
+      "games": 2,
+      "total": 4,
+      "unique": 3,
+      "shared": [
+        {
+          "event": "bz-209732",
+          "home": "Manchester United",
+          "away": "Newcastle United",
+          "count": 2
+        }
+      ]
     }
   },
   "total": {
-    "registered": 81,
+    "registered": 83,
     "confirmed": 81,
-    "settled": 55,
-    "pending": 26,
-    "wins": 34,
+    "settled": 59,
+    "pending": 24,
+    "wins": 38,
     "losses": 21,
-    "hitRate": 0.6181818181818182,
-    "expected": 0.4593417818181819,
-    "brier": 0.25168148047836364,
+    "hitRate": 0.6440677966101694,
+    "expected": 0.46281423728813575,
+    "brier": 0.25205710144366106,
     "missedOne": 18,
-    "legHitRate": 0.8,
+    "legHitRate": 0.816793893129771,
     "roi": null
   },
   "byPair": {
@@ -519,43 +533,43 @@
       "roi": null
     },
     "double": {
-      "registered": 10,
+      "registered": 11,
       "confirmed": 10,
-      "settled": 5,
+      "settled": 6,
       "pending": 5,
-      "wins": 3,
+      "wins": 4,
       "losses": 2,
-      "hitRate": 0.6,
-      "expected": 0.5465906,
-      "brier": 0.22733088353779998,
+      "hitRate": 0.6666666666666666,
+      "expected": 0.5559666666666667,
+      "brier": 0.2157308205163333,
       "missedOne": 2,
-      "legHitRate": 0.8,
+      "legHitRate": 0.8333333333333334,
       "roi": null
     },
     "same": {
-      "registered": 12,
+      "registered": 13,
       "confirmed": 12,
-      "settled": 5,
+      "settled": 6,
       "pending": 7,
-      "wins": 4,
+      "wins": 5,
       "losses": 1,
-      "hitRate": 0.8,
-      "expected": 0.6357134,
-      "brier": 0.15782978688539998,
+      "hitRate": 0.8333333333333334,
+      "expected": 0.6408551666666668,
+      "brier": 0.15005475008716665,
       "missedOne": 1,
-      "legHitRate": 0.9,
+      "legHitRate": 0.9166666666666666,
       "roi": null
     },
     "four": {
       "registered": 8,
       "confirmed": 8,
-      "settled": 3,
-      "pending": 5,
-      "wins": 3,
+      "settled": 4,
+      "pending": 4,
+      "wins": 4,
       "losses": 0,
       "hitRate": 1,
-      "expected": 0.2569533333333333,
-      "brier": 0.5523083669086667,
+      "expected": 0.27452275,
+      "brier": 0.52738580702175,
       "missedOne": 0,
       "legHitRate": 1,
       "roi": null
@@ -563,15 +577,15 @@
     "triple": {
       "registered": 9,
       "confirmed": 9,
-      "settled": 4,
-      "pending": 5,
-      "wins": 3,
+      "settled": 5,
+      "pending": 4,
+      "wins": 4,
       "losses": 1,
-      "hitRate": 0.75,
-      "expected": 0.37757375000000004,
-      "brier": 0.31905713146424997,
+      "hitRate": 0.8,
+      "expected": 0.39117900000000005,
+      "brier": 0.3167175771714,
       "missedOne": 1,
-      "legHitRate": 0.9166666666666666,
+      "legHitRate": 0.9333333333333333,
       "roi": null
     },
     "mixed": {
