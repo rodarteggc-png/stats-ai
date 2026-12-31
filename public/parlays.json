@@ -1,12 +1,12 @@
 {
   "version": "parlay-shadow-v1",
-  "asOf": "2026-12-31T19:20:26.443Z",
-  "revision": "4cd7cce8f7698ba972aab04f0f68a8679d66331e",
+  "asOf": "2026-12-31T19:35:37.434Z",
+  "revision": "4c38cfb140fd07c47bd5c527b57928362b6a32e2",
   "mode": "experimental",
   "timezone": "America/Mexico_City",
   "coverage": {
     "football": 0,
-    "nba": 2,
+    "nba": 0,
     "nfl": 0,
     "ncaaf": 0,
     "mlb": 0,
@@ -29,14 +29,14 @@
       ],
       "start": "2026-12-31T20:00Z",
       "source": "espn-nba",
-      "observedAt": "2026-12-31T18:35:31.634Z",
+      "observedAt": "2026-12-31T19:35:36.458Z",
       "model": [
         0.81,
         null,
         0.18999999999999995
       ],
       "book": "Draft Kings",
-      "oddsAt": "2026-12-31T18:35:30.735Z",
+      "oddsAt": "2026-12-31T19:35:35.805Z",
       "availability": {
         "event": "nba-401910227",
         "start": "2026-12-31T20:00Z",
@@ -44,11 +44,11 @@
           "1",
           "15"
         ],
-        "checkedAt": "2026-12-31T19:20:26.442Z",
-        "officialAt": "2026-12-31T19:15:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_02_15PM.pdf",
-        "espnAt": "2026-12-31T19:20:26.000Z",
-        "sleeperAt": "2026-12-31T19:19:01.251Z",
+        "checkedAt": "2026-12-31T19:35:37.428Z",
+        "officialAt": "2026-12-31T19:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_02_30PM.pdf",
+        "espnAt": "2026-12-31T19:35:37.000Z",
+        "sleeperAt": "2026-12-31T19:29:01.249Z",
         "teams": [
           {
             "id": "1",
@@ -153,7 +153,7 @@
           }
         ],
         "startersListed": false,
-        "status": "ok"
+        "status": "nba_stale"
       }
     },
     {
@@ -172,14 +172,14 @@
       ],
       "start": "2026-12-31T20:00Z",
       "source": "espn-nba",
-      "observedAt": "2026-12-31T18:35:31.634Z",
+      "observedAt": "2026-12-31T19:35:36.458Z",
       "model": [
         0.7040000000000001,
         null,
         0.29599999999999993
       ],
       "book": "Draft Kings",
-      "oddsAt": "2026-12-31T18:35:30.735Z",
+      "oddsAt": "2026-12-31T19:35:35.805Z",
       "availability": {
         "event": "nba-401910228",
         "start": "2026-12-31T20:00Z",
@@ -187,11 +187,11 @@
           "5",
           "12"
         ],
-        "checkedAt": "2026-12-31T19:20:26.442Z",
-        "officialAt": "2026-12-31T19:15:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_02_15PM.pdf",
-        "espnAt": "2026-12-31T19:20:26.000Z",
-        "sleeperAt": "2026-12-31T19:19:01.251Z",
+        "checkedAt": "2026-12-31T19:35:37.429Z",
+        "officialAt": "2026-12-31T19:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_02_30PM.pdf",
+        "espnAt": "2026-12-31T19:35:37.000Z",
+        "sleeperAt": "2026-12-31T19:29:01.249Z",
         "teams": [
           {
             "id": "5",
@@ -280,7 +280,7 @@
     {
       "alternative": {
         "kind": "market",
-        "p": 0.5407232105252602
+        "p": 0.5324675324675324
       },
       "event": "nba-401910229",
       "sport": "nba",
@@ -293,14 +293,14 @@
       ],
       "start": "2026-12-31T20:00Z",
       "source": "espn-nba",
-      "observedAt": "2026-12-31T18:35:31.634Z",
+      "observedAt": "2026-12-31T19:35:36.458Z",
       "model": [
         0.5589999999999999,
         null,
         0.44100000000000006
       ],
       "book": "Draft Kings",
-      "oddsAt": "2026-12-31T18:35:30.735Z",
+      "oddsAt": "2026-12-31T19:35:35.805Z",
       "availability": {
         "event": "nba-401910229",
         "start": "2026-12-31T20:00Z",
@@ -308,11 +308,11 @@
           "11",
           "19"
         ],
-        "checkedAt": "2026-12-31T19:20:26.443Z",
-        "officialAt": "2026-12-31T19:15:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_02_15PM.pdf",
-        "espnAt": "2026-12-31T19:20:26.000Z",
-        "sleeperAt": "2026-12-31T19:19:01.251Z",
+        "checkedAt": "2026-12-31T19:35:37.430Z",
+        "officialAt": "2026-12-31T19:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_02_30PM.pdf",
+        "espnAt": "2026-12-31T19:35:37.000Z",
+        "sleeperAt": "2026-12-31T19:29:01.249Z",
         "teams": [
           {
             "id": "11",
@@ -395,7 +395,7 @@
           }
         ],
         "startersListed": false,
-        "status": "ok"
+        "status": "nba_stale"
       }
     },
     {
@@ -429,11 +429,11 @@
           "23",
           "17"
         ],
-        "checkedAt": "2026-12-31T19:20:26.443Z",
-        "officialAt": "2026-12-31T19:15:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_02_15PM.pdf",
-        "espnAt": "2026-12-31T19:20:26.000Z",
-        "sleeperAt": "2026-12-31T19:19:01.251Z",
+        "checkedAt": "2026-12-31T19:35:37.430Z",
+        "officialAt": "2026-12-31T19:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_02_30PM.pdf",
+        "espnAt": "2026-12-31T19:35:37.000Z",
+        "sleeperAt": "2026-12-31T19:29:01.249Z",
         "teams": [
           {
             "id": "23",
@@ -548,11 +548,11 @@
           "3",
           "13"
         ],
-        "checkedAt": "2026-12-31T19:20:26.443Z",
-        "officialAt": "2026-12-31T19:15:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_02_15PM.pdf",
-        "espnAt": "2026-12-31T19:20:26.000Z",
-        "sleeperAt": "2026-12-31T19:19:01.251Z",
+        "checkedAt": "2026-12-31T19:35:37.430Z",
+        "officialAt": "2026-12-31T19:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_02_30PM.pdf",
+        "espnAt": "2026-12-31T19:35:37.000Z",
+        "sleeperAt": "2026-12-31T19:29:01.249Z",
         "teams": [
           {
             "id": "3",
@@ -578,6 +578,7 @@
               {
                 "name": "Herbert Jones",
                 "nba": "Questionable",
+                "espn": "Day-To-Day",
                 "sleeper": "GTD",
                 "issue": "uncertain"
               },
@@ -601,6 +602,7 @@
               {
                 "name": "Zion Williamson",
                 "nba": "Out",
+                "espn": "Out",
                 "sleeper": "Out",
                 "issue": null
               }
@@ -613,9 +615,7 @@
               {
                 "name": "Cameron Carr",
                 "nba": "Available",
-                "espn": "Day-To-Day",
-                "sleeper": "GTD",
-                "issue": "conflict"
+                "issue": null
               },
               {
                 "name": "Quentin Grimes",
@@ -644,7 +644,7 @@
           }
         ],
         "startersListed": false,
-        "status": "nba_conflict"
+        "status": "nba_uncertain"
       }
     },
     {
@@ -678,11 +678,11 @@
           "25",
           "14"
         ],
-        "checkedAt": "2026-12-31T19:20:26.443Z",
-        "officialAt": "2026-12-31T19:15:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_02_15PM.pdf",
-        "espnAt": "2026-12-31T19:20:26.000Z",
-        "sleeperAt": "2026-12-31T19:19:01.251Z",
+        "checkedAt": "2026-12-31T19:35:37.430Z",
+        "officialAt": "2026-12-31T19:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_02_30PM.pdf",
+        "espnAt": "2026-12-31T19:35:37.000Z",
+        "sleeperAt": "2026-12-31T19:29:01.249Z",
         "teams": [
           {
             "id": "25",
@@ -780,7 +780,7 @@
       "oddsAt": "2026-12-31T02:52:37.464Z",
       "check": {
         "status": "observed",
-        "at": "2026-12-31T19:20:26.000Z",
+        "at": "2026-12-31T19:35:37.000Z",
         "event": "nfl-401873156",
         "start": "2027-01-01T01:15Z",
         "ids": [
@@ -818,7 +818,7 @@
       "oddsAt": "2026-12-31T02:52:37.466Z",
       "check": {
         "status": "observed",
-        "at": "2026-12-31T19:20:26.000Z",
+        "at": "2026-12-31T19:35:37.000Z",
         "event": "ncaaf-401874431",
         "start": "2027-01-01T00:30Z",
         "ids": [
@@ -860,11 +860,11 @@
           "21",
           "18"
         ],
-        "checkedAt": "2026-12-31T19:20:26.443Z",
-        "officialAt": "2026-12-31T19:15:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_02_15PM.pdf",
-        "espnAt": "2026-12-31T19:20:26.000Z",
-        "sleeperAt": "2026-12-31T19:19:01.251Z",
+        "checkedAt": "2026-12-31T19:35:37.430Z",
+        "officialAt": "2026-12-31T19:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_02_30PM.pdf",
+        "espnAt": "2026-12-31T19:35:37.000Z",
+        "sleeperAt": "2026-12-31T19:29:01.249Z",
         "teams": [
           {
             "id": "21",
@@ -920,96 +920,7 @@
       }
     }
   ],
-  "tickets": [
-    {
-      "version": "parlay-shadow-v1",
-      "id": "20766e5f2949",
-      "revision": "4cd7cce8f7698ba972aab04f0f68a8679d66331e",
-      "date": "2026-12-31",
-      "kind": "nba",
-      "createdAt": "2026-12-31T19:20:26.443Z",
-      "legs": [
-        {
-          "event": "nba-401910227",
-          "sport": "nba",
-          "league": "nba",
-          "start": "2026-12-31T20:00Z",
-          "home": "Atlanta Hawks",
-          "away": "Milwaukee Bucks",
-          "source": "espn-nba",
-          "observedAt": "2026-12-31T18:35:31.634Z",
-          "ids": [
-            "1",
-            "15"
-          ],
-          "market": "winner",
-          "side": "home",
-          "line": null,
-          "p": 0.81,
-          "period": "incl_ot"
-        },
-        {
-          "event": "nba-401910229",
-          "sport": "nba",
-          "league": "nba",
-          "start": "2026-12-31T20:00Z",
-          "home": "Indiana Pacers",
-          "away": "Orlando Magic",
-          "source": "espn-nba",
-          "observedAt": "2026-12-31T18:35:31.634Z",
-          "ids": [
-            "11",
-            "19"
-          ],
-          "market": "winner",
-          "side": "home",
-          "line": null,
-          "p": 0.559,
-          "period": "incl_ot"
-        }
-      ],
-      "p": 0.45279,
-      "without": [
-        0.559,
-        0.81
-      ],
-      "method": "independence",
-      "offeredOdds": null,
-      "ev": null,
-      "stake": null,
-      "approved": false,
-      "initial": 0.45279,
-      "audit": {
-        "impact": [
-          {
-            "index": 0,
-            "event": "nba-401910227",
-            "selection": "Atlanta Hawks",
-            "without": 0.559,
-            "conditionalLoss": 0.19,
-            "gainPP": 10.621,
-            "dependent": false
-          },
-          {
-            "index": 1,
-            "event": "nba-401910229",
-            "selection": "Indiana Pacers",
-            "without": 0.81,
-            "conditionalLoss": 0.441,
-            "gainPP": 35.721,
-            "dependent": false
-          }
-        ],
-        "largest": [
-          1
-        ],
-        "method": "independence",
-        "approved": false,
-        "offeredOdds": null,
-        "ev": null
-      }
-    }
-  ],
+  "tickets": [],
   "withdrawn": [
     {
       "id": "01c21bf5bc4c",
@@ -1289,11 +1200,66 @@
       "stake": null,
       "approved": false,
       "initial": 0.352222
+    },
+    {
+      "version": "parlay-shadow-v1",
+      "id": "20766e5f2949",
+      "revision": "4cd7cce8f7698ba972aab04f0f68a8679d66331e",
+      "date": "2026-12-31",
+      "kind": "nba",
+      "createdAt": "2026-12-31T19:20:26.443Z",
+      "legs": [
+        {
+          "event": "nba-401910227",
+          "sport": "nba",
+          "league": "nba",
+          "start": "2026-12-31T20:00Z",
+          "home": "Atlanta Hawks",
+          "away": "Milwaukee Bucks",
+          "source": "espn-nba",
+          "observedAt": "2026-12-31T19:35:36.458Z",
+          "ids": [
+            "1",
+            "15"
+          ],
+          "market": "winner",
+          "side": "home",
+          "line": null,
+          "p": 0.81,
+          "period": "incl_ot"
+        },
+        {
+          "event": "nba-401910229",
+          "sport": "nba",
+          "league": "nba",
+          "start": "2026-12-31T20:00Z",
+          "home": "Indiana Pacers",
+          "away": "Orlando Magic",
+          "source": "espn-nba",
+          "observedAt": "2026-12-31T19:35:36.458Z",
+          "ids": [
+            "11",
+            "19"
+          ],
+          "market": "winner",
+          "side": "home",
+          "line": null,
+          "p": 0.559,
+          "period": "incl_ot"
+        }
+      ],
+      "p": 0.45279,
+      "without": [
+        0.559,
+        0.81
+      ],
+      "method": "independence",
+      "offeredOdds": null,
+      "ev": null,
+      "stake": null,
+      "approved": false,
+      "initial": 0.45279
     }
   ],
-  "diverse": {
-    "2026-12-31": [
-      "20766e5f2949"
-    ]
-  }
+  "diverse": {}
 }
