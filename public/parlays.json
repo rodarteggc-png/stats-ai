@@ -1,14 +1,14 @@
 {
   "version": "parlay-shadow-v1",
-  "asOf": "2026-12-31T22:58:23.410Z",
-  "revision": "395c252a5a037930cba99dbf23c4c4445eea5137",
+  "asOf": "2026-12-31T23:30:40.144Z",
+  "revision": "4ddefe6df291c723adf4552f79907a67a2519461",
   "mode": "experimental",
   "timezone": "America/Mexico_City",
   "coverage": {
     "football": 0,
     "nba": 0,
     "nfl": 0,
-    "ncaaf": 0,
+    "ncaaf": 1,
     "mlb": 0,
     "combinedQuotes": 0
   },
@@ -44,11 +44,11 @@
           "3",
           "13"
         ],
-        "checkedAt": "2026-12-31T22:58:23.409Z",
-        "officialAt": "2026-12-31T22:45:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_05_45PM.pdf",
-        "espnAt": "2026-12-31T22:58:23.000Z",
-        "sleeperAt": "2026-12-31T22:49:17.129Z",
+        "checkedAt": "2026-12-31T23:30:40.143Z",
+        "officialAt": "2026-12-31T23:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_06_30PM.pdf",
+        "espnAt": "2026-12-31T23:30:39.000Z",
+        "sleeperAt": "2026-12-31T23:29:18.878Z",
         "teams": [
           {
             "id": "3",
@@ -120,10 +120,10 @@
               },
               {
                 "name": "Walker Kessler",
-                "nba": "Questionable",
-                "espn": "Day-To-Day",
-                "sleeper": "GTD",
-                "issue": "uncertain"
+                "nba": "Out",
+                "espn": "Out",
+                "sleeper": "Out",
+                "issue": null
               },
               {
                 "name": "Adou Thiero",
@@ -146,7 +146,7 @@
     {
       "alternative": {
         "kind": "market",
-        "p": 0.5552803422652556
+        "p": 0.5427435387673957
       },
       "event": "nba-401910233",
       "sport": "nba",
@@ -159,14 +159,14 @@
       ],
       "start": "2027-01-01T01:00Z",
       "source": "espn-nba",
-      "observedAt": "2026-12-31T02:52:39.703Z",
+      "observedAt": "2026-12-31T23:30:36.218Z",
       "model": [
         0.65,
         null,
         0.35
       ],
       "book": "Draft Kings",
-      "oddsAt": "2026-12-31T02:52:38.380Z",
+      "oddsAt": "2026-12-31T23:30:35.383Z",
       "availability": {
         "event": "nba-401910233",
         "start": "2027-01-01T01:00Z",
@@ -174,11 +174,11 @@
           "25",
           "14"
         ],
-        "checkedAt": "2026-12-31T22:58:23.410Z",
-        "officialAt": "2026-12-31T22:45:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_05_45PM.pdf",
-        "espnAt": "2026-12-31T22:58:23.000Z",
-        "sleeperAt": "2026-12-31T22:49:17.129Z",
+        "checkedAt": "2026-12-31T23:30:40.144Z",
+        "officialAt": "2026-12-31T23:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_06_30PM.pdf",
+        "espnAt": "2026-12-31T23:30:39.000Z",
+        "sleeperAt": "2026-12-31T23:29:18.878Z",
         "teams": [
           {
             "id": "25",
@@ -237,16 +237,16 @@
               },
               {
                 "name": "Tim Hardaway Jr.",
-                "nba": "Questionable",
+                "nba": "Out",
                 "espn": "Day-To-Day",
                 "sleeper": "GTD",
-                "issue": "uncertain"
+                "issue": "conflict"
               }
             ]
           }
         ],
         "startersListed": false,
-        "status": "nba_uncertain"
+        "status": "nba_conflict"
       }
     },
     {
@@ -276,7 +276,7 @@
       "oddsAt": "2026-12-31T02:52:37.464Z",
       "check": {
         "status": "observed",
-        "at": "2026-12-31T22:58:23.000Z",
+        "at": "2026-12-31T23:30:40.000Z",
         "event": "nfl-401873156",
         "start": "2027-01-01T01:15Z",
         "ids": [
@@ -290,7 +290,7 @@
     {
       "alternative": {
         "kind": "defense",
-        "p": 0.505
+        "p": 0.48700000000000004
       },
       "event": "ncaaf-401874431",
       "sport": "ncaaf",
@@ -303,18 +303,18 @@
       ],
       "start": "2027-01-01T00:30Z",
       "source": "espn-ncaaf",
-      "observedAt": "2026-12-31T02:52:39.703Z",
+      "observedAt": "2026-12-31T23:30:37.929Z",
       "model": [
-        0.589,
+        0.565,
         null,
-        0.41100000000000003
+        0.43500000000000005
       ],
-      "line": -2.5,
+      "line": -3.5,
       "book": "Draft Kings",
-      "oddsAt": "2026-12-31T02:52:37.466Z",
+      "oddsAt": "2026-12-31T23:30:36.274Z",
       "check": {
         "status": "observed",
-        "at": "2026-12-31T22:58:23.000Z",
+        "at": "2026-12-31T23:30:39.000Z",
         "event": "ncaaf-401874431",
         "start": "2027-01-01T00:30Z",
         "ids": [
@@ -356,11 +356,11 @@
           "21",
           "18"
         ],
-        "checkedAt": "2026-12-31T22:58:23.410Z",
-        "officialAt": "2026-12-31T22:45:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_05_45PM.pdf",
-        "espnAt": "2026-12-31T22:58:23.000Z",
-        "sleeperAt": "2026-12-31T22:49:17.129Z",
+        "checkedAt": "2026-12-31T23:30:40.144Z",
+        "officialAt": "2026-12-31T23:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_06_30PM.pdf",
+        "espnAt": "2026-12-31T23:30:39.000Z",
+        "sleeperAt": "2026-12-31T23:29:18.878Z",
         "teams": [
           {
             "id": "21",
@@ -542,6 +542,16 @@
       "id": "b4d0459da996",
       "date": "2027-01-07",
       "end": "2027-01-07T20:00:00.000Z"
+    },
+    {
+      "id": "d04ad067199f",
+      "date": "2026-12-31",
+      "end": "2027-01-01T00:30:00.000Z"
+    },
+    {
+      "id": "c12800f7ef13",
+      "date": "2026-12-31",
+      "end": "2027-01-01T00:30:00.000Z"
     }
   ],
   "paused": [
@@ -561,7 +571,7 @@
           "home": "Oklahoma City Thunder",
           "away": "Miami Heat",
           "source": "espn-nba",
-          "observedAt": "2026-12-31T02:52:39.703Z",
+          "observedAt": "2026-12-31T23:30:36.218Z",
           "ids": [
             "25",
             "14"
@@ -603,124 +613,6 @@
       "stake": null,
       "approved": false,
       "initial": 0.3887
-    },
-    {
-      "version": "parlay-shadow-v1",
-      "id": "d04ad067199f",
-      "revision": "7da89105b5d7f8a75596059e69f8fa344e5c52bb",
-      "date": "2026-12-31",
-      "kind": "mixed",
-      "createdAt": "2026-12-31T02:52:42.052Z",
-      "legs": [
-        {
-          "event": "nba-401910233",
-          "sport": "nba",
-          "league": "nba",
-          "start": "2027-01-01T01:00Z",
-          "home": "Oklahoma City Thunder",
-          "away": "Miami Heat",
-          "source": "espn-nba",
-          "observedAt": "2026-12-31T02:52:39.703Z",
-          "ids": [
-            "25",
-            "14"
-          ],
-          "market": "winner",
-          "side": "home",
-          "line": null,
-          "p": 0.65,
-          "period": "incl_ot"
-        },
-        {
-          "event": "ncaaf-401874431",
-          "sport": "ncaaf",
-          "league": "ncaaf",
-          "start": "2027-01-01T00:30Z",
-          "home": "Missouri Tigers",
-          "away": "Baylor Bears",
-          "source": "espn-ncaaf",
-          "observedAt": "2026-12-31T02:52:39.703Z",
-          "ids": [
-            "142",
-            "239"
-          ],
-          "market": "spread",
-          "side": "home",
-          "line": -2.5,
-          "p": 0.589,
-          "period": "incl_ot"
-        }
-      ],
-      "p": 0.38285,
-      "without": [
-        0.589,
-        0.65
-      ],
-      "method": "independence",
-      "offeredOdds": null,
-      "ev": null,
-      "stake": null,
-      "approved": false,
-      "initial": 0.38285
-    },
-    {
-      "version": "parlay-shadow-v1",
-      "id": "c12800f7ef13",
-      "revision": "7da89105b5d7f8a75596059e69f8fa344e5c52bb",
-      "date": "2026-12-31",
-      "kind": "mixed",
-      "createdAt": "2026-12-31T02:52:42.052Z",
-      "legs": [
-        {
-          "event": "nfl-401873156",
-          "sport": "nfl",
-          "league": "nfl",
-          "start": "2027-01-01T01:15Z",
-          "home": "Cincinnati Bengals",
-          "away": "Baltimore Ravens",
-          "source": "espn-nfl",
-          "observedAt": "2026-12-31T02:52:39.703Z",
-          "ids": [
-            "4",
-            "33"
-          ],
-          "market": "spread",
-          "side": "away",
-          "line": 11.5,
-          "p": 0.598,
-          "period": "incl_ot"
-        },
-        {
-          "event": "ncaaf-401874431",
-          "sport": "ncaaf",
-          "league": "ncaaf",
-          "start": "2027-01-01T00:30Z",
-          "home": "Missouri Tigers",
-          "away": "Baylor Bears",
-          "source": "espn-ncaaf",
-          "observedAt": "2026-12-31T02:52:39.703Z",
-          "ids": [
-            "142",
-            "239"
-          ],
-          "market": "spread",
-          "side": "home",
-          "line": -2.5,
-          "p": 0.589,
-          "period": "incl_ot"
-        }
-      ],
-      "p": 0.352222,
-      "without": [
-        0.589,
-        0.598
-      ],
-      "method": "independence",
-      "offeredOdds": null,
-      "ev": null,
-      "stake": null,
-      "approved": false,
-      "initial": 0.352222
     }
   ],
   "diverse": {}
