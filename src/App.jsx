@@ -1,3 +1,5 @@
+import { useNflWeek } from "./useNflWeek.js";
+import { getNflGameAnalysis } from "./utils/nflWeek.js";
 import {contextForSimulator} from './utils/modelContext.js';
 import {nbaGame,nbaState,nbaReasons} from './utils/nbaStatus.js';
 import {mxDay} from './utils/parlays.js';
@@ -22,7 +24,7 @@ import { generateDailyMlbProps } from "./utils/mlbProps";
 import { applyPlattCalibration } from "./utils/calibration";
 import { getPairCorrelation } from "./utils/correlationMatrix";
 import { detectReverseLineMovement } from "./utils/rlmDetector";
-import { fetchMatchData, fetchDailySchedule, fetchNflWeekSchedule, checkOddsApiUsage, clearOddsCache, getOddsApiKeys } from "./services/sportsApi";
+import { fetchMatchData, fetchDailySchedule, checkOddsApiUsage, clearOddsCache, getOddsApiKeys } from "./services/sportsApi";
 import { 
   getHistory, 
   savePrediction, 
@@ -94,9 +96,14 @@ async function checkBasketball(matches) {
 }
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState(window.location.hash === "#analisis" ? "analisis" : window.location.hash === "#parlays" ? "parlays" : window.location.hash === "#inteligencia" ? "inteligencia" : "simulador");
+  const [activeTab, setActiveTab] = useState(window.location.hash === "#nflweeks" ? "nflweeks" : window.location.hash === "#analisis" ? "analisis" : window.location.hash === "#parlays" ? "parlays" : window.location.hash === "#inteligencia" ? "inteligencia" : "simulador");
   useEffect(() => {
     const onHash = () => {
+      if (window.location.hash === "#nflweeks") {
+        setActiveSport("nfl");
+        setFootballLeague("nfl");
+        setActiveTab("nflweeks");
+      }
       if (window.location.hash === "#analisis") setActiveTab("analisis");
       if (window.location.hash === "#parlays") setActiveTab("parlays");
       if (window.location.hash === "#inteligencia") setActiveTab("inteligencia");
@@ -105,15 +112,16 @@ export default function App() {
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
   useEffect(() => {
-    if (activeTab === "parlays" || activeTab === "analisis") {
+    if (["parlays","analisis","nflweeks"].includes(activeTab)) {
       window.history.replaceState(null, "", "#"+activeTab);
       document.querySelector(".action-tabs-bar .active")?.scrollIntoView({block:"nearest",inline:"center"});
-      window.scrollTo({top:0});
-    } else if (["#parlays","#analisis"].includes(window.location.hash)) {
+      if (activeTab === "nflweeks") document.querySelector(".action-tabs-bar")?.scrollIntoView({block:"start"});
+      else window.scrollTo({top:0});
+    } else if (["#parlays","#analisis","#nflweeks"].includes(window.location.hash)) {
       window.history.replaceState(null, "", window.location.pathname + window.location.search);
     }
   }, [activeTab]);
-  const [activeSport, setActiveSport] = useState("futbol"); 
+  const [activeSport, setActiveSport] = useState(window.location.hash === "#nflweeks" ? "nfl" : "futbol");
   const [footballLeague, setFootballLeague] = useState("nfl"); // "nfl" | "ncaaf"
   const [ncaafFilter, setNcaafFilter] = useState("top25"); // "top25" | "all"
   
@@ -184,7 +192,7 @@ export default function App() {
 
   // Background Auto-Resolver & Sincronizador de Telegram al cargar la app
   useEffect(() => {
-    if (["#parlays","#analisis"].includes(window.location.hash)) return;
+    if (["#parlays","#analisis","#nflweeks"].includes(window.location.hash)) return;
     checkOddsApiUsage().catch(() => {});
     autoVerifyResultsWithAPIs(null).then(res => {
       loadHistoryAndLessons();
@@ -308,11 +316,10 @@ export default function App() {
   }
 
   // NFL Weeks State
-  const [nflWeekNumber, setNflWeekNumber] = useState(null); // null = semana actual
-  const [nflWeekData, setNflWeekData] = useState(null); // { weekNumber, seasonYear, games[] }
-  const [nflWeekLoading, setNflWeekLoading] = useState(false);
-  const [nflWeekLoadedAt, setNflWeekLoadedAt] = useState(null); // hora de la última carga exitosa (prueba visible de recarga)
-  const [nflWeekError, setNflWeekError] = useState(""); // error de carga (antes fallaba en silencio)
+  const { week: nflWeekNumber, data: nflWeekData, loading: nflWeekLoading, error: nflWeekError,
+    load: loadNflWeek, now: nflNow } = useNflWeek(activeTab === "nflweeks" && activeSport === "nfl");
+  const nflWeekLoadedAt = nflWeekData?.games[0]?.oddsFetchedAt ? new Date(nflWeekData.games[0].oddsFetchedAt) : null;
+  const weekAnalysis = nflWeekData?.games.map(game => getNflGameAnalysis(game, nflNow));
 
   useEffect(() => {
     const handleUsage = (e) => {
@@ -415,101 +422,6 @@ export default function App() {
       deleteLesson(lessonId);
       loadHistoryAndLessons();
     }
-  }
-
-  async function loadNflWeek(week = null, options = {}) {
-    // force=true (botón "Cargar Semana") recarga sin usar cachés: antes la
-    // recarga devolvía datos cacheados en milisegundos y React ni pintaba
-    // el estado de carga, así que el botón parecía muerto.
-    const force = options.force === true;
-    setNflWeekLoading(true);
-    setNflWeekError("");
-    try {
-      const data = await fetchNflWeekSchedule(week, { force });
-      setNflWeekData(data);
-      setNflWeekNumber(data.weekNumber);
-      setNflWeekLoadedAt(new Date());
-
-      // La vista semanal es informativa. Solo el radar con evidencia puede registrar picks automáticos.
-    } catch (err) {
-      console.error("Error al cargar semana NFL:", err);
-      setNflWeekError(err?.message || "No se pudo cargar la semana NFL");
-    } finally {
-      setNflWeekLoading(false);
-    }
-  }
-
-  function getNflGameAnalysis(game, homePenalty = 0, awayPenalty = 0) {
-    const vegasTotal = game.vegas?.overUnder !== undefined ? game.vegas.overUnder : (game.market?.vegasOverUnder || null);
-    const windMph = game.weather?.windMph || 0;
-    const probs = calculateNflProbabilities(
-      game.home.ypp, game.home.turnoverDiff,
-      game.away.ypp, game.away.turnoverDiff,
-      homePenalty, awayPenalty,
-      game.vegas.spread,
-      game.home.epaNet, game.away.epaNet,
-      vegasTotal,
-      windMph
-    );
-    const hWin = parseFloat(probs.homeWin);
-    const aWin = parseFloat(probs.awayWin);
-    const modelSpread = parseFloat(probs.predictedSpread);
-    const expectedHomeLead = -modelSpread;
-    const vegasSpread = game.vegas.spread;
-    const homeCoversVegas = (expectedHomeLead + vegasSpread) > 0;
-    
-    // Calcular la ventaja (Value) real en puntos respecto a Vegas
-    const homeSpreadValue = expectedHomeLead - (-vegasSpread);
-    const awaySpread = -vegasSpread;
-    const homeSpreadFmt = vegasSpread > 0 ? `+${vegasSpread}` : `${vegasSpread}`;
-    const awaySpreadFmt = awaySpread > 0 ? `+${awaySpread}` : `${awaySpread}`;
-    
-    // Determinar el pick principal considerando EV (Expected Value) y Veto Preventivo de Spreads Pesados (> 7.5 pts)
-    let pick, pickType, confidence, evMessage;
-    const isHeavySpread = Math.abs(vegasSpread) > 7.5;
-    
-    if (homeSpreadValue >= 3.5 && (vegasSpread > 0 || !isHeavySpread)) {
-      pick = { team: game.home.name, abbr: game.home.abbr, type: vegasSpread > 0 ? "Protección Underdog" : "EV+ Spread Local", detail: homeSpreadFmt };
-      pickType = vegasSpread > 0 ? "underdog" : "ev_plus";
-      confidence = "ALTA";
-      evMessage = `+${homeSpreadValue.toFixed(1)} pts de Valor vs Vegas`;
-    } else if (homeSpreadValue <= -3.5 && (awaySpread > 0 || !isHeavySpread)) {
-      pick = { team: game.away.name, abbr: game.away.abbr, type: awaySpread > 0 ? "Protección Underdog" : "EV+ Spread Visita", detail: awaySpreadFmt };
-      pickType = awaySpread > 0 ? "underdog" : "ev_plus";
-      confidence = "ALTA";
-      evMessage = `+${Math.abs(homeSpreadValue).toFixed(1)} pts de Valor vs Vegas`;
-    } else if (homeCoversVegas && hWin >= 57 && !isHeavySpread) {
-      pick = { team: game.home.name, abbr: game.home.abbr, type: "Cubre Spread", detail: homeSpreadFmt };
-      pickType = "spread_cover";
-      confidence = hWin >= 70 ? "ALTA" : "MEDIA";
-    } else if (hWin >= 55 && vegasSpread <= 0) {
-      pick = { team: game.home.name, abbr: game.home.abbr, type: "Moneyline", detail: "ML" };
-      pickType = "moneyline";
-      confidence = hWin >= 70 ? "ALTA" : hWin >= 60 ? "MEDIA" : "BAJA";
-    } else if (aWin >= 55 && vegasSpread >= 0) {
-      pick = { team: game.away.name, abbr: game.away.abbr, type: "Moneyline", detail: "ML" };
-      pickType = "moneyline";
-      confidence = aWin >= 70 ? "ALTA" : aWin >= 60 ? "MEDIA" : "BAJA";
-    } else {
-      const underdogTeam = vegasSpread < 0 ? game.away : game.home;
-      pick = { team: underdogTeam.name, abbr: underdogTeam.abbr, type: "Underdog +Pts", detail: `+${Math.abs(vegasSpread)}` };
-      pickType = "underdog";
-      confidence = isHeavySpread ? "MEDIA" : "BAJA";
-    }
-    
-    return {
-      homeWin: hWin,
-      awayWin: aWin,
-      predictedSpread: probs.predictedSpread,
-      predictedTotal: probs.predictedTotal,
-      expectedHomeLead,
-      homeCoversVegas,
-      pick,
-      pickType,
-      confidence,
-      evMessage,
-      totalsEvaluation: probs.totalsEvaluation
-    };
   }
 
   async function runRadar() {
@@ -1965,13 +1877,13 @@ export default function App() {
           </h3>
           <div className="sport-segmented-bar flex bg-slate-800/50 p-1 rounded-xl w-full">
             <button
-              onClick={() => setActiveSport("futbol")}
+              onClick={() => { setActiveSport("futbol"); if (activeTab === "nflweeks") setActiveTab("simulador"); }}
               className={`sport-segment-btn flex-1 ${activeSport === "futbol" ? "active" : ""}`}
             >
               <span>⚽</span> Fútbol
             </button>
             <button
-              onClick={() => setActiveSport("mlb")}
+              onClick={() => { setActiveSport("mlb"); if (activeTab === "nflweeks") setActiveTab("simulador"); }}
               className={`sport-segment-btn flex-1 ${activeSport === "mlb" ? "active" : ""}`}
             >
               <span>⚾</span> MLB <span className="hidden sm:inline">(Grandes Ligas)</span>
@@ -1983,7 +1895,7 @@ export default function App() {
               <span>🏈</span> <span className="hidden sm:inline">Fútbol Americano </span>(NFL / NCAAF)
             </button>
             <button
-              onClick={() => setActiveSport("nba")}
+              onClick={() => { setActiveSport("nba"); if (activeTab === "nflweeks") setActiveTab("simulador"); }}
               className={`sport-segment-btn flex-1 ${activeSport === "nba" ? "active" : ""}`}
             >
               <span>🏀</span> Baloncesto <span className="hidden sm:inline">(NBA)</span>
@@ -2013,7 +1925,7 @@ export default function App() {
                 🏈 NFL Profesional
               </button>
               <button
-                onClick={() => setFootballLeague("ncaaf")}
+                onClick={() => { setFootballLeague("ncaaf"); if (activeTab === "nflweeks") setActiveTab("simulador"); }}
                 style={{
                   padding: "6px 14px",
                   background: footballLeague === "ncaaf" ? "#334155" : "transparent",
@@ -2077,6 +1989,14 @@ export default function App() {
             {["parlays","analisis"].includes(activeTab) ? "FStats.mx Hub" : "PESTAÑAS DE ACCIÓN DISCRETAS"}
           </h3>
           <div className="action-tabs-bar flex border-b border-slate-800">
+            {activeSport === 'nfl' && footballLeague === 'nfl' && (
+              <button
+                onClick={() => setActiveTab("nflweeks")}
+                className={`action-tab-btn nfl-week-tab ${activeTab === "nflweeks" ? "active" : ""}`}
+              >
+                🏈 NFL Semanas
+              </button>
+            )}
             <button 
               onClick={() => setActiveTab("simulador")} 
               className={`action-tab-btn ${activeTab === "simulador" ? "active" : ""}`}
@@ -2098,14 +2018,6 @@ export default function App() {
               Historial y Rendimiento ({history.length})
             </button>
             <button onClick={() => setActiveTab("inteligencia")} className={`action-tab-btn ${activeTab === "inteligencia" ? "active" : ""}`}>Inteligencia</button>
-            {activeSport === 'nfl' && (
-              <button 
-                onClick={() => { setActiveTab("nflweeks"); if (!nflWeekData) loadNflWeek(); }} 
-                className={`action-tab-btn ${activeTab === "nflweeks" ? "active" : ""}`}
-              >
-                🏈 NFL Semanas {nflWeekData ? `(Week ${nflWeekData.weekNumber})` : ""}
-              </button>
-            )}
           </div>
         </div>
 
@@ -2823,21 +2735,24 @@ export default function App() {
 
         {/* TAB NFL SEMANAS */}
         {activeTab === "nflweeks" && activeSport === 'nfl' && (
-          <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+          <div aria-busy={nflWeekLoading} style={{ display: "flex", flexDirection: "column", gap: 20 }}>
             <div style={{ background: "linear-gradient(to right, #1c1917, #450a0a)", padding: 30, borderRadius: 16, border: "1px solid #7f1d1d", textAlign: "center" }}>
               <div style={{ fontSize: 38, marginBottom: 10 }}>🏈</div>
               <h2 style={{ margin: "0 0 8px 0", color: "#fca5a5" }}>
-                NFL Semanas — Análisis Completo de la Jornada
+                NFL por semana
               </h2>
               <p style={{ color: "#a8a29e", fontSize: 14, maxWidth: 600, margin: "0 auto 20px auto" }}>
-                Todos los juegos de la semana con probabilidades matemáticas, picks recomendados y líneas de Las Vegas en un solo lugar.
+                Simulación previa al partido con datos de ESPN. Los porcentajes estiman quién gana el juego. El hándicap se evalúa aparte.
               </p>
               
               <div style={{ display: "flex", justifyContent: "center", gap: 10, flexWrap: "wrap", marginBottom: 15 }}>
                 <select 
-                  value={nflWeekNumber || ''} 
-                  onChange={(e) => loadNflWeek(parseInt(e.target.value))}
+                  aria-label="Semana NFL"
+                  className="nfl-week-select"
+                  value={nflWeekNumber || ''}
+                  onChange={(e) => loadNflWeek(Number(e.target.value) || null)}
                   style={{ padding: "10px 15px", borderRadius: 8, background: "#1c1917", color: "#fff", border: "1px solid #7f1d1d", outline: "none", fontWeight: 700 }}>
+                  <option value="">Semana actual</option>
                   {Array.from({ length: 18 }, (_, i) => i + 1).map(w => (
                     <option key={w} value={w}>Semana {w}</option>
                   ))}
@@ -2854,7 +2769,7 @@ export default function App() {
                 <div style={{ fontSize: 12, color: "#f87171", marginTop: 5 }}>
                   ✓ Temporada {nflWeekData.seasonYear} — Semana {nflWeekData.weekNumber} — {nflWeekData.games.length} juegos cargados
                   {nflWeekLoadedAt && (
-                    <span style={{ color: "#a8a29e" }}> · Actualizada {nflWeekLoadedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span>
+                    <span style={{ color: "#a8a29e" }}> · Consulta ESPN {nflWeekLoadedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span>
                   )}
                 </div>
               )}
@@ -2875,36 +2790,39 @@ export default function App() {
               <div style={{ padding: 40, textAlign: "center", background: "#0f172a", borderRadius: 12, border: "1px solid #1e293b" }}>
                 <div style={{ fontSize: 24, marginBottom: 15, animation: "spin 1s linear infinite", display: "inline-block" }}>🏈</div>
                 <div style={{ color: "#f87171", fontWeight: 600, fontSize: 14 }}>Descargando calendario NFL de ESPN...</div>
-                <div style={{ color: "#94a3b8", fontSize: 12, marginTop: 6 }}>La primera carga puede tardar ~20 segundos (calendario + estadísticas + clima de los 16 juegos).</div>
+                <div style={{ color: "#94a3b8", fontSize: 12, marginTop: 6 }}>La primera carga puede tardar unos segundos.</div>
               </div>
             )}
 
-            {nflWeekLoading && nflWeekData && (
-              <div style={{ padding: 12, textAlign: "center", background: "#0f172a", borderRadius: 12, border: "1px solid #1e293b" }}>
-                <span style={{ fontSize: 16, animation: "spin 1s linear infinite", display: "inline-block" }}>🏈</span>
-                <span style={{ color: "#f87171", fontWeight: 600, fontSize: 13, marginLeft: 8 }}>Actualizando semana {nflWeekNumber}… (la tabla se mantiene visible mientras se recarga)</span>
-              </div>
-            )}
+            {nflWeekData?.games.length === 0 && <p role="status">ESPN no publicó partidos para esta semana.</p>}
 
-            {nflWeekData && (
+            {nflWeekData?.games.length > 0 && (
               <div style={{ display: "flex", flexDirection: "column", gap: 0, opacity: nflWeekLoading ? 0.55 : 1, transition: "opacity 0.3s" }}>
                 {/* Header de la tabla */}
                 <div className="nfl-grid-header" style={{ gap: 0, background: "#1e293b", borderRadius: "12px 12px 0 0", padding: "12px 16px", fontWeight: 800, fontSize: 11, color: "#94a3b8", textTransform: "uppercase", letterSpacing: 0.5 }}>
                   <div>Partido</div>
                   <div style={{ textAlign: "center" }}>Local %</div>
                   <div style={{ textAlign: "center" }}>Visita %</div>
-                  <div style={{ textAlign: "center" }}>Línea Vegas</div>
+                  <div style={{ textAlign: "center" }}>Hándicap</div>
                   <div style={{ textAlign: "center" }}>O/U Total</div>
-                  <div style={{ textAlign: "center" }}>Pick FStats</div>
+                  <div style={{ textAlign: "center" }}>Simulación</div>
                 </div>
                 
                 {nflWeekData.games.map((game, idx) => {
-                  const analysis = getNflGameAnalysis(game);
+                  const analysis = weekAnalysis[idx];
                   const isEven = idx % 2 === 0;
                   const gameDate = new Date(game.gameDate);
                   const dayStr = gameDate.toLocaleDateString('es-MX', { weekday: 'short', month: 'short', day: 'numeric' });
                   const timeStr = gameDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
                   
+                  if (analysis.reason) return (
+                    <div key={game.id} className="nfl-week-status">
+                      <div><strong>{game.away.name} @ {game.home.name}</strong>
+                        {game.gameDate && Number.isFinite(gameDate.getTime()) ? <div>{dayStr} · {timeStr}</div> : <div>Horario por confirmar</div>}
+                      </div>
+                      <span>{analysis.reason}</span>
+                    </div>
+                  );
                   const confColor = analysis.confidence === "ALTA" ? "#10b981" : analysis.confidence === "MEDIA" ? "#f59e0b" : "#64748b";
                   const homeWinColor = analysis.homeWin >= 60 ? "#10b981" : analysis.homeWin >= 50 ? "#3b82f6" : "#ef4444";
                   const awayWinColor = analysis.awayWin >= 60 ? "#10b981" : analysis.awayWin >= 50 ? "#3b82f6" : "#ef4444";
@@ -2922,65 +2840,53 @@ export default function App() {
                       <div>
                         <span className="mobile-label">Partido</span>
                         <div>
-                          <div style={{ fontSize: 11, color: "#64748b", marginBottom: 3, display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                          <div style={{ fontSize: 12, color: "#94a3b8", marginBottom: 3, display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
                             <span>{dayStr} · {timeStr}</span>
-                            {game.lineupStatus && (
-                              <span style={{ 
-                                fontSize: 9, 
-                                background: `${game.lineupStatus.color}22`, 
-                                color: game.lineupStatus.color, 
-                                padding: "1px 6px", 
-                                borderRadius: 4, 
-                                fontWeight: 800,
-                                border: `1px solid ${game.lineupStatus.color}44` 
-                              }}>
-                                {game.lineupStatus.label}
-                              </span>
-                            )}
                           </div>
                           <div style={{ fontSize: 14, fontWeight: 800, color: "#f8fafc" }}>
-                            {game.away.abbr} <span style={{ color: "#64748b", fontWeight: 400 }}>@</span> {game.home.abbr}
+                            {game.away.abbr} <span style={{ color: "#94a3b8", fontWeight: 400 }}>@</span> {game.home.abbr}
                           </div>
-                          <div style={{ fontSize: 11, color: "#94a3b8" }}>
+                          <div style={{ fontSize: 12, color: "#94a3b8" }}>
                             {game.away.name} @ {game.home.name}
                           </div>
-                          <div style={{ fontSize: 10, color: "#475569", marginTop: 2 }}>
-                            QB: {game.home.qb || 'por confirmar'}{game.home.keyPlayer?.statsSource === 'espn' && game.home.keyPlayer?.passYardsAvg != null ? ` (${game.home.keyPlayer.passYardsAvg} yd/j, ${game.home.keyPlayer.passTd ?? 0} TD, ${game.home.keyPlayer.passInt ?? 0} INT)` : ''} vs {game.away.qb || 'por confirmar'}{game.away.keyPlayer?.statsSource === 'espn' && game.away.keyPlayer?.passYardsAvg != null ? ` (${game.away.keyPlayer.passYardsAvg} yd/j, ${game.away.keyPlayer.passTd ?? 0} TD, ${game.away.keyPlayer.passInt ?? 0} INT)` : ''}
+                          <div style={{ fontSize: 12, color: "#94a3b8", marginTop: 2 }}>
+                            QB {game.away.abbr} · {game.away.qb || 'por confirmar'}<br />
+                            QB {game.home.abbr} · {game.home.qb || 'por confirmar'}
                           </div>
                         </div>
                       </div>
 
                       {/* Local Win % */}
                       <div style={{ textAlign: "center" }}>
-                        <span className="mobile-label">Local %</span>
+                        <span className="mobile-label">Local · {game.home.abbr}</span>
                         <div>
                           <div style={{ fontSize: 22, fontWeight: 900, color: homeWinColor }}>
                             {analysis.homeWin.toFixed(0)}%
                           </div>
-                          <div style={{ fontSize: 9, color: "#64748b" }}>Elo {game.home.elo}</div>
+                          <div style={{ fontSize: 12, color: "#94a3b8" }}>Elo {game.home.elo ?? '—'}</div>
                         </div>
                       </div>
 
                       {/* Away Win % */}
                       <div style={{ textAlign: "center" }}>
-                        <span className="mobile-label">Visita %</span>
+                        <span className="mobile-label">Visita · {game.away.abbr}</span>
                         <div>
                           <div style={{ fontSize: 22, fontWeight: 900, color: awayWinColor }}>
                             {analysis.awayWin.toFixed(0)}%
                           </div>
-                          <div style={{ fontSize: 9, color: "#64748b" }}>Elo {game.away.elo}</div>
+                          <div style={{ fontSize: 12, color: "#94a3b8" }}>Elo {game.away.elo ?? '—'}</div>
                         </div>
                       </div>
 
                       {/* Vegas Spread */}
                       <div style={{ textAlign: "center" }}>
-                        <span className="mobile-label">Línea Vegas</span>
+                        <span className="mobile-label">Hándicap</span>
                         <div>
                           <div style={{ fontSize: 14, fontWeight: 800, color: game.hasRealSpread ? "#e2e8f0" : "#64748b" }}>
                             {game.hasRealSpread ? game.vegas.details : 'sin línea'}
                           </div>
-                          <div style={{ fontSize: 10, color: "#64748b" }}>
-                            Modelo: {analysis.predictedSpread}
+                          <div style={{ fontSize: 12, color: "#94a3b8" }}>
+                            {game.provider || "ESPN"} · Modelo {analysis.predictedSpread}
                           </div>
                         </div>
                       </div>
@@ -2992,25 +2898,25 @@ export default function App() {
                           <div style={{ fontSize: 14, fontWeight: 800, color: game.hasRealTotal ? "#e2e8f0" : "#64748b" }}>
                             {game.hasRealTotal ? game.vegas.overUnder : 'sin línea'}
                           </div>
-                          <div style={{ fontSize: 10, color: "#64748b" }}>
+                          <div style={{ fontSize: 12, color: "#94a3b8" }}>
                             Proy: {analysis.predictedTotal}
                           </div>
                           {analysis.totalsEvaluation?.isValue && (
-                            <div style={{ fontSize: 10, color: analysis.totalsEvaluation.isUnder ? "#38bdf8" : "#f59e0b", fontWeight: 800, marginTop: 2 }}>
+                            <div style={{ fontSize: 12, color: analysis.totalsEvaluation.isUnder ? "#38bdf8" : "#f59e0b", fontWeight: 800, marginTop: 2 }}>
                               {analysis.totalsEvaluation.pick}
                             </div>
                           )}
                           {game.weather?.notice && (
-                            <div style={{ fontSize: 9, color: "#94a3b8", marginTop: 2 }}>
-                              {game.weather.notice}
+                            <div style={{ fontSize: 12, color: "#94a3b8", marginTop: 2 }}>
+                              {game.weather.forecastFor ? "Pronóstico · " : ""}{game.weather.notice}
                             </div>
                           )}
                         </div>
                       </div>
 
-                      {/* Pick FStats */}
+                      {/* Simulación */}
                       <div style={{ textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center" }}>
-                        <span className="mobile-label">Pick FStats</span>
+                        <span className="mobile-label">Simulación</span>
                         <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
                           <div style={{
                             display: "inline-block",
@@ -3025,15 +2931,15 @@ export default function App() {
                           }}>
                             {analysis.pick.team}
                           </div>
-                          <div style={{ fontSize: 10, color: "#94a3b8" }}>
+                          <div style={{ fontSize: 12, color: "#94a3b8" }}>
                             {analysis.pick.type} {analysis.pick.detail}
                           </div>
                           {analysis.evMessage && (
-                            <div style={{ fontSize: 10, color: "#14b8a6", fontWeight: 800, marginTop: 4 }}>
+                            <div style={{ fontSize: 12, color: "#14b8a6", fontWeight: 800, marginTop: 4 }}>
                               {analysis.evMessage} 💰
                             </div>
                           )}
-                          <div style={{ fontSize: 9, color: confColor, fontWeight: 700, marginTop: 4 }}>
+                          <div style={{ fontSize: 12, color: confColor, fontWeight: 700, marginTop: 4 }}>
                             {analysis.confidence === "ALTA" ? "🔥 ALTA" : analysis.confidence === "MEDIA" ? "⚡ MEDIA" : "🔘 BAJA"}
                           </div>
                         </div>
@@ -3044,7 +2950,7 @@ export default function App() {
 
                 {/* Resumen al fondo */}
                 {nflWeekData.games.length > 0 && (() => {
-                  const allAnalysis = nflWeekData.games.map(g => getNflGameAnalysis(g));
+                  const allAnalysis = weekAnalysis;
                   const highConf = allAnalysis.filter(a => a.confidence === "ALTA");
                   const medConf = allAnalysis.filter(a => a.confidence === "MEDIA");
                   return (
@@ -3064,19 +2970,19 @@ export default function App() {
                           <div style={{ fontSize: 26, fontWeight: 900, color: "#f59e0b" }}>{medConf.length} ⚡</div>
                         </div>
                         <div style={{ background: "#0f172a", padding: 14, borderRadius: 8, borderLeft: "3px solid #3b82f6" }}>
-                          <div style={{ fontSize: 10, color: "#94a3b8", fontWeight: 700 }}>JUEGOS PAREJOS</div>
-                          <div style={{ fontSize: 26, fontWeight: 900, color: "#3b82f6" }}>{nflWeekData.games.length - highConf.length - medConf.length}</div>
+                          <div style={{ fontSize: 10, color: "#94a3b8", fontWeight: 700 }}>CONFIANZA BAJA</div>
+                          <div style={{ fontSize: 26, fontWeight: 900, color: "#3b82f6" }}>{allAnalysis.filter(a => a.confidence === "BAJA").length}</div>
                         </div>
                       </div>
                       {highConf.length > 0 && (
                         <div style={{ marginTop: 15, padding: 12, background: "#10b98122", borderRadius: 8, border: "1px solid #10b98144" }}>
                           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
-                            <div style={{ fontSize: 12, fontWeight: 800, color: "#10b981" }}>🔥 MEJORES PICKS DE LA SEMANA (AUTO-SINCRONIZADOS CON AUDITORÍA):</div>
+                            <div style={{ fontSize: 12, fontWeight: 800, color: "#10b981" }}>SIMULACIONES DE CONFIANZA ALTA</div>
                             <button
                               onClick={() => {
                                 let savedCount = 0;
-                                nflWeekData.games.forEach((g, i) => {
-                                  const a = allAnalysis[i];
+                                nflWeekData.games.forEach(g => {
+                                  const a = getNflGameAnalysis(g);
                                   if (a.confidence !== "ALTA") return;
                                   const saved = savePrediction(g, { homeWin: a.homeWin, awayWin: a.awayWin },
                                     'Análisis semanal NFL', `${a.pick.team} ${a.pick.detail} (${a.pick.type})`,
@@ -3097,7 +3003,7 @@ export default function App() {
                             if (a.confidence !== "ALTA") return null;
                             return (
                               <div key={g.id} style={{ fontSize: 13, color: "#e2e8f0", marginBottom: 4 }}>
-                                ✅ <b>{a.pick.team}</b> {a.pick.detail} ({a.pick.type}) — <span style={{ color: "#10b981" }}>{Math.max(a.homeWin, a.awayWin).toFixed(0)}%</span> | Vegas: {g.hasRealSpread ? g.vegas.details : 'sin línea'}
+                                ✅ <b>{a.pick.team}</b> {a.pick.detail} ({a.pick.type}) | Línea: {g.hasRealSpread ? g.vegas.details : 'sin línea'}
                               </div>
                             );
                           })}

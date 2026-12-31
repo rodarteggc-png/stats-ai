@@ -479,3 +479,27 @@ code {
     text-align: right;
   }
 }
+
+.nfl-week-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 16px;
+  background: #0f172a;
+  border-bottom: 1px solid #334155;
+  font-size: 14px;
+  color: #cbd5e1;
+}
+.nfl-week-status span { color: #93c5fd; }
+.nfl-week-select, .nfl-week-select + button, .nfl-week-tab {
+  min-height: 44px;
+}
+.nfl-week-select { font-size: 16px; }
+@media (max-width: 768px) {
+  .nfl-grid-row > div { gap: 10px; min-width: 0; overflow-wrap: anywhere; }
+  .nfl-grid-row .mobile-label { flex-shrink: 0; }
+  .nfl-week-status { margin-bottom: 10px; border-radius: 12px; }
+  .nfl-week-select, .nfl-week-select + button { width: 100%; }
+}

@@ -48,7 +48,7 @@ const NFL_STADIUMS = {
  * Consulta el clima exacto en tiempo real para el estadio del equipo local.
  * Retorna variables estandarizadas de viento, temperatura y su impacto en puntos para Totales.
  */
-export async function getGameWeather(homeTeamName = '', sport = 'nfl', kickoff = null, venue = null, neutralSite = false) {
+export async function getGameWeather(homeTeamName = '', sport = 'nfl', kickoff = null, venue = null, neutralSite = false, { force = false } = {}) {
   if (!homeTeamName) return null;
   const cleanHome = homeTeamName.toLowerCase().trim();
 
@@ -71,7 +71,7 @@ export async function getGameWeather(homeTeamName = '', sport = 'nfl', kickoff =
   // Revisar caché
   const cacheKey = `${lat.toFixed(3)},${lon.toFixed(3)},${slot}`;
   const cached = WEATHER_CACHE.get(cacheKey);
-  if (cached && (Date.now() - cached.timestamp < CACHE_TTL_MS)) {
+  if (!force && cached && (Date.now() - cached.timestamp < CACHE_TTL_MS)) {
     return cached.data;
   }
 

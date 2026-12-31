@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
 import { fetchNflWeekSchedule, fetchNflStarterQb } from '../src/services/sportsApi.js';
+import nflWeekHandler from "../api/nfl-week.js";
+import { getNflGameAnalysis } from "../src/utils/nflWeek.js";
 import { getDynamicElo, updateDynamicElo } from '../src/services/history.js';
 
 // Vista semanal NFL ("NFL Semanas") — correcciones 2026-12-03.
@@ -269,4 +271,71 @@ test('fetchNflWeekSchedule: Elo de standings aunque el store dinámico esté con
   // ...pero la vista semanal ya no pasa por ese store:
   const afterPoison = await fetchNflWeekSchedule(15);
   assert.deepEqual(readElos(afterPoison.games), expected, 'Elo de standings intacto tras contaminar el store');
+});
+
+async function queryWeek(query, method = 'GET') {
+  const res = {
+    headers: {},
+    setHeader(k, v) { this.headers[k] = v; },
+    status(code) { this.code = code; return this; },
+    json(body) { this.body = body; }
+  };
+  await nflWeekHandler({ method, query }, res);
+  return res;
+}
+
+test('NFL móvil valida los parámetros antes de consultar al proveedor', async () => {
+  installMockFetch();
+  for (const week of ['0', '19', '1.5', '17&force=1', ['17', '16']])
+    assert.equal((await queryWeek({ week })).code, 400);
+  assert.equal((await queryWeek({}, 'POST')).code, 405);
+  assert.equal(fetchCalls.length, 0);
+});
+
+test('NFL móvil rechaza otra jornada y conserva calendario sin horarios ni líneas', async () => {
+  installMockFetch();
+  const mock = globalThis.fetch;
+  const board = scoreboardFixture();
+  board.season.type = 2;
+  for (const e of board.events) {
+    e.season = board.season;
+    e.week = board.week;
+    e.competitions[0].timeValid = false;
+  }
+  globalThis.fetch = (url, opts) => url.includes('scoreboard') ? jsonRes(board) : mock(url, opts);
+  assert.equal((await queryWeek({ week: '17' })).code, 502);
+  const response = await queryWeek({ week: '15', force: '1' });
+  assert.equal(response.code, 200);
+  assert.equal(response.headers['Cache-Control'], 'no-store');
+  assert.equal(response.body.games.length, 3);
+  for (const game of response.body.games) {
+    assert.equal(game.gameDate, null);
+    assert.equal(game.vegas.spread, null);
+    assert.equal(game.vegas.details, null);
+    assert.match(getNflGameAnalysis(game).reason, /Sin línea/);
+  }
+  assert.ok(fetchCalls.every(url => url.includes('/standings')));
+});
+
+test('NFL semanal requiere datos de ambos equipos, temporada, hora y línea previa vigente', () => {
+  const now = Date.parse('2026-12-31T18:37:46Z');
+  const game = {
+    gameDate: '2027-01-01T01:15Z', seasonYear: 2026, gameStatus: 'STATUS_SCHEDULED',
+    home: { name: 'Cincinnati Bengals', abbr: 'CIN', statsSource: 'espn', season: 2026, ypp: 6.08, turnoverDiff: 8 },
+    away: { name: 'Baltimore Ravens', abbr: 'BAL', statsSource: 'espn', season: 2026, ypp: 5.76, turnoverDiff: -10 },
+    hasRealSpread: true, vegas: { spread: -10.5 }, oddsFetchedAt: '2026-12-31T18:37:45Z'
+  };
+  const a = getNflGameAnalysis(game, now);
+  assert.ok(a.pick && Math.abs(a.homeWin + a.awayWin - 100) < 0.1);
+  assert.ok(getNflGameAnalysis({ ...game, vegas: { spread: 0 }, home: { ...game.home, turnoverDiff: 0 } }, now).pick);
+  for (const change of [
+    { gameDate: null }, { gameDate: new Date(now).toISOString() }, { isCompleted: true },
+    { gameStatus: 'STATUS_IN_PROGRESS' }, { isPostponed: true }, { hasRealSpread: false },
+    { vegas: { spread: null } }, { home: { ...game.home, ypp: null } },
+    { away: { ...game.away, season: 2025 } }, { home: { ...game.home, turnoverDiff: null } },
+    { oddsFetchedAt: new Date(now - 901000).toISOString() }
+  ]) {
+    const result = getNflGameAnalysis({ ...game, ...change }, now);
+    assert.ok(result.reason && !result.pick);
+  }
 });

@@ -1,3 +1,4 @@
+import { getGameWeather } from './weatherService.js';
 import {espnBook,decimal} from '../utils/espnEvidence.js';
 import { fetchLiveMlbTeamStats, fetchPitcherKStats } from './mlbObserved.js';
 import { observedNumber, observedOdds } from '../utils/observations.js';
@@ -1650,7 +1651,7 @@ export async function fetchLiveNflStandings(options = {}) {
   }
 
   try {
-    const res = await fetch('https://site.api.espn.com/apis/v2/sports/football/nfl/standings');
+    const res = await fetch('https://site.api.espn.com/apis/v2/sports/football/nfl/standings', { signal: options.signal });
     if (!res.ok) throw new Error("Error en API de Standings NFL");
     const json = await res.json();
     const standingsMap = {};
@@ -1972,7 +1973,7 @@ async function fetchLiveNflTeamStats(teamId, fallbackElo, fallbackQb, options = 
     return { ...cached, qb: fallbackQb, elo: fallbackElo };
   }
   try {
-    const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/${teamId}/statistics`);
+    const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/${teamId}/statistics`, { signal: options.signal });
     if (!res.ok) throw new Error('ESPN ' + res.status);
     const metrics = footballMetrics(await res.json(), teamId);
     if (metrics.statsSource) nflLiveStatsCache[teamId] = metrics;
@@ -2004,7 +2005,7 @@ export async function fetchNflStarterQb(teamId, options = {}) {
     return cached.qb;
   }
   try {
-    const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/${teamId}/depthcharts`);
+    const res = await fetch(`https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/${teamId}/depthcharts`, { signal: options.signal });
     if (!res.ok) throw new Error("Error en API de Depth Chart NFL");
     const data = await res.json();
     let qb = null;
@@ -2031,6 +2032,9 @@ export async function fetchNflStarterQb(teamId, options = {}) {
  */
 export async function fetchNflWeekSchedule(weekNumber = null, options = {}) {
   const force = options.force === true;
+  // Solo la vista pública. El radar conserva su flujo de enriquecimiento.
+  const weekly = options.weekly === true;
+  const request = () => ({ force, signal: weekly ? AbortSignal.timeout(4500) : undefined });
   // E4 (2026-11-16): hora de descarga del scoreboard; el gate 'odds_stale'
   // exige cuotas ESPN del escaneo actual (≤15 min).
   const oddsFetchedAt = new Date().toISOString();
@@ -2040,12 +2044,19 @@ export async function fetchNflWeekSchedule(weekNumber = null, options = {}) {
   
   // Descargar scoreboard de la semana y standings oficiales de ESPN en paralelo
   const [res, standingsMap] = await Promise.all([
-    fetch(baseUrl),
-    fetchLiveNflStandings({ force })
+    fetch(baseUrl, { signal: weekly ? AbortSignal.timeout(7000) : undefined }),
+    fetchLiveNflStandings(request())
   ]);
 
   if (!res.ok) throw new Error("No se pudo conectar a la API de NFL");
   const data = await res.json();
+
+  if (weekly && (data.season?.type !== 2 || !Number.isInteger(data.season.year) ||
+      !Number.isInteger(data.week?.number) || data.week.number < 1 || data.week.number > 18 ||
+      (weekNumber !== null && data.week.number !== weekNumber) || !Array.isArray(data.events) ||
+      data.events.some(e => e.week?.number !== data.week.number || e.season?.year !== data.season.year))) {
+    throw new Error('Semana regular sin confirmar');
+  }
 
   const actualWeek = data.week?.number || weekNumber || 1;
   const seasonYear = data.season?.year || new Date().getFullYear();
@@ -2068,6 +2079,13 @@ export async function fetchNflWeekSchedule(weekNumber = null, options = {}) {
     const homeId = home.team?.id;
     const awayId = away.team?.id;
 
+    const odds = comp.odds?.find(Boolean);
+    const rawSpread = observedNumber(odds?.spread);
+    const status = comp.status?.type;
+    if (weekly && (!ev.id || !homeId || !awayId || !home.team.displayName || !away.team.displayName)) return null;
+    const enrich = !weekly || (comp.timeValid !== false && status?.name === 'STATUS_SCHEDULED' && !status.completed &&
+      Date.parse(ev.date) > Date.now() && rawSpread !== null);
+
     // Standings dinámicos oficiales de ESPN (EPA Net, Elo base y racha real)
     const liveHStanding = standingsMap[homeName] || Object.values(standingsMap).find(t => isTeamMatch(t.teamName, homeName));
     const liveAStanding = standingsMap[awayName] || Object.values(standingsMap).find(t => isTeamMatch(t.teamName, awayName));
@@ -2078,32 +2096,32 @@ export async function fetchNflWeekSchedule(weekNumber = null, options = {}) {
     // McCarthy en NYG, McCord en MIA, Milton en PHI, DeVito en NE).
     // Tampoco se usa la tabla estática nflTeamRatings (datos de 2024).
     // Sin depth chart el QB queda en null → la vista muestra "por confirmar".
-    const [homeStarterQb, awayStarterQb] = await Promise.all([
-      fetchNflStarterQb(homeId, { force }),
-      fetchNflStarterQb(awayId, { force })
-    ]);
+    const [homeStarterQb, awayStarterQb] = enrich ? await Promise.all([
+      fetchNflStarterQb(homeId, request()),
+      fetchNflStarterQb(awayId, request())
+    ]) : [null, null];
 
     // Respaldo de emergencia si falla la red (solo Elo/EPA, nunca el QB)
     const fallbackHStats = nflTeamRatings[homeName] || { elo: 1500, qb: 'QB Titular', epaNet: 0.0 };
     const fallbackAStats = nflTeamRatings[awayName] || { elo: 1500, qb: 'QB Titular', epaNet: 0.0 };
 
-    const effectiveHomeElo = liveHStanding?.elo || fallbackHStats.elo;
-    const effectiveAwayElo = liveAStanding?.elo || fallbackAStats.elo;
+    const effectiveHomeElo = liveHStanding?.elo ?? (weekly ? null : fallbackHStats.elo);
+    const effectiveAwayElo = liveAStanding?.elo ?? (weekly ? null : fallbackAStats.elo);
     const effectiveHomeQb = homeStarterQb || null;
     const effectiveAwayQb = awayStarterQb || null;
     const effectiveHomeEpa = null; // El diferencial de puntos no mide EPA.
     const effectiveAwayEpa = null; // El diferencial de puntos no mide EPA.
 
     // ¡Descargar estadísticas REALES y VIVAS de la API de ESPN!
-    const [hStats, aStats, weather] = await Promise.all([
-      fetchLiveNflTeamStats(homeId, effectiveHomeElo, effectiveHomeQb, { force }),
-      fetchLiveNflTeamStats(awayId, effectiveAwayElo, effectiveAwayQb, { force }),
-      comp.neutralSite ? null : fetchStadiumWeather(homeName, { force })
-    ]);
+    const [hStats, aStats, weather] = enrich ? await Promise.all([
+      fetchLiveNflTeamStats(homeId, effectiveHomeElo, effectiveHomeQb, request()),
+      fetchLiveNflTeamStats(awayId, effectiveAwayElo, effectiveAwayQb, request()),
+      weekly
+        ? getGameWeather(homeName, 'nfl', ev.date, comp.venue, comp.neutralSite, { force })
+        : comp.neutralSite ? null : fetchStadiumWeather(homeName, { force })
+    ]) : [{}, {}, null];
 
-    const odds = comp.odds?.find(Boolean);
     const espnSharp = extractEspnSharpMarket(odds, homeName, awayName);
-    const rawSpread = observedNumber(odds?.spread);
     const favoredAbbr = odds?.details?.split(' ')?.[0];
     // Asegurar convención estándar: spread < 0 significa Local Favorito; spread > 0 significa Local Underdog (Visitante Favorito)
     let spread = rawSpread;
@@ -2117,7 +2135,7 @@ export async function fetchNflWeekSchedule(weekNumber = null, options = {}) {
     const homeRecord = liveHStanding?.record || home.records?.[0]?.summary || "0-0";
     const awayRecord = liveAStanding?.record || away.records?.[0]?.summary || "0-0";
 
-    const gameStatus = comp.status?.type?.name || "STATUS_SCHEDULED";
+    const gameStatus = status?.name || (weekly ? null : "STATUS_SCHEDULED");
     const isCompleted = comp.status?.type?.completed === true;
     const homeScore = isCompleted ? observedNumber(home.score) : null;
     const awayScore = isCompleted ? observedNumber(away.score) : null;
@@ -2125,7 +2143,7 @@ export async function fetchNflWeekSchedule(weekNumber = null, options = {}) {
     return {
       id: `nfl-${ev.id}`,
       espnBook:espnBook(odds),
-      gameDate: ev.date,
+      gameDate: weekly && comp.timeValid === false ? null : ev.date,
       seasonYear: data.season?.year ?? null,
       venue: comp.venue ?? null,
       neutralSite: comp.neutralSite === true,
@@ -2196,7 +2214,7 @@ export async function fetchNflWeekSchedule(weekNumber = null, options = {}) {
   const games = resolvedGames.filter(g => g !== null);
 
   // ================= INTEGRAR THE ODDS API =================
-  const oddsData = await fetchTheOdds('americanfootball_nfl');
+  const oddsData = weekly ? null : await fetchTheOdds('americanfootball_nfl');
   if (oddsData && Array.isArray(oddsData)) {
     games.forEach(game => {
       const match = oddsData.find(o =>
