@@ -459,7 +459,7 @@
   },
   "total": {
     "registered": 89,
-    "confirmed": 88,
+    "confirmed": 89,
     "settled": 67,
     "pending": 22,
     "wins": 43,
@@ -574,7 +574,7 @@
     },
     "double": {
       "registered": 12,
-      "confirmed": 11,
+      "confirmed": 12,
       "settled": 6,
       "pending": 6,
       "wins": 4,
