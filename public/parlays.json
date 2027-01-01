@@ -1,7 +1,7 @@
 {
   "version": "parlay-shadow-v1",
-  "asOf": "2027-01-01T19:52:19.085Z",
-  "revision": "6422049c6f3f596b912c3410473f5bf79bbafdab",
+  "asOf": "2027-01-01T20:27:52.026Z",
+  "revision": "ba43dbbb0b31bdbc6d427a0f8978884dc656f01f",
   "mode": "experimental",
   "timezone": "America/Mexico_City",
   "coverage": {
@@ -44,11 +44,11 @@
           "27",
           "24"
         ],
-        "checkedAt": "2027-01-01T19:52:19.084Z",
-        "officialAt": "2027-01-01T19:45:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-01_02_45PM.pdf",
-        "espnAt": "2027-01-01T19:52:18.000Z",
-        "sleeperAt": "2027-01-01T19:50:32.983Z",
+        "checkedAt": "2027-01-01T20:27:52.025Z",
+        "officialAt": "2027-01-01T20:15:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-01_03_15PM.pdf",
+        "espnAt": "2027-01-01T20:27:51.000Z",
+        "sleeperAt": "2027-01-01T20:20:37.818Z",
         "teams": [
           {
             "id": "27",
@@ -201,11 +201,11 @@
           "8",
           "19"
         ],
-        "checkedAt": "2027-01-01T19:52:19.084Z",
-        "officialAt": "2027-01-01T19:45:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-01_02_45PM.pdf",
-        "espnAt": "2027-01-01T19:52:19.000Z",
-        "sleeperAt": "2027-01-01T19:50:32.983Z",
+        "checkedAt": "2027-01-01T20:27:52.026Z",
+        "officialAt": "2027-01-01T20:15:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-01_03_15PM.pdf",
+        "espnAt": "2027-01-01T20:27:51.000Z",
+        "sleeperAt": "2027-01-01T20:20:37.818Z",
         "teams": [
           {
             "id": "8",
@@ -329,11 +329,11 @@
           "28",
           "12"
         ],
-        "checkedAt": "2027-01-01T19:52:19.085Z",
-        "officialAt": "2027-01-01T19:45:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-01_02_45PM.pdf",
-        "espnAt": "2027-01-01T19:52:19.000Z",
-        "sleeperAt": "2027-01-01T19:50:32.983Z",
+        "checkedAt": "2027-01-01T20:27:52.026Z",
+        "officialAt": "2027-01-01T20:15:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-01_03_15PM.pdf",
+        "espnAt": "2027-01-01T20:27:51.000Z",
+        "sleeperAt": "2027-01-01T20:20:37.818Z",
         "teams": [
           {
             "id": "28",
@@ -456,11 +456,11 @@
           "15",
           "20"
         ],
-        "checkedAt": "2027-01-01T19:52:19.085Z",
-        "officialAt": "2027-01-01T19:45:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-01_02_45PM.pdf",
-        "espnAt": "2027-01-01T19:52:19.000Z",
-        "sleeperAt": "2027-01-01T19:50:32.983Z",
+        "checkedAt": "2027-01-01T20:27:52.026Z",
+        "officialAt": "2027-01-01T20:15:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-01_03_15PM.pdf",
+        "espnAt": "2027-01-01T20:27:51.000Z",
+        "sleeperAt": "2027-01-01T20:20:37.818Z",
         "teams": [
           {
             "id": "15",
@@ -564,11 +564,11 @@
           "10",
           "6"
         ],
-        "checkedAt": "2027-01-01T19:52:19.085Z",
-        "officialAt": "2027-01-01T19:45:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-01_02_45PM.pdf",
-        "espnAt": "2027-01-01T19:52:19.000Z",
-        "sleeperAt": "2027-01-01T19:50:32.983Z",
+        "checkedAt": "2027-01-01T20:27:52.026Z",
+        "officialAt": "2027-01-01T20:15:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-01_03_15PM.pdf",
+        "espnAt": "2027-01-01T20:27:52.000Z",
+        "sleeperAt": "2027-01-01T20:20:37.818Z",
         "teams": [
           {
             "id": "10",
@@ -669,11 +669,6 @@
   ],
   "tickets": [],
   "withdrawn": [
-    {
-      "id": "01c21bf5bc4c",
-      "date": "2027-01-01",
-      "end": "2027-01-01T20:00:00.000Z"
-    },
     {
       "id": "b72ac48b0a95",
       "date": "2027-01-02",
