@@ -144,3 +144,4 @@
 {"event":"nba-401910229","start":"2026-12-31T20:00Z","teamIds":["11","19"],"score":[110,135],"source":"espn","observedAt":"2026-12-31T22:35:40.517Z"}
 {"event":"nba-401910228","start":"2026-12-31T20:00Z","teamIds":["5","12"],"score":[135,123],"source":"espn","observedAt":"2026-12-31T22:35:40.524Z"}
 {"event":"ncaaf-401874396","start":"2026-12-31T19:00Z","teamIds":["26","2567"],"score":[30,0],"source":"espn","observedAt":"2026-12-31T22:35:40.530Z"}
+{"event":"ncaaf-401874430","start":"2026-12-31T20:45Z","teamIds":["145","30"],"score":[35,24],"source":"espn","observedAt":"2027-01-01T00:28:22.278Z"}
