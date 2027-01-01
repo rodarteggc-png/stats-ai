@@ -1,7 +1,7 @@
 {
   "version": "parlay-shadow-v1",
-  "asOf": "2026-12-31T23:50:33.014Z",
-  "revision": "c63b0e74a6c9ac4f50ca9e9eaeaba1e5f8d5279c",
+  "asOf": "2027-01-01T00:00:30.144Z",
+  "revision": "7f2fe17e4002c4b5ff9b1394921a4836b161ee77",
   "mode": "experimental",
   "timezone": "America/Mexico_City",
   "coverage": {
@@ -44,11 +44,11 @@
           "3",
           "13"
         ],
-        "checkedAt": "2026-12-31T23:50:33.012Z",
-        "officialAt": "2026-12-31T23:45:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_06_45PM.pdf",
-        "espnAt": "2026-12-31T23:50:32.000Z",
-        "sleeperAt": "2026-12-31T23:49:20.726Z",
+        "checkedAt": "2027-01-01T00:00:30.142Z",
+        "officialAt": "2027-01-01T00:00:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_07_00PM.pdf",
+        "espnAt": "2027-01-01T00:00:30.000Z",
+        "sleeperAt": "2026-12-31T23:59:20.926Z",
         "teams": [
           {
             "id": "3",
@@ -174,11 +174,11 @@
           "25",
           "14"
         ],
-        "checkedAt": "2026-12-31T23:50:33.013Z",
-        "officialAt": "2026-12-31T23:45:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_06_45PM.pdf",
-        "espnAt": "2026-12-31T23:50:32.000Z",
-        "sleeperAt": "2026-12-31T23:49:20.726Z",
+        "checkedAt": "2027-01-01T00:00:30.143Z",
+        "officialAt": "2027-01-01T00:00:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_07_00PM.pdf",
+        "espnAt": "2027-01-01T00:00:30.000Z",
+        "sleeperAt": "2026-12-31T23:59:20.926Z",
         "teams": [
           {
             "id": "25",
@@ -276,7 +276,7 @@
       "oddsAt": "2026-12-31T23:50:30.247Z",
       "check": {
         "status": "observed",
-        "at": "2026-12-31T23:50:32.000Z",
+        "at": "2027-01-01T00:00:30.000Z",
         "event": "nfl-401873156",
         "start": "2027-01-01T01:15Z",
         "ids": [
@@ -303,25 +303,25 @@
       ],
       "start": "2027-01-01T00:30Z",
       "source": "espn-ncaaf",
-      "observedAt": "2026-12-31T23:30:37.929Z",
+      "observedAt": "2027-01-01T00:00:28.622Z",
       "model": [
         0.565,
         null,
         0.43500000000000005
       ],
       "line": -3.5,
-      "book": "Draft Kings",
-      "oddsAt": "2026-12-31T23:30:36.274Z",
+      "book": "DraftKings",
+      "oddsAt": "2027-01-01T00:00:27.778Z",
       "check": {
         "status": "observed",
-        "at": "2026-12-31T23:50:32.000Z",
+        "at": "2027-01-01T00:00:30.000Z",
         "event": "ncaaf-401874431",
         "start": "2027-01-01T00:30Z",
         "ids": [
           "142",
           "239"
         ],
-        "book": "Draft Kings",
+        "book": "DraftKings",
         "line": -3.5
       }
     },
@@ -356,11 +356,11 @@
           "21",
           "18"
         ],
-        "checkedAt": "2026-12-31T23:50:33.014Z",
-        "officialAt": "2026-12-31T23:45:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_06_45PM.pdf",
-        "espnAt": "2026-12-31T23:50:32.000Z",
-        "sleeperAt": "2026-12-31T23:49:20.726Z",
+        "checkedAt": "2027-01-01T00:00:30.143Z",
+        "officialAt": "2027-01-01T00:00:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-31_07_00PM.pdf",
+        "espnAt": "2027-01-01T00:00:30.000Z",
+        "sleeperAt": "2026-12-31T23:59:20.926Z",
         "teams": [
           {
             "id": "21",
@@ -402,10 +402,9 @@
               },
               {
                 "name": "Jalen Brunson",
-                "nba": "Questionable",
-                "espn": "Day-To-Day",
+                "nba": "Available",
                 "sleeper": "GTD",
-                "issue": "uncertain"
+                "issue": "conflict"
               },
               {
                 "name": "Mohamed Diawara",
@@ -430,6 +429,7 @@
               },
               {
                 "name": "Tyler Nickel",
+                "espn": "Day-To-Day",
                 "sleeper": "DTD",
                 "issue": "uncertain"
               }
@@ -437,7 +437,7 @@
           }
         ],
         "startersListed": false,
-        "status": "nba_uncertain"
+        "status": "nba_conflict"
       }
     }
   ],
