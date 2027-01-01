@@ -1,14 +1,14 @@
 {
   "version": "parlay-shadow-v1",
-  "asOf": "2027-01-01T20:27:52.026Z",
-  "revision": "ba43dbbb0b31bdbc6d427a0f8978884dc656f01f",
+  "asOf": "2027-01-01T21:35:31.993Z",
+  "revision": "ec2a607a649cb443534c8361a0bfcc18434991e4",
   "mode": "experimental",
   "timezone": "America/Mexico_City",
   "coverage": {
     "football": 0,
     "nba": 0,
-    "nfl": 0,
-    "ncaaf": 0,
+    "nfl": 1,
+    "ncaaf": 1,
     "mlb": 0,
     "combinedQuotes": 0
   },
@@ -44,11 +44,11 @@
           "27",
           "24"
         ],
-        "checkedAt": "2027-01-01T20:27:52.025Z",
-        "officialAt": "2027-01-01T20:15:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-01_03_15PM.pdf",
-        "espnAt": "2027-01-01T20:27:51.000Z",
-        "sleeperAt": "2027-01-01T20:20:37.818Z",
+        "checkedAt": "2027-01-01T21:35:31.991Z",
+        "officialAt": "2027-01-01T21:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-01_04_30PM.pdf",
+        "espnAt": "2027-01-01T21:35:31.000Z",
+        "sleeperAt": "2027-01-01T21:30:48.764Z",
         "teams": [
           {
             "id": "27",
@@ -63,6 +63,7 @@
               {
                 "name": "Kyshawn George",
                 "nba": "Out",
+                "espn": "Out",
                 "sleeper": "Out",
                 "issue": null
               },
@@ -93,17 +94,15 @@
               },
               {
                 "name": "Will Riley",
-                "nba": "Questionable",
-                "espn": "Day-To-Day",
-                "sleeper": "GTD",
-                "issue": "uncertain"
+                "nba": "Out",
+                "espn": "Out",
+                "sleeper": "Out",
+                "issue": null
               },
               {
                 "name": "Alex Sarr",
-                "nba": "Questionable",
-                "espn": "Day-To-Day",
-                "sleeper": "GTD",
-                "issue": "uncertain"
+                "nba": "Available",
+                "issue": null
               },
               {
                 "name": "Tristan Vukcevic",
@@ -201,11 +200,11 @@
           "8",
           "19"
         ],
-        "checkedAt": "2027-01-01T20:27:52.026Z",
-        "officialAt": "2027-01-01T20:15:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-01_03_15PM.pdf",
-        "espnAt": "2027-01-01T20:27:51.000Z",
-        "sleeperAt": "2027-01-01T20:20:37.818Z",
+        "checkedAt": "2027-01-01T21:35:31.992Z",
+        "officialAt": "2027-01-01T21:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-01_04_30PM.pdf",
+        "espnAt": "2027-01-01T21:35:31.000Z",
+        "sleeperAt": "2027-01-01T21:30:48.764Z",
         "teams": [
           {
             "id": "8",
@@ -329,11 +328,11 @@
           "28",
           "12"
         ],
-        "checkedAt": "2027-01-01T20:27:52.026Z",
-        "officialAt": "2027-01-01T20:15:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-01_03_15PM.pdf",
-        "espnAt": "2027-01-01T20:27:51.000Z",
-        "sleeperAt": "2027-01-01T20:20:37.818Z",
+        "checkedAt": "2027-01-01T21:35:31.992Z",
+        "officialAt": "2027-01-01T21:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-01_04_30PM.pdf",
+        "espnAt": "2027-01-01T21:35:31.000Z",
+        "sleeperAt": "2027-01-01T21:30:48.764Z",
         "teams": [
           {
             "id": "28",
@@ -456,11 +455,11 @@
           "15",
           "20"
         ],
-        "checkedAt": "2027-01-01T20:27:52.026Z",
-        "officialAt": "2027-01-01T20:15:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-01_03_15PM.pdf",
-        "espnAt": "2027-01-01T20:27:51.000Z",
-        "sleeperAt": "2027-01-01T20:20:37.818Z",
+        "checkedAt": "2027-01-01T21:35:31.992Z",
+        "officialAt": "2027-01-01T21:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-01_04_30PM.pdf",
+        "espnAt": "2027-01-01T21:35:31.000Z",
+        "sleeperAt": "2027-01-01T21:30:48.764Z",
         "teams": [
           {
             "id": "15",
@@ -564,11 +563,11 @@
           "10",
           "6"
         ],
-        "checkedAt": "2027-01-01T20:27:52.026Z",
-        "officialAt": "2027-01-01T20:15:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-01_03_15PM.pdf",
-        "espnAt": "2027-01-01T20:27:52.000Z",
-        "sleeperAt": "2027-01-01T20:20:37.818Z",
+        "checkedAt": "2027-01-01T21:35:31.993Z",
+        "officialAt": "2027-01-01T21:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-01_04_30PM.pdf",
+        "espnAt": "2027-01-01T21:35:31.000Z",
+        "sleeperAt": "2027-01-01T21:30:48.764Z",
         "teams": [
           {
             "id": "10",
@@ -665,9 +664,174 @@
         "startersListed": false,
         "status": "nba_conflict"
       }
+    },
+    {
+      "alternative": {
+        "kind": "defense",
+        "p": 0.38
+      },
+      "event": "nfl-401873160",
+      "sport": "nfl",
+      "league": "nfl",
+      "home": "Jacksonville Jaguars",
+      "away": "Washington Commanders",
+      "ids": [
+        "30",
+        "28"
+      ],
+      "start": "2027-01-02T21:30Z",
+      "source": "espn-nfl",
+      "observedAt": "2027-01-01T21:35:30.240Z",
+      "model": [
+        0.371,
+        null,
+        0.629
+      ],
+      "line": -6.5,
+      "book": "DraftKings",
+      "oddsAt": "2027-01-01T21:35:22.830Z",
+      "check": {
+        "status": "observed",
+        "at": "2027-01-01T21:35:31.000Z",
+        "event": "nfl-401873160",
+        "start": "2027-01-02T21:30Z",
+        "ids": [
+          "30",
+          "28"
+        ],
+        "book": "DraftKings",
+        "line": -6.5
+      }
+    },
+    {
+      "alternative": {
+        "kind": "defense",
+        "p": 0.642
+      },
+      "event": "ncaaf-401874433",
+      "sport": "ncaaf",
+      "league": "ncaaf",
+      "home": "Louisiana Tech Bulldogs",
+      "away": "Memphis Tigers",
+      "ids": [
+        "2348",
+        "235"
+      ],
+      "start": "2027-01-02T21:00Z",
+      "source": "espn-ncaaf",
+      "observedAt": "2027-01-01T21:35:30.240Z",
+      "model": [
+        0.503,
+        null,
+        0.497
+      ],
+      "line": 11.5,
+      "book": "DraftKings",
+      "oddsAt": "2027-01-01T21:35:22.832Z",
+      "check": {
+        "status": "observed",
+        "at": "2027-01-01T21:35:31.000Z",
+        "event": "ncaaf-401874433",
+        "start": "2027-01-02T21:00Z",
+        "ids": [
+          "2348",
+          "235"
+        ],
+        "book": "DraftKings",
+        "line": 11.5
+      }
     }
   ],
-  "tickets": [],
+  "tickets": [
+    {
+      "version": "parlay-shadow-v1",
+      "id": "c9e54ff9a0fa",
+      "revision": "ec2a607a649cb443534c8361a0bfcc18434991e4",
+      "date": "2027-01-02",
+      "kind": "mixed",
+      "createdAt": "2027-01-01T21:35:31.993Z",
+      "legs": [
+        {
+          "event": "nfl-401873160",
+          "sport": "nfl",
+          "league": "nfl",
+          "start": "2027-01-02T21:30Z",
+          "home": "Jacksonville Jaguars",
+          "away": "Washington Commanders",
+          "source": "espn-nfl",
+          "observedAt": "2027-01-01T21:35:30.240Z",
+          "ids": [
+            "30",
+            "28"
+          ],
+          "market": "spread",
+          "side": "away",
+          "line": 6.5,
+          "p": 0.629,
+          "period": "incl_ot"
+        },
+        {
+          "event": "ncaaf-401874433",
+          "sport": "ncaaf",
+          "league": "ncaaf",
+          "start": "2027-01-02T21:00Z",
+          "home": "Louisiana Tech Bulldogs",
+          "away": "Memphis Tigers",
+          "source": "espn-ncaaf",
+          "observedAt": "2027-01-01T21:35:30.240Z",
+          "ids": [
+            "2348",
+            "235"
+          ],
+          "market": "spread",
+          "side": "home",
+          "line": 11.5,
+          "p": 0.503,
+          "period": "incl_ot"
+        }
+      ],
+      "p": 0.316387,
+      "without": [
+        0.503,
+        0.629
+      ],
+      "method": "independence",
+      "offeredOdds": null,
+      "ev": null,
+      "stake": null,
+      "approved": false,
+      "initial": 0.316387,
+      "audit": {
+        "impact": [
+          {
+            "index": 0,
+            "event": "nfl-401873160",
+            "selection": "Washington Commanders +6.5 puntos",
+            "without": 0.503,
+            "conditionalLoss": 0.371,
+            "gainPP": 18.6613,
+            "dependent": false
+          },
+          {
+            "index": 1,
+            "event": "ncaaf-401874433",
+            "selection": "Louisiana Tech Bulldogs +11.5 puntos",
+            "without": 0.629,
+            "conditionalLoss": 0.497,
+            "gainPP": 31.2613,
+            "dependent": false
+          }
+        ],
+        "largest": [
+          1
+        ],
+        "method": "independence",
+        "approved": false,
+        "offeredOdds": null,
+        "ev": null
+      }
+    }
+  ],
   "withdrawn": [
     {
       "id": "b72ac48b0a95",
@@ -776,5 +940,9 @@
     }
   ],
   "paused": [],
-  "diverse": {}
+  "diverse": {
+    "2027-01-02": [
+      "c9e54ff9a0fa"
+    ]
+  }
 }

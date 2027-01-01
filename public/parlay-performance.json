@@ -292,10 +292,10 @@
       "shared": []
     },
     "2027-01-02": {
-      "tickets": 4,
-      "games": 4,
-      "total": 11,
-      "unique": 5,
+      "tickets": 5,
+      "games": 6,
+      "total": 13,
+      "unique": 7,
       "shared": [
         {
           "event": "bz-209715",
@@ -458,10 +458,10 @@
     }
   },
   "total": {
-    "registered": 89,
+    "registered": 90,
     "confirmed": 89,
     "settled": 67,
-    "pending": 22,
+    "pending": 23,
     "wins": 43,
     "losses": 24,
     "hitRate": 0.6417910447761194,
@@ -515,10 +515,10 @@
       "roi": null
     },
     "ncaaf+nfl": {
-      "registered": 4,
+      "registered": 5,
       "confirmed": 4,
       "settled": 4,
-      "pending": 0,
+      "pending": 1,
       "wins": 2,
       "losses": 2,
       "hitRate": 0.5,
@@ -629,10 +629,10 @@
       "roi": null
     },
     "mixed": {
-      "registered": 30,
+      "registered": 31,
       "confirmed": 30,
       "settled": 30,
-      "pending": 0,
+      "pending": 1,
       "wins": 19,
       "losses": 11,
       "hitRate": 0.6333333333333333,
