@@ -443,18 +443,25 @@
       ]
     },
     "2027-01-09": {
-      "tickets": 1,
-      "games": 1,
-      "total": 2,
-      "unique": 2,
-      "shared": []
+      "tickets": 2,
+      "games": 2,
+      "total": 4,
+      "unique": 3,
+      "shared": [
+        {
+          "event": "bz-210243",
+          "home": "Monza",
+          "away": "Frosinone",
+          "count": 2
+        }
+      ]
     }
   },
   "total": {
-    "registered": 88,
+    "registered": 89,
     "confirmed": 88,
     "settled": 67,
-    "pending": 21,
+    "pending": 22,
     "wins": 43,
     "losses": 24,
     "hitRate": 0.6417910447761194,
@@ -566,10 +573,10 @@
       "roi": null
     },
     "double": {
-      "registered": 11,
+      "registered": 12,
       "confirmed": 11,
       "settled": 6,
-      "pending": 5,
+      "pending": 6,
       "wins": 4,
       "losses": 2,
       "hitRate": 0.6666666666666666,
