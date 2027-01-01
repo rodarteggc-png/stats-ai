@@ -1,7 +1,7 @@
 {
   "version": "parlay-shadow-v1",
-  "asOf": "2027-01-01T21:35:31.993Z",
-  "revision": "ec2a607a649cb443534c8361a0bfcc18434991e4",
+  "asOf": "2027-01-01T21:58:20.957Z",
+  "revision": "8d702eb57562a48051f5fae75b52196c69de5baa",
   "mode": "experimental",
   "timezone": "America/Mexico_City",
   "coverage": {
@@ -13,162 +13,6 @@
     "combinedQuotes": 0
   },
   "games": [
-    {
-      "alternative": {
-        "kind": "market",
-        "p": 0.15433232894833543
-      },
-      "event": "nba-401910235",
-      "sport": "nba",
-      "league": "nba",
-      "home": "Washington Wizards",
-      "away": "San Antonio Spurs",
-      "ids": [
-        "27",
-        "24"
-      ],
-      "start": "2027-01-01T22:00Z",
-      "source": "espn-nba",
-      "observedAt": "2027-01-01T11:26:20.198Z",
-      "model": [
-        0.20600000000000002,
-        null,
-        0.794
-      ],
-      "book": "DraftKings",
-      "oddsAt": "2027-01-01T11:26:09.270Z",
-      "availability": {
-        "event": "nba-401910235",
-        "start": "2027-01-01T22:00Z",
-        "ids": [
-          "27",
-          "24"
-        ],
-        "checkedAt": "2027-01-01T21:35:31.991Z",
-        "officialAt": "2027-01-01T21:30:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-01_04_30PM.pdf",
-        "espnAt": "2027-01-01T21:35:31.000Z",
-        "sleeperAt": "2027-01-01T21:30:48.764Z",
-        "teams": [
-          {
-            "id": "27",
-            "submitted": true,
-            "players": [
-              {
-                "name": "Justin Champagnie",
-                "nba": "Out",
-                "sleeper": "Out",
-                "issue": null
-              },
-              {
-                "name": "Kyshawn George",
-                "nba": "Out",
-                "espn": "Out",
-                "sleeper": "Out",
-                "issue": null
-              },
-              {
-                "name": "Anthony Gill",
-                "nba": "Out",
-                "issue": null
-              },
-              {
-                "name": "Draymond Green",
-                "nba": "Out",
-                "espn": "Out",
-                "sleeper": "Out",
-                "issue": null
-              },
-              {
-                "name": "Moses Moody",
-                "nba": "Out",
-                "sleeper": "Out",
-                "issue": null
-              },
-              {
-                "name": "Kristaps Porzingis",
-                "nba": "Out",
-                "espn": "Out",
-                "sleeper": "Out",
-                "issue": null
-              },
-              {
-                "name": "Will Riley",
-                "nba": "Out",
-                "espn": "Out",
-                "sleeper": "Out",
-                "issue": null
-              },
-              {
-                "name": "Alex Sarr",
-                "nba": "Available",
-                "issue": null
-              },
-              {
-                "name": "Tristan Vukcevic",
-                "nba": "Out",
-                "espn": "Out",
-                "issue": null
-              },
-              {
-                "name": "Jamir Watkins",
-                "nba": "Out",
-                "sleeper": "Out",
-                "issue": null
-              }
-            ]
-          },
-          {
-            "id": "24",
-            "submitted": true,
-            "players": [
-              {
-                "name": "Stephon Castle",
-                "nba": "Out",
-                "espn": "Out",
-                "sleeper": "Out",
-                "issue": null
-              },
-              {
-                "name": "Julian Champagnie",
-                "nba": "Out",
-                "espn": "Out",
-                "sleeper": "Out",
-                "issue": null
-              },
-              {
-                "name": "De'Aaron Fox",
-                "nba": "Out",
-                "sleeper": "Out",
-                "issue": null
-              },
-              {
-                "name": "Keldon Johnson",
-                "nba": "Out",
-                "espn": "Out",
-                "sleeper": "Out",
-                "issue": null
-              },
-              {
-                "name": "Jayden Quaintance",
-                "nba": "Out",
-                "espn": "Out",
-                "sleeper": "Out",
-                "issue": null
-              },
-              {
-                "name": "Maliq Brown",
-                "espn": "Day-To-Day",
-                "sleeper": "DTD",
-                "issue": "uncertain"
-              }
-            ]
-          }
-        ],
-        "startersListed": false,
-        "status": "nba_uncertain"
-      }
-    },
     {
       "alternative": {
         "kind": "market",
@@ -200,11 +44,11 @@
           "8",
           "19"
         ],
-        "checkedAt": "2027-01-01T21:35:31.992Z",
-        "officialAt": "2027-01-01T21:30:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-01_04_30PM.pdf",
-        "espnAt": "2027-01-01T21:35:31.000Z",
-        "sleeperAt": "2027-01-01T21:30:48.764Z",
+        "checkedAt": "2027-01-01T21:58:20.955Z",
+        "officialAt": "2027-01-01T21:45:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-01_04_45PM.pdf",
+        "espnAt": "2027-01-01T21:58:20.000Z",
+        "sleeperAt": "2027-01-01T21:50:50.699Z",
         "teams": [
           {
             "id": "8",
@@ -328,11 +172,11 @@
           "28",
           "12"
         ],
-        "checkedAt": "2027-01-01T21:35:31.992Z",
-        "officialAt": "2027-01-01T21:30:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-01_04_30PM.pdf",
-        "espnAt": "2027-01-01T21:35:31.000Z",
-        "sleeperAt": "2027-01-01T21:30:48.764Z",
+        "checkedAt": "2027-01-01T21:58:20.956Z",
+        "officialAt": "2027-01-01T21:45:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-01_04_45PM.pdf",
+        "espnAt": "2027-01-01T21:58:20.000Z",
+        "sleeperAt": "2027-01-01T21:50:50.699Z",
         "teams": [
           {
             "id": "28",
@@ -455,11 +299,11 @@
           "15",
           "20"
         ],
-        "checkedAt": "2027-01-01T21:35:31.992Z",
-        "officialAt": "2027-01-01T21:30:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-01_04_30PM.pdf",
-        "espnAt": "2027-01-01T21:35:31.000Z",
-        "sleeperAt": "2027-01-01T21:30:48.764Z",
+        "checkedAt": "2027-01-01T21:58:20.957Z",
+        "officialAt": "2027-01-01T21:45:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-01_04_45PM.pdf",
+        "espnAt": "2027-01-01T21:58:20.000Z",
+        "sleeperAt": "2027-01-01T21:50:50.699Z",
         "teams": [
           {
             "id": "15",
@@ -563,11 +407,11 @@
           "10",
           "6"
         ],
-        "checkedAt": "2027-01-01T21:35:31.993Z",
-        "officialAt": "2027-01-01T21:30:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-01_04_30PM.pdf",
-        "espnAt": "2027-01-01T21:35:31.000Z",
-        "sleeperAt": "2027-01-01T21:30:48.764Z",
+        "checkedAt": "2027-01-01T21:58:20.957Z",
+        "officialAt": "2027-01-01T21:45:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-01_04_45PM.pdf",
+        "espnAt": "2027-01-01T21:58:20.000Z",
+        "sleeperAt": "2027-01-01T21:50:50.699Z",
         "teams": [
           {
             "id": "10",
@@ -692,7 +536,7 @@
       "oddsAt": "2027-01-01T21:35:22.830Z",
       "check": {
         "status": "observed",
-        "at": "2027-01-01T21:35:31.000Z",
+        "at": "2027-01-01T21:58:20.000Z",
         "event": "nfl-401873160",
         "start": "2027-01-02T21:30Z",
         "ids": [
@@ -730,7 +574,7 @@
       "oddsAt": "2027-01-01T21:35:22.832Z",
       "check": {
         "status": "observed",
-        "at": "2027-01-01T21:35:31.000Z",
+        "at": "2027-01-01T21:58:20.000Z",
         "event": "ncaaf-401874433",
         "start": "2027-01-02T21:00Z",
         "ids": [
