@@ -1,7 +1,7 @@
 {
   "version": "parlay-shadow-v1",
-  "asOf": "2027-01-02T16:43:22.773Z",
-  "revision": "ae347f7c86dc610ee6d2e685f8fdf483e6e309af",
+  "asOf": "2027-01-02T16:52:28.912Z",
+  "revision": "364f68bbaf0c698cbc359491563246af7d3ddf56",
   "mode": "experimental",
   "timezone": "America/Mexico_City",
   "coverage": {
@@ -40,7 +40,7 @@
       "oddsAt": "2027-01-01T21:35:22.830Z",
       "check": {
         "status": "observed",
-        "at": "2027-01-02T16:43:22.000Z",
+        "at": "2027-01-02T16:52:24.000Z",
         "event": "nfl-401873160",
         "start": "2027-01-02T21:30Z",
         "ids": [
@@ -78,7 +78,7 @@
       "oddsAt": "2027-01-01T21:35:22.832Z",
       "check": {
         "status": "observed",
-        "at": "2027-01-02T16:43:22.000Z",
+        "at": "2027-01-02T16:52:24.000Z",
         "event": "ncaaf-401874433",
         "start": "2027-01-02T21:00Z",
         "ids": [
@@ -120,89 +120,80 @@
           "11",
           "16"
         ],
-        "checkedAt": "2027-01-02T16:43:22.771Z",
-        "officialAt": "2027-01-02T16:30:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_11_30AM.pdf",
-        "espnAt": "2027-01-02T16:43:22.000Z",
-        "sleeperAt": "2027-01-02T16:42:39.507Z",
+        "checkedAt": "2027-01-02T16:52:28.910Z",
+        "officialAt": null,
+        "url": null,
+        "espnAt": "2027-01-02T16:52:24.000Z",
+        "sleeperAt": "2027-01-02T16:42:39.491Z",
         "teams": [
           {
             "id": "11",
-            "submitted": true,
+            "submitted": null,
             "players": [
               {
-                "name": "Tyrese Haliburton",
-                "nba": "Out",
+                "name": "Quenton Jackson",
                 "espn": "Out",
                 "sleeper": "Out",
-                "issue": null
+                "issue": "uncertain"
               },
               {
-                "name": "Quenton Jackson",
-                "nba": "Out",
+                "name": "Tyrese Haliburton",
                 "espn": "Out",
                 "sleeper": "Out",
-                "issue": null
+                "issue": "uncertain"
               },
               {
                 "name": "Ben Sheppard",
-                "nba": "Out",
                 "espn": "Out",
                 "sleeper": "Out",
-                "issue": null
+                "issue": "uncertain"
               }
             ]
           },
           {
             "id": "16",
-            "submitted": true,
+            "submitted": null,
             "players": [
               {
-                "name": "Joan Beringer",
-                "nba": "Out",
-                "espn": "Out",
-                "sleeper": "Out",
-                "issue": null
-              },
-              {
-                "name": "Jaylen Clark",
-                "nba": "Out",
-                "espn": "Out",
-                "sleeper": "Out",
-                "issue": null
-              },
-              {
-                "name": "Anthony Edwards",
-                "nba": "Out",
-                "sleeper": "Out",
-                "issue": null
-              },
-              {
-                "name": "Bones Hyland",
-                "nba": "Out",
-                "espn": "Out",
-                "sleeper": "Out",
-                "issue": null
-              },
-              {
-                "name": "Jonathan Kuminga",
-                "nba": "Out",
-                "espn": "Out",
-                "sleeper": "Out",
-                "issue": null
-              },
-              {
-                "name": "Terrence Shannon Jr",
-                "nba": "Questionable",
+                "name": "Terrence Shannon Jr.",
                 "espn": "Out",
                 "sleeper": "GTD",
                 "issue": "conflict"
+              },
+              {
+                "name": "Bones Hyland",
+                "espn": "Out",
+                "sleeper": "Out",
+                "issue": "uncertain"
+              },
+              {
+                "name": "Jaylen Clark",
+                "espn": "Out",
+                "sleeper": "Out",
+                "issue": "uncertain"
+              },
+              {
+                "name": "Jonathan Kuminga",
+                "espn": "Out",
+                "sleeper": "Out",
+                "issue": "uncertain"
+              },
+              {
+                "name": "Joan Beringer",
+                "espn": "Out",
+                "sleeper": "Out",
+                "issue": "uncertain"
+              },
+              {
+                "name": "Anthony Edwards",
+                "sleeper": "Out",
+                "issue": "uncertain"
               }
             ]
           }
         ],
         "startersListed": false,
-        "status": "nba_conflict"
+        "status": "nba_missing"
       }
     },
     {
@@ -236,60 +227,36 @@
           "3",
           "14"
         ],
-        "checkedAt": "2027-01-02T16:43:22.772Z",
-        "officialAt": "2027-01-02T16:30:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_11_30AM.pdf",
-        "espnAt": "2027-01-02T16:43:22.000Z",
-        "sleeperAt": "2027-01-02T16:42:39.507Z",
+        "checkedAt": "2027-01-02T16:52:28.911Z",
+        "officialAt": null,
+        "url": null,
+        "espnAt": "2027-01-02T16:52:24.000Z",
+        "sleeperAt": "2027-01-02T16:42:39.491Z",
         "teams": [
           {
             "id": "3",
-            "submitted": true,
+            "submitted": null,
             "players": [
               {
-                "name": "Saddiq Bey",
-                "nba": "Probable",
-                "espn": "Day-To-Day",
-                "sleeper": "GTD",
-                "issue": "uncertain"
-              },
-              {
-                "name": "Malik Dia",
-                "nba": "Out",
-                "issue": null
-              },
-              {
-                "name": "AJ Johnson",
-                "nba": "Out",
-                "issue": null
-              },
-              {
                 "name": "Herbert Jones",
-                "nba": "Questionable",
                 "espn": "Day-To-Day",
                 "sleeper": "GTD",
                 "issue": "uncertain"
               },
               {
-                "name": "Jaron Pierre Jr.",
-                "nba": "Questionable",
+                "name": "Saddiq Bey",
+                "espn": "Day-To-Day",
+                "sleeper": "GTD",
+                "issue": "uncertain"
+              },
+              {
+                "name": "Zion Williamson",
+                "espn": "Day-To-Day",
+                "sleeper": "GTD",
                 "issue": "uncertain"
               },
               {
                 "name": "Michael Porter Jr.",
-                "nba": "Questionable",
-                "espn": "Day-To-Day",
-                "sleeper": "GTD",
-                "issue": "uncertain"
-              },
-              {
-                "name": "Julian Reese",
-                "nba": "Out",
-                "issue": null
-              },
-              {
-                "name": "Zion Williamson",
-                "nba": "Probable",
                 "espn": "Day-To-Day",
                 "sleeper": "GTD",
                 "issue": "uncertain"
@@ -298,28 +265,16 @@
           },
           {
             "id": "14",
-            "submitted": true,
+            "submitted": null,
             "players": [
               {
-                "name": "Tre Donaldson",
-                "nba": "Out",
-                "issue": null
-              },
-              {
-                "name": "Vladislav Goldin",
-                "nba": "Out",
-                "issue": null
-              },
-              {
-                "name": "Tim Hardaway Jr.",
-                "nba": "Questionable",
+                "name": "Pelle Larsson",
                 "espn": "Day-To-Day",
                 "sleeper": "GTD",
                 "issue": "uncertain"
               },
               {
-                "name": "Pelle Larsson",
-                "nba": "Probable",
+                "name": "Tim Hardaway Jr.",
                 "espn": "Day-To-Day",
                 "sleeper": "GTD",
                 "issue": "uncertain"
@@ -328,7 +283,7 @@
           }
         ],
         "startersListed": false,
-        "status": "nba_uncertain"
+        "status": "nba_missing"
       }
     },
     {
@@ -362,96 +317,69 @@
           "30",
           "5"
         ],
-        "checkedAt": "2027-01-02T16:43:22.772Z",
-        "officialAt": "2027-01-02T16:30:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_11_30AM.pdf",
-        "espnAt": "2027-01-02T16:43:22.000Z",
-        "sleeperAt": "2027-01-02T16:42:39.507Z",
+        "checkedAt": "2027-01-02T16:52:28.911Z",
+        "officialAt": null,
+        "url": null,
+        "espnAt": "2027-01-02T16:52:24.000Z",
+        "sleeperAt": "2027-01-02T16:42:39.491Z",
         "teams": [
           {
             "id": "30",
-            "submitted": true,
+            "submitted": null,
             "players": [
               {
-                "name": "Michael Ajayi",
-                "nba": "Out",
-                "issue": null
-              },
-              {
-                "name": "PJ Hall",
-                "nba": "Out",
-                "issue": null
-              },
-              {
                 "name": "Kon Knueppel",
-                "nba": "Out",
                 "espn": "Out",
                 "sleeper": "Out",
-                "issue": null
+                "issue": "uncertain"
               },
               {
                 "name": "Coby White",
-                "nba": "Out",
                 "espn": "Out",
                 "sleeper": "Out",
-                "issue": null
+                "issue": "uncertain"
               }
             ]
           },
           {
             "id": "5",
-            "submitted": true,
+            "submitted": null,
             "players": [
               {
-                "name": "Jarrett Allen",
-                "nba": "Questionable",
+                "name": "Craig Porter Jr.",
                 "espn": "Day-To-Day",
                 "sleeper": "GTD",
                 "issue": "uncertain"
               },
               {
-                "name": "Zack Austin",
-                "nba": "Out",
-                "issue": null
+                "name": "Jaylon Tyson",
+                "espn": "Out",
+                "sleeper": "GTD",
+                "issue": "conflict"
               },
               {
-                "name": "Norchad Omier",
-                "nba": "Out",
-                "issue": null
+                "name": "Jarrett Allen",
+                "espn": "Day-To-Day",
+                "sleeper": "GTD",
+                "issue": "uncertain"
               },
               {
-                "name": "Craig Porter Jr.",
-                "nba": "Questionable",
+                "name": "Ernest Udeh Jr.",
                 "espn": "Day-To-Day",
                 "sleeper": "GTD",
                 "issue": "uncertain"
               },
               {
                 "name": "Nae'Qwan Tomlin",
-                "nba": "Out",
                 "espn": "Out",
                 "sleeper": "Out",
-                "issue": null
-              },
-              {
-                "name": "Jaylon Tyson",
-                "nba": "Questionable",
-                "espn": "Out",
-                "sleeper": "GTD",
-                "issue": "conflict"
-              },
-              {
-                "name": "Ernest Udeh Jr.",
-                "nba": "Out",
-                "espn": "Day-To-Day",
-                "sleeper": "GTD",
-                "issue": "conflict"
+                "issue": "uncertain"
               }
             ]
           }
         ],
         "startersListed": false,
-        "status": "nba_conflict"
+        "status": "nba_missing"
       }
     },
     {
@@ -485,77 +413,56 @@
           "1",
           "6"
         ],
-        "checkedAt": "2027-01-02T16:43:22.772Z",
-        "officialAt": "2027-01-02T16:30:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_11_30AM.pdf",
-        "espnAt": "2027-01-02T16:43:22.000Z",
-        "sleeperAt": "2027-01-02T16:42:39.507Z",
+        "checkedAt": "2027-01-02T16:52:28.911Z",
+        "officialAt": null,
+        "url": null,
+        "espnAt": "2027-01-02T16:52:24.000Z",
+        "sleeperAt": "2027-01-02T16:42:39.491Z",
         "teams": [
           {
             "id": "1",
-            "submitted": true,
+            "submitted": null,
             "players": [
               {
-                "name": "Rafael Castro",
-                "nba": "Questionable",
-                "issue": "uncertain"
-              },
-              {
-                "name": "RayJ Dennis",
-                "nba": "Questionable",
+                "name": "Jock Landale",
+                "espn": "Out",
+                "sleeper": "Out",
                 "issue": "uncertain"
               },
               {
                 "name": "Mouhamed Gueye",
-                "nba": "Out",
                 "espn": "Out",
                 "sleeper": "Out",
-                "issue": null
-              },
-              {
-                "name": "Jalen Johnson",
-                "nba": "Out",
-                "espn": "Out",
-                "sleeper": "Out",
-                "issue": null
-              },
-              {
-                "name": "Jock Landale",
-                "nba": "Out",
-                "espn": "Out",
-                "sleeper": "Out",
-                "issue": null
-              },
-              {
-                "name": "Asa Newell",
-                "nba": "Out",
-                "espn": "Out",
-                "sleeper": "Out",
-                "issue": null
-              },
-              {
-                "name": "Henri Veesaar",
-                "nba": "Out",
-                "sleeper": "IR",
-                "issue": null
+                "issue": "uncertain"
               },
               {
                 "name": "Aaron Wiggins",
-                "nba": "Out",
                 "espn": "Out",
                 "sleeper": "Out",
-                "issue": null
+                "issue": "uncertain"
               },
               {
-                "name": "Jalen Wilson",
-                "nba": "Questionable",
+                "name": "Jalen Johnson",
+                "espn": "Out",
+                "sleeper": "Out",
+                "issue": "uncertain"
+              },
+              {
+                "name": "Asa Newell",
+                "espn": "Out",
+                "sleeper": "Out",
+                "issue": "uncertain"
+              },
+              {
+                "name": "Henri Veesaar",
+                "sleeper": "IR",
                 "issue": "uncertain"
               }
             ]
           },
           {
             "id": "6",
-            "submitted": false,
+            "submitted": null,
             "players": [
               {
                 "name": "Daniel Gafford",
@@ -606,7 +513,7 @@
           }
         ],
         "startersListed": false,
-        "status": "nba_pending"
+        "status": "nba_missing"
       }
     },
     {
@@ -640,69 +547,45 @@
           "4",
           "13"
         ],
-        "checkedAt": "2027-01-02T16:43:22.772Z",
-        "officialAt": "2027-01-02T16:30:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_11_30AM.pdf",
-        "espnAt": "2027-01-02T16:43:22.000Z",
-        "sleeperAt": "2027-01-02T16:42:39.507Z",
+        "checkedAt": "2027-01-02T16:52:28.911Z",
+        "officialAt": null,
+        "url": null,
+        "espnAt": "2027-01-02T16:52:24.000Z",
+        "sleeperAt": "2027-01-02T16:42:39.491Z",
         "teams": [
           {
             "id": "4",
-            "submitted": true,
+            "submitted": null,
             "players": [
               {
-                "name": "Tobe Awaka",
-                "nba": "Out",
-                "espn": "Day-To-Day",
-                "sleeper": "DTD",
-                "issue": "conflict"
-              },
-              {
                 "name": "Josh Giddey",
-                "nba": "Questionable",
                 "espn": "Day-To-Day",
                 "sleeper": "GTD",
                 "issue": "uncertain"
               },
               {
-                "name": "Jaylin Sellers",
-                "nba": "Out",
-                "issue": null
+                "name": "Tobe Awaka",
+                "espn": "Day-To-Day",
+                "sleeper": "DTD",
+                "issue": "uncertain"
               },
               {
                 "name": "Jalen Smith",
-                "nba": "Out",
                 "espn": "Out",
                 "sleeper": "Out",
-                "issue": null
-              },
-              {
-                "name": "Dailyn Swain",
-                "nba": "Out",
-                "issue": null
+                "issue": "uncertain"
               }
             ]
           },
           {
             "id": "13",
-            "submitted": true,
+            "submitted": null,
             "players": [
               {
-                "name": "Quentin Grimes",
-                "nba": "Available",
-                "issue": null
-              },
-              {
                 "name": "Walker Kessler",
-                "nba": "Questionable",
                 "espn": "Day-To-Day",
                 "sleeper": "GTD",
                 "issue": "uncertain"
-              },
-              {
-                "name": "Adou Thiero",
-                "nba": "Available",
-                "issue": null
               },
               {
                 "name": "Chris Manon",
@@ -714,7 +597,7 @@
           }
         ],
         "startersListed": false,
-        "status": "nba_conflict"
+        "status": "nba_missing"
       }
     },
     {
@@ -748,56 +631,51 @@
           "25",
           "26"
         ],
-        "checkedAt": "2027-01-02T16:43:22.773Z",
-        "officialAt": "2027-01-02T16:30:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_11_30AM.pdf",
-        "espnAt": "2027-01-02T16:43:22.000Z",
-        "sleeperAt": "2027-01-02T16:42:39.507Z",
+        "checkedAt": "2027-01-02T16:52:28.911Z",
+        "officialAt": null,
+        "url": null,
+        "espnAt": "2027-01-02T16:52:24.000Z",
+        "sleeperAt": "2027-01-02T16:42:39.491Z",
         "teams": [
           {
             "id": "25",
-            "submitted": true,
+            "submitted": null,
             "players": [
               {
                 "name": "Chet Holmgren",
-                "nba": "Out",
                 "espn": "Out",
                 "sleeper": "Out",
-                "issue": null
+                "issue": "uncertain"
               },
               {
                 "name": "Ajay Mitchell",
-                "nba": "Out",
                 "espn": "Out",
                 "sleeper": "IR",
-                "issue": null
-              },
-              {
-                "name": "Thomas Sorber",
-                "nba": "Out",
-                "espn": "Out",
-                "sleeper": "Out",
-                "issue": null
-              },
-              {
-                "name": "Cason Wallace",
-                "nba": "Out",
-                "espn": "Out",
-                "sleeper": "Out",
-                "issue": null
+                "issue": "uncertain"
               },
               {
                 "name": "Jalen Williams",
-                "nba": "Out",
                 "espn": "Out",
                 "sleeper": "Out",
-                "issue": null
+                "issue": "uncertain"
+              },
+              {
+                "name": "Thomas Sorber",
+                "espn": "Out",
+                "sleeper": "Out",
+                "issue": "uncertain"
+              },
+              {
+                "name": "Cason Wallace",
+                "espn": "Out",
+                "sleeper": "Out",
+                "issue": "uncertain"
               }
             ]
           },
           {
             "id": "26",
-            "submitted": false,
+            "submitted": null,
             "players": [
               {
                 "name": "Jaxson Hayes",
@@ -843,7 +721,7 @@
           }
         ],
         "startersListed": false,
-        "status": "nba_pending"
+        "status": "nba_missing"
       }
     },
     {
@@ -877,76 +755,69 @@
           "21",
           "23"
         ],
-        "checkedAt": "2027-01-02T16:43:22.773Z",
-        "officialAt": "2027-01-02T16:30:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_11_30AM.pdf",
-        "espnAt": "2027-01-02T16:43:22.000Z",
-        "sleeperAt": "2027-01-02T16:42:39.507Z",
+        "checkedAt": "2027-01-02T16:52:28.911Z",
+        "officialAt": null,
+        "url": null,
+        "espnAt": "2027-01-02T16:52:24.000Z",
+        "sleeperAt": "2027-01-02T16:42:39.491Z",
         "teams": [
           {
             "id": "21",
-            "submitted": true,
+            "submitted": null,
             "players": [
               {
-                "name": "Dillon Brooks",
-                "nba": "Out",
+                "name": "Koa Peat",
                 "espn": "Out",
                 "sleeper": "Out",
-                "issue": null
+                "issue": "uncertain"
               },
               {
-                "name": "Koa Peat",
-                "nba": "Out",
+                "name": "Dillon Brooks",
                 "espn": "Out",
                 "sleeper": "Out",
-                "issue": null
+                "issue": "uncertain"
               },
               {
                 "name": "Mark Williams",
-                "nba": "Out",
                 "espn": "Out",
                 "sleeper": "Out",
-                "issue": null
+                "issue": "uncertain"
               }
             ]
           },
           {
             "id": "23",
-            "submitted": true,
+            "submitted": null,
             "players": [
               {
-                "name": "Leaky Black",
-                "nba": "Out",
-                "espn": "Out",
-                "sleeper": "Out",
-                "issue": null
-              },
-              {
                 "name": "De'Andre Hunter",
-                "nba": "Questionable",
                 "espn": "Day-To-Day",
                 "sleeper": "GTD",
                 "issue": "uncertain"
               },
               {
-                "name": "Ben Simmons",
-                "nba": "Out",
+                "name": "Leaky Black",
                 "espn": "Out",
-                "sleeper": "IR",
-                "issue": null
+                "sleeper": "Out",
+                "issue": "uncertain"
               },
               {
                 "name": "Gabe Vincent",
-                "nba": "Out",
                 "espn": "Out",
                 "sleeper": "Out",
-                "issue": null
+                "issue": "uncertain"
+              },
+              {
+                "name": "Ben Simmons",
+                "espn": "Out",
+                "sleeper": "IR",
+                "issue": "uncertain"
               }
             ]
           }
         ],
         "startersListed": false,
-        "status": "nba_uncertain"
+        "status": "nba_missing"
       }
     },
     {
@@ -980,69 +851,45 @@
           "22",
           "2"
         ],
-        "checkedAt": "2027-01-02T16:43:22.773Z",
-        "officialAt": "2027-01-02T16:30:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_11_30AM.pdf",
-        "espnAt": "2027-01-02T16:43:22.000Z",
-        "sleeperAt": "2027-01-02T16:42:39.507Z",
+        "checkedAt": "2027-01-02T16:52:28.911Z",
+        "officialAt": null,
+        "url": null,
+        "espnAt": "2027-01-02T16:52:24.000Z",
+        "sleeperAt": "2027-01-02T16:42:39.491Z",
         "teams": [
           {
             "id": "22",
-            "submitted": true,
+            "submitted": null,
             "players": [
               {
-                "name": "Branden Carlson",
-                "nba": "Questionable",
-                "issue": "uncertain"
-              },
-              {
-                "name": "Jayson Kent",
-                "nba": "Questionable",
-                "issue": "uncertain"
-              },
-              {
-                "name": "Vit Krejci",
-                "nba": "Out",
-                "espn": "Out",
-                "sleeper": "Out",
-                "issue": null
-              },
-              {
                 "name": "Ja Morant",
-                "nba": "Questionable",
                 "espn": "Day-To-Day",
                 "sleeper": "GTD",
                 "issue": "uncertain"
               },
               {
-                "name": "Shaedon Sharpe",
-                "nba": "Out",
-                "espn": "Out",
-                "sleeper": "Out",
-                "issue": null
-              },
-              {
-                "name": "John Tonje",
-                "nba": "Questionable",
-                "issue": "uncertain"
-              },
-              {
-                "name": "Hansen Yang",
-                "nba": "Questionable",
-                "issue": "uncertain"
-              },
-              {
                 "name": "Chris Youngblood",
-                "nba": "Out",
                 "espn": "Day-To-Day",
                 "sleeper": "DTD",
-                "issue": "conflict"
+                "issue": "uncertain"
+              },
+              {
+                "name": "Vit Krejci",
+                "espn": "Out",
+                "sleeper": "Out",
+                "issue": "uncertain"
+              },
+              {
+                "name": "Shaedon Sharpe",
+                "espn": "Out",
+                "sleeper": "Out",
+                "issue": "uncertain"
               }
             ]
           },
           {
             "id": "2",
-            "submitted": false,
+            "submitted": null,
             "players": [
               {
                 "name": "Paul George",
@@ -1072,7 +919,7 @@
           }
         ],
         "startersListed": false,
-        "status": "nba_pending"
+        "status": "nba_missing"
       }
     },
     {
@@ -1102,7 +949,7 @@
       "oddsAt": "2027-01-02T14:23:15.874Z",
       "check": {
         "status": "observed",
-        "at": "2027-01-02T16:43:22.000Z",
+        "at": "2027-01-02T16:52:24.000Z",
         "event": "ncaaf-401874395",
         "start": "2027-01-03T00:50Z",
         "ids": [
