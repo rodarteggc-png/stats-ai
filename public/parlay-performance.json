@@ -487,25 +487,50 @@
       ]
     },
     "2027-01-10": {
-      "tickets": 2,
-      "games": 2,
-      "total": 4,
-      "unique": 3,
+      "tickets": 4,
+      "games": 4,
+      "total": 11,
+      "unique": 5,
       "shared": [
         {
           "event": "bz-210244",
           "home": "Parma",
           "away": "Venezia",
+          "count": 4
+        },
+        {
+          "event": "bz-210240",
+          "home": "Como",
+          "away": "Lazio",
+          "count": 2
+        },
+        {
+          "event": "bz-215702",
+          "home": "Deportivo Alavés",
+          "away": "Real Sociedad",
+          "count": 2
+        },
+        {
+          "event": "bz-215709",
+          "home": "Valencia",
+          "away": "Málaga CF",
           "count": 2
         }
       ]
+    },
+    "2027-01-08": {
+      "tickets": 1,
+      "games": 1,
+      "total": 2,
+      "unique": 2,
+      "shared": []
     }
   },
   "total": {
-    "registered": 96,
+    "registered": 99,
     "confirmed": 96,
     "settled": 68,
-    "pending": 28,
+    "pending": 31,
     "wins": 44,
     "losses": 24,
     "hitRate": 0.6470588235294118,
@@ -631,10 +656,10 @@
       "roi": null
     },
     "same": {
-      "registered": 15,
+      "registered": 16,
       "confirmed": 15,
       "settled": 7,
-      "pending": 8,
+      "pending": 9,
       "wins": 6,
       "losses": 1,
       "hitRate": 0.8571428571428571,
@@ -645,10 +670,10 @@
       "roi": null
     },
     "four": {
-      "registered": 9,
+      "registered": 10,
       "confirmed": 9,
       "settled": 4,
-      "pending": 5,
+      "pending": 6,
       "wins": 4,
       "losses": 0,
       "hitRate": 1,
@@ -659,10 +684,10 @@
       "roi": null
     },
     "triple": {
-      "registered": 10,
+      "registered": 11,
       "confirmed": 10,
       "settled": 5,
-      "pending": 5,
+      "pending": 6,
       "wins": 4,
       "losses": 1,
       "hitRate": 0.8,
