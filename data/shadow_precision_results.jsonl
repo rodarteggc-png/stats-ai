@@ -159,3 +159,4 @@
 {"event":"nba-401910239","start":"2027-01-02T01:30Z","teamIds":["10","6"],"score":[104,114],"source":"espn","observedAt":"2027-01-02T07:00:54.629Z"}
 {"event":"nba-401910236","start":"2027-01-02T00:30Z","teamIds":["8","19"],"score":[119,104],"source":"espn","observedAt":"2027-01-02T07:00:54.653Z"}
 {"event":"nba-401910241","start":"2027-01-02T18:00Z","teamIds":["30","5"],"score":[115,119],"source":"espn","observedAt":"2027-01-02T20:35:40.275Z"}
+{"event":"ncaaf-401874432","start":"2027-01-02T17:00Z","teamIds":["275","201"],"score":[10,12],"source":"espn","observedAt":"2027-01-02T20:52:25.731Z"}
