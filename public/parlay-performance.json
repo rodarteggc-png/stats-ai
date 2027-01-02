@@ -528,7 +528,7 @@
   },
   "total": {
     "registered": 100,
-    "confirmed": 99,
+    "confirmed": 100,
     "settled": 68,
     "pending": 32,
     "wins": 44,
@@ -727,7 +727,7 @@
     },
     "nfl": {
       "registered": 3,
-      "confirmed": 2,
+      "confirmed": 3,
       "settled": 2,
       "pending": 1,
       "wins": 0,
