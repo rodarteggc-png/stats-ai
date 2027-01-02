@@ -1,13 +1,13 @@
 {
   "version": "parlay-shadow-v1",
-  "asOf": "2027-01-02T19:52:23.792Z",
-  "revision": "19f535d09632a436fedca25d74172495b72da38b",
+  "asOf": "2027-01-02T20:35:41.993Z",
+  "revision": "5691deff4e62ccc8d3bed80e0c3a6b4d72b9ede7",
   "mode": "experimental",
   "timezone": "America/Mexico_City",
   "coverage": {
     "football": 0,
     "nba": 0,
-    "nfl": 7,
+    "nfl": 6,
     "ncaaf": 1,
     "mlb": 0,
     "combinedQuotes": 0
@@ -40,7 +40,7 @@
       "oddsAt": "2027-01-01T21:35:22.830Z",
       "check": {
         "status": "observed",
-        "at": "2027-01-02T19:52:23.000Z",
+        "at": "2027-01-02T20:35:41.000Z",
         "event": "nfl-401873160",
         "start": "2027-01-02T21:30Z",
         "ids": [
@@ -48,13 +48,13 @@
           "28"
         ],
         "book": "DraftKings",
-        "line": -6.5
+        "line": -6
       }
     },
     {
       "alternative": {
         "kind": "defense",
-        "p": 0.725
+        "p": 0.743
       },
       "event": "ncaaf-401874433",
       "sport": "ncaaf",
@@ -67,18 +67,18 @@
       ],
       "start": "2027-01-02T21:00Z",
       "source": "espn-ncaaf",
-      "observedAt": "2027-01-02T19:34:26.839Z",
+      "observedAt": "2027-01-02T20:35:40.206Z",
       "model": [
-        0.606,
+        0.623,
         null,
-        0.394
+        0.377
       ],
-      "line": 16.5,
+      "line": 17.5,
       "book": "DraftKings",
-      "oddsAt": "2027-01-02T19:34:24.449Z",
+      "oddsAt": "2027-01-02T20:35:39.889Z",
       "check": {
         "status": "observed",
-        "at": "2027-01-02T19:52:23.000Z",
+        "at": "2027-01-02T20:35:41.000Z",
         "event": "ncaaf-401874433",
         "start": "2027-01-02T21:00Z",
         "ids": [
@@ -86,7 +86,7 @@
           "235"
         ],
         "book": "DraftKings",
-        "line": 16.5
+        "line": 17.5
       }
     },
     {
@@ -120,11 +120,11 @@
           "11",
           "16"
         ],
-        "checkedAt": "2027-01-02T19:52:23.704Z",
-        "officialAt": "2027-01-02T19:45:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_02_45PM.pdf",
-        "espnAt": "2027-01-02T19:52:23.000Z",
-        "sleeperAt": "2027-01-02T19:43:11.343Z",
+        "checkedAt": "2027-01-02T20:35:41.991Z",
+        "officialAt": "2027-01-02T20:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_03_30PM.pdf",
+        "espnAt": "2027-01-02T20:35:41.000Z",
+        "sleeperAt": "2027-01-02T20:33:19.820Z",
         "teams": [
           {
             "id": "11",
@@ -243,11 +243,11 @@
           "3",
           "14"
         ],
-        "checkedAt": "2027-01-02T19:52:23.704Z",
-        "officialAt": "2027-01-02T19:45:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_02_45PM.pdf",
-        "espnAt": "2027-01-02T19:52:23.000Z",
-        "sleeperAt": "2027-01-02T19:43:11.343Z",
+        "checkedAt": "2027-01-02T20:35:41.992Z",
+        "officialAt": "2027-01-02T20:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_03_30PM.pdf",
+        "espnAt": "2027-01-02T20:35:41.000Z",
+        "sleeperAt": "2027-01-02T20:33:19.820Z",
         "teams": [
           {
             "id": "3",
@@ -364,11 +364,11 @@
           "1",
           "6"
         ],
-        "checkedAt": "2027-01-02T19:52:23.705Z",
-        "officialAt": "2027-01-02T19:45:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_02_45PM.pdf",
-        "espnAt": "2027-01-02T19:52:23.000Z",
-        "sleeperAt": "2027-01-02T19:43:11.343Z",
+        "checkedAt": "2027-01-02T20:35:41.992Z",
+        "officialAt": "2027-01-02T20:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_03_30PM.pdf",
+        "espnAt": "2027-01-02T20:35:41.000Z",
+        "sleeperAt": "2027-01-02T20:33:19.820Z",
         "teams": [
           {
             "id": "1",
@@ -533,11 +533,11 @@
           "4",
           "13"
         ],
-        "checkedAt": "2027-01-02T19:52:23.705Z",
-        "officialAt": "2027-01-02T19:45:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_02_45PM.pdf",
-        "espnAt": "2027-01-02T19:52:23.000Z",
-        "sleeperAt": "2027-01-02T19:43:11.343Z",
+        "checkedAt": "2027-01-02T20:35:41.992Z",
+        "officialAt": "2027-01-02T20:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_03_30PM.pdf",
+        "espnAt": "2027-01-02T20:35:41.000Z",
+        "sleeperAt": "2027-01-02T20:33:19.820Z",
         "teams": [
           {
             "id": "4",
@@ -643,11 +643,11 @@
           "25",
           "26"
         ],
-        "checkedAt": "2027-01-02T19:52:23.705Z",
-        "officialAt": "2027-01-02T19:45:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_02_45PM.pdf",
-        "espnAt": "2027-01-02T19:52:23.000Z",
-        "sleeperAt": "2027-01-02T19:43:11.343Z",
+        "checkedAt": "2027-01-02T20:35:41.992Z",
+        "officialAt": "2027-01-02T20:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_03_30PM.pdf",
+        "espnAt": "2027-01-02T20:35:41.000Z",
+        "sleeperAt": "2027-01-02T20:33:19.820Z",
         "teams": [
           {
             "id": "25",
@@ -778,11 +778,11 @@
           "21",
           "23"
         ],
-        "checkedAt": "2027-01-02T19:52:23.705Z",
-        "officialAt": "2027-01-02T19:45:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_02_45PM.pdf",
-        "espnAt": "2027-01-02T19:52:23.000Z",
-        "sleeperAt": "2027-01-02T19:43:11.343Z",
+        "checkedAt": "2027-01-02T20:35:41.993Z",
+        "officialAt": "2027-01-02T20:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_03_30PM.pdf",
+        "espnAt": "2027-01-02T20:35:41.000Z",
+        "sleeperAt": "2027-01-02T20:33:19.820Z",
         "teams": [
           {
             "id": "21",
@@ -824,10 +824,10 @@
               },
               {
                 "name": "De'Andre Hunter",
-                "nba": "Questionable",
-                "espn": "Day-To-Day",
-                "sleeper": "GTD",
-                "issue": "uncertain"
+                "nba": "Out",
+                "espn": "Out",
+                "sleeper": "Out",
+                "issue": null
               },
               {
                 "name": "Ben Simmons",
@@ -847,7 +847,7 @@
           }
         ],
         "startersListed": false,
-        "status": "nba_uncertain"
+        "status": "ok"
       }
     },
     {
@@ -881,11 +881,11 @@
           "22",
           "2"
         ],
-        "checkedAt": "2027-01-02T19:52:23.705Z",
-        "officialAt": "2027-01-02T19:45:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_02_45PM.pdf",
-        "espnAt": "2027-01-02T19:52:23.000Z",
-        "sleeperAt": "2027-01-02T19:43:11.343Z",
+        "checkedAt": "2027-01-02T20:35:41.993Z",
+        "officialAt": "2027-01-02T20:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_03_30PM.pdf",
+        "espnAt": "2027-01-02T20:35:41.000Z",
+        "sleeperAt": "2027-01-02T20:33:19.820Z",
         "teams": [
           {
             "id": "22",
@@ -1003,7 +1003,7 @@
       "oddsAt": "2027-01-02T14:23:15.874Z",
       "check": {
         "status": "observed",
-        "at": "2027-01-02T19:52:23.000Z",
+        "at": "2027-01-02T20:35:41.000Z",
         "event": "ncaaf-401874395",
         "start": "2027-01-03T00:50Z",
         "ids": [
@@ -1041,7 +1041,7 @@
       "oddsAt": "2027-01-02T19:34:24.446Z",
       "check": {
         "status": "observed",
-        "at": "2027-01-02T19:52:23.000Z",
+        "at": "2027-01-02T20:35:41.000Z",
         "event": "nfl-401873164",
         "start": "2027-01-03T18:00Z",
         "ids": [
@@ -1079,7 +1079,7 @@
       "oddsAt": "2027-01-02T19:34:24.446Z",
       "check": {
         "status": "observed",
-        "at": "2027-01-02T19:52:23.000Z",
+        "at": "2027-01-02T20:35:41.000Z",
         "event": "nfl-401873162",
         "start": "2027-01-03T18:00Z",
         "ids": [
@@ -1117,7 +1117,7 @@
       "oddsAt": "2027-01-02T19:34:24.446Z",
       "check": {
         "status": "observed",
-        "at": "2027-01-02T19:52:23.000Z",
+        "at": "2027-01-02T20:35:41.000Z",
         "event": "nfl-401873166",
         "start": "2027-01-03T18:00Z",
         "ids": [
@@ -1155,7 +1155,7 @@
       "oddsAt": "2027-01-02T19:34:24.446Z",
       "check": {
         "status": "observed",
-        "at": "2027-01-02T19:52:23.000Z",
+        "at": "2027-01-02T20:35:41.000Z",
         "event": "nfl-401873161",
         "start": "2027-01-03T18:00Z",
         "ids": [
@@ -1193,7 +1193,7 @@
       "oddsAt": "2027-01-02T19:34:24.446Z",
       "check": {
         "status": "observed",
-        "at": "2027-01-02T19:52:23.000Z",
+        "at": "2027-01-02T20:35:41.000Z",
         "event": "nfl-401873163",
         "start": "2027-01-03T18:00Z",
         "ids": [
@@ -1231,7 +1231,7 @@
       "oddsAt": "2027-01-02T19:34:24.446Z",
       "check": {
         "status": "observed",
-        "at": "2027-01-02T19:52:23.000Z",
+        "at": "2027-01-02T20:35:41.000Z",
         "event": "nfl-401873159",
         "start": "2027-01-03T18:00Z",
         "ids": [
@@ -1269,7 +1269,7 @@
       "oddsAt": "2027-01-02T19:34:24.446Z",
       "check": {
         "status": "observed",
-        "at": "2027-01-02T19:52:23.000Z",
+        "at": "2027-01-02T20:35:41.000Z",
         "event": "nfl-401873167",
         "start": "2027-01-03T18:00Z",
         "ids": [
@@ -1374,11 +1374,6 @@
       "end": "2027-01-02T21:00:00.000Z"
     },
     {
-      "id": "398c66a5704d",
-      "date": "2027-01-02",
-      "end": "2027-01-02T20:00:00.000Z"
-    },
-    {
       "id": "360cfa6d0dba",
       "date": "2027-01-09",
       "end": "2027-01-09T13:00:00.000Z"
@@ -1387,11 +1382,6 @@
       "id": "3f00a1e0939f",
       "date": "2027-01-09",
       "end": "2027-01-09T13:00:00.000Z"
-    },
-    {
-      "id": "0475dbc3c03f",
-      "date": "2027-01-02",
-      "end": "2027-01-02T20:00:00.000Z"
     },
     {
       "id": "69aba29c1aeb",
