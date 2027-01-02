@@ -1,7 +1,7 @@
 {
   "version": "parlay-shadow-v1",
-  "asOf": "2027-01-02T17:58:24.497Z",
-  "revision": "cae3f35e0d489d75b635481e407d2d47c404db71",
+  "asOf": "2027-01-02T18:35:29.297Z",
+  "revision": "6ce84f05a4586d9eaffbe637635216094cb26578",
   "mode": "experimental",
   "timezone": "America/Mexico_City",
   "coverage": {
@@ -40,7 +40,7 @@
       "oddsAt": "2027-01-01T21:35:22.830Z",
       "check": {
         "status": "observed",
-        "at": "2027-01-02T17:58:24.000Z",
+        "at": "2027-01-02T18:35:29.000Z",
         "event": "nfl-401873160",
         "start": "2027-01-02T21:30Z",
         "ids": [
@@ -78,7 +78,7 @@
       "oddsAt": "2027-01-01T21:35:22.832Z",
       "check": {
         "status": "observed",
-        "at": "2027-01-02T17:58:24.000Z",
+        "at": "2027-01-02T18:35:29.000Z",
         "event": "ncaaf-401874433",
         "start": "2027-01-02T21:00Z",
         "ids": [
@@ -120,11 +120,11 @@
           "11",
           "16"
         ],
-        "checkedAt": "2027-01-02T17:58:24.493Z",
-        "officialAt": "2027-01-02T17:45:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_12_45PM.pdf",
-        "espnAt": "2027-01-02T17:58:24.000Z",
-        "sleeperAt": "2027-01-02T17:52:50.089Z",
+        "checkedAt": "2027-01-02T18:35:29.295Z",
+        "officialAt": "2027-01-02T18:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_01_30PM.pdf",
+        "espnAt": "2027-01-02T18:35:29.000Z",
+        "sleeperAt": "2027-01-02T18:32:59.002Z",
         "teams": [
           {
             "id": "11",
@@ -236,11 +236,11 @@
           "3",
           "14"
         ],
-        "checkedAt": "2027-01-02T17:58:24.494Z",
-        "officialAt": "2027-01-02T17:45:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_12_45PM.pdf",
-        "espnAt": "2027-01-02T17:58:24.000Z",
-        "sleeperAt": "2027-01-02T17:52:50.089Z",
+        "checkedAt": "2027-01-02T18:35:29.295Z",
+        "officialAt": "2027-01-02T18:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_01_30PM.pdf",
+        "espnAt": "2027-01-02T18:35:29.000Z",
+        "sleeperAt": "2027-01-02T18:32:59.002Z",
         "teams": [
           {
             "id": "3",
@@ -298,23 +298,26 @@
                 "issue": null
               },
               {
+                "name": "Simone Fontecchio",
+                "nba": "Probable",
+                "espn": "Day-To-Day",
+                "sleeper": "GTD",
+                "issue": "uncertain"
+              },
+              {
                 "name": "Vladislav Goldin",
                 "nba": "Out",
                 "issue": null
               },
               {
                 "name": "Tim Hardaway Jr.",
-                "nba": "Questionable",
-                "espn": "Day-To-Day",
-                "sleeper": "GTD",
-                "issue": "uncertain"
+                "nba": "Available",
+                "issue": null
               },
               {
                 "name": "Pelle Larsson",
-                "nba": "Probable",
-                "espn": "Day-To-Day",
-                "sleeper": "GTD",
-                "issue": "uncertain"
+                "nba": "Available",
+                "issue": null
               }
             ]
           }
@@ -354,11 +357,11 @@
           "1",
           "6"
         ],
-        "checkedAt": "2027-01-02T17:58:24.494Z",
-        "officialAt": "2027-01-02T17:45:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_12_45PM.pdf",
-        "espnAt": "2027-01-02T17:58:24.000Z",
-        "sleeperAt": "2027-01-02T17:52:50.089Z",
+        "checkedAt": "2027-01-02T18:35:29.296Z",
+        "officialAt": "2027-01-02T18:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_01_30PM.pdf",
+        "espnAt": "2027-01-02T18:35:29.000Z",
+        "sleeperAt": "2027-01-02T18:32:59.002Z",
         "teams": [
           {
             "id": "1",
@@ -430,58 +433,66 @@
           },
           {
             "id": "6",
-            "submitted": false,
+            "submitted": true,
             "players": [
               {
-                "name": "Daniel Gafford",
-                "espn": "Day-To-Day",
-                "sleeper": "GTD",
-                "issue": "uncertain"
-              },
-              {
-                "name": "Caleb Martin",
-                "espn": "Day-To-Day",
-                "sleeper": "GTD",
-                "issue": "uncertain"
-              },
-              {
                 "name": "Cooper Flagg",
+                "nba": "Questionable",
                 "espn": "Day-To-Day",
                 "sleeper": "GTD",
                 "issue": "uncertain"
               },
               {
-                "name": "Tobi Lawal",
-                "espn": "Out",
+                "name": "Daniel Gafford",
+                "nba": "Probable",
+                "espn": "Day-To-Day",
                 "sleeper": "GTD",
-                "issue": "conflict"
-              },
-              {
-                "name": "Kyrie Irving",
-                "espn": "Out",
-                "sleeper": "GTD",
-                "issue": "conflict"
-              },
-              {
-                "name": "P.J. Washington",
-                "sleeper": "Out",
-                "issue": "uncertain"
-              },
-              {
-                "name": "Dereck Lively II",
-                "sleeper": "Out",
                 "issue": "uncertain"
               },
               {
                 "name": "Jett Howard",
-                "sleeper": "DTD",
+                "nba": "Out",
+                "sleeper": "Out",
+                "issue": null
+              },
+              {
+                "name": "Kyrie Irving",
+                "nba": "Doubtful",
+                "espn": "Out",
+                "sleeper": "GTD",
+                "issue": "conflict"
+              },
+              {
+                "name": "Tobi Lawal",
+                "nba": "Out",
+                "espn": "Out",
+                "sleeper": "Out",
+                "issue": null
+              },
+              {
+                "name": "Dereck Lively II",
+                "nba": "Out",
+                "sleeper": "Out",
+                "issue": null
+              },
+              {
+                "name": "Caleb Martin",
+                "nba": "Probable",
+                "espn": "Day-To-Day",
+                "sleeper": "GTD",
                 "issue": "uncertain"
+              },
+              {
+                "name": "P.J. Washington",
+                "nba": "Out",
+                "sleeper": "Out",
+                "issue": null
               }
             ]
           }
         ],
         "startersListed": false,
-        "status": "nba_pending"
+        "status": "nba_conflict"
       }
     },
     {
@@ -515,11 +526,11 @@
           "4",
           "13"
         ],
-        "checkedAt": "2027-01-02T17:58:24.494Z",
-        "officialAt": "2027-01-02T17:45:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_12_45PM.pdf",
-        "espnAt": "2027-01-02T17:58:24.000Z",
-        "sleeperAt": "2027-01-02T17:52:50.089Z",
+        "checkedAt": "2027-01-02T18:35:29.296Z",
+        "officialAt": "2027-01-02T18:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_01_30PM.pdf",
+        "espnAt": "2027-01-02T18:35:29.000Z",
+        "sleeperAt": "2027-01-02T18:32:59.002Z",
         "teams": [
           {
             "id": "4",
@@ -625,11 +636,11 @@
           "25",
           "26"
         ],
-        "checkedAt": "2027-01-02T17:58:24.495Z",
-        "officialAt": "2027-01-02T17:45:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_12_45PM.pdf",
-        "espnAt": "2027-01-02T17:58:24.000Z",
-        "sleeperAt": "2027-01-02T17:52:50.089Z",
+        "checkedAt": "2027-01-02T18:35:29.296Z",
+        "officialAt": "2027-01-02T18:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_01_30PM.pdf",
+        "espnAt": "2027-01-02T18:35:29.000Z",
+        "sleeperAt": "2027-01-02T18:32:59.002Z",
         "teams": [
           {
             "id": "25",
@@ -754,11 +765,11 @@
           "21",
           "23"
         ],
-        "checkedAt": "2027-01-02T17:58:24.495Z",
-        "officialAt": "2027-01-02T17:45:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_12_45PM.pdf",
-        "espnAt": "2027-01-02T17:58:24.000Z",
-        "sleeperAt": "2027-01-02T17:52:50.089Z",
+        "checkedAt": "2027-01-02T18:35:29.296Z",
+        "officialAt": "2027-01-02T18:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_01_30PM.pdf",
+        "espnAt": "2027-01-02T18:35:29.000Z",
+        "sleeperAt": "2027-01-02T18:32:59.002Z",
         "teams": [
           {
             "id": "21",
@@ -857,11 +868,11 @@
           "22",
           "2"
         ],
-        "checkedAt": "2027-01-02T17:58:24.495Z",
-        "officialAt": "2027-01-02T17:45:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_12_45PM.pdf",
-        "espnAt": "2027-01-02T17:58:24.000Z",
-        "sleeperAt": "2027-01-02T17:52:50.089Z",
+        "checkedAt": "2027-01-02T18:35:29.296Z",
+        "officialAt": "2027-01-02T18:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_01_30PM.pdf",
+        "espnAt": "2027-01-02T18:35:29.000Z",
+        "sleeperAt": "2027-01-02T18:32:59.002Z",
         "teams": [
           {
             "id": "22",
@@ -979,7 +990,7 @@
       "oddsAt": "2027-01-02T14:23:15.874Z",
       "check": {
         "status": "observed",
-        "at": "2027-01-02T17:58:24.000Z",
+        "at": "2027-01-02T18:35:29.000Z",
         "event": "ncaaf-401874395",
         "start": "2027-01-03T00:50Z",
         "ids": [
