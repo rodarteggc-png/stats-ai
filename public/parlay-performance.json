@@ -292,10 +292,10 @@
       "shared": []
     },
     "2027-01-02": {
-      "tickets": 5,
-      "games": 6,
-      "total": 13,
-      "unique": 7,
+      "tickets": 6,
+      "games": 7,
+      "total": 15,
+      "unique": 8,
       "shared": [
         {
           "event": "bz-209715",
@@ -313,6 +313,12 @@
           "event": "bz-215692",
           "home": "Levante UD",
           "away": "Valencia",
+          "count": 2
+        },
+        {
+          "event": "nfl-401873160",
+          "home": "Jacksonville Jaguars",
+          "away": "Washington Commanders",
           "count": 2
         }
       ]
@@ -443,32 +449,50 @@
       ]
     },
     "2027-01-09": {
-      "tickets": 2,
-      "games": 2,
-      "total": 4,
-      "unique": 3,
+      "tickets": 4,
+      "games": 4,
+      "total": 11,
+      "unique": 5,
       "shared": [
         {
           "event": "bz-210243",
           "home": "Monza",
           "away": "Frosinone",
+          "count": 4
+        },
+        {
+          "event": "bz-210237",
+          "home": "AS Roma",
+          "away": "AC Milan",
+          "count": 2
+        },
+        {
+          "event": "bz-210238",
+          "home": "Bologna",
+          "away": "Genoa",
+          "count": 2
+        },
+        {
+          "event": "bz-215701",
+          "home": "Atlético Madrid",
+          "away": "Real Racing Club",
           "count": 2
         }
       ]
     }
   },
   "total": {
-    "registered": 90,
+    "registered": 93,
     "confirmed": 90,
-    "settled": 67,
-    "pending": 23,
-    "wins": 43,
+    "settled": 68,
+    "pending": 25,
+    "wins": 44,
     "losses": 24,
-    "hitRate": 0.6417910447761194,
-    "expected": 0.4603028955223883,
-    "brier": 0.2525386568397314,
+    "hitRate": 0.6470588235294118,
+    "expected": 0.46255595588235315,
+    "brier": 0.25102152581445597,
     "missedOne": 21,
-    "legHitRate": 0.8163265306122449,
+    "legHitRate": 0.8187919463087249,
     "roi": null
   },
   "byPair": {
@@ -543,10 +567,10 @@
       "roi": null
     },
     "football+nfl": {
-      "registered": 3,
+      "registered": 4,
       "confirmed": 3,
       "settled": 3,
-      "pending": 0,
+      "pending": 1,
       "wins": 3,
       "losses": 0,
       "hitRate": 1,
@@ -589,22 +613,22 @@
     "same": {
       "registered": 14,
       "confirmed": 14,
-      "settled": 6,
-      "pending": 8,
-      "wins": 5,
+      "settled": 7,
+      "pending": 7,
+      "wins": 6,
       "losses": 1,
-      "hitRate": 0.8333333333333334,
-      "expected": 0.6408551666666668,
-      "brier": 0.15005475008716665,
+      "hitRate": 0.8571428571428571,
+      "expected": 0.6369488571428572,
+      "brier": 0.14995746394914283,
       "missedOne": 1,
-      "legHitRate": 0.9166666666666666,
+      "legHitRate": 0.9285714285714286,
       "roi": null
     },
     "four": {
-      "registered": 8,
+      "registered": 9,
       "confirmed": 8,
       "settled": 4,
-      "pending": 4,
+      "pending": 5,
       "wins": 4,
       "losses": 0,
       "hitRate": 1,
@@ -615,10 +639,10 @@
       "roi": null
     },
     "triple": {
-      "registered": 9,
+      "registered": 10,
       "confirmed": 9,
       "settled": 5,
-      "pending": 4,
+      "pending": 5,
       "wins": 4,
       "losses": 1,
       "hitRate": 0.8,
@@ -629,10 +653,10 @@
       "roi": null
     },
     "mixed": {
-      "registered": 31,
+      "registered": 32,
       "confirmed": 31,
       "settled": 30,
-      "pending": 1,
+      "pending": 2,
       "wins": 19,
       "losses": 11,
       "hitRate": 0.6333333333333333,
