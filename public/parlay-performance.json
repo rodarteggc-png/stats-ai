@@ -292,10 +292,10 @@
       "shared": []
     },
     "2027-01-02": {
-      "tickets": 6,
-      "games": 7,
-      "total": 15,
-      "unique": 8,
+      "tickets": 7,
+      "games": 8,
+      "total": 17,
+      "unique": 9,
       "shared": [
         {
           "event": "bz-209715",
@@ -308,6 +308,12 @@
           "home": "Liverpool FC",
           "away": "Coventry City",
           "count": 3
+        },
+        {
+          "event": "bz-210566",
+          "home": "Lorient",
+          "away": "AJ Auxerre",
+          "count": 2
         },
         {
           "event": "bz-215692",
@@ -482,10 +488,10 @@
     }
   },
   "total": {
-    "registered": 93,
+    "registered": 94,
     "confirmed": 93,
     "settled": 68,
-    "pending": 25,
+    "pending": 26,
     "wins": 44,
     "losses": 24,
     "hitRate": 0.6470588235294118,
@@ -511,10 +517,10 @@
       "roi": null
     },
     "football+ncaaf": {
-      "registered": 5,
+      "registered": 6,
       "confirmed": 5,
       "settled": 5,
-      "pending": 0,
+      "pending": 1,
       "wins": 4,
       "losses": 1,
       "hitRate": 0.8,
@@ -653,10 +659,10 @@
       "roi": null
     },
     "mixed": {
-      "registered": 32,
+      "registered": 33,
       "confirmed": 32,
       "settled": 30,
-      "pending": 2,
+      "pending": 3,
       "wins": 19,
       "losses": 11,
       "hitRate": 0.6333333333333333,

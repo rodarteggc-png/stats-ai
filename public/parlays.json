@@ -1,14 +1,14 @@
 {
   "version": "parlay-shadow-v1",
-  "asOf": "2027-01-02T02:05:46.838Z",
-  "revision": "263725b2d4f7129b6311262448cbe8a835817fb6",
+  "asOf": "2027-01-02T07:00:56.406Z",
+  "revision": "f95a3a9d594756f27c1ec264a010ba72fc0c7d39",
   "mode": "experimental",
   "timezone": "America/Mexico_City",
   "coverage": {
     "football": 48,
     "nba": 0,
     "nfl": 1,
-    "ncaaf": 0,
+    "ncaaf": 1,
     "mlb": 0,
     "combinedQuotes": 0
   },
@@ -21,7 +21,7 @@
       "away": "Genoa",
       "start": "2027-01-02T11:30:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2027-01-02T01:29:27.937Z",
+      "observedAt": "2027-01-02T02:29:32.204Z",
       "model": [
         0.39883,
         0.26721,
@@ -62,7 +62,7 @@
       "away": "Manchester United",
       "start": "2027-01-02T12:30:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2027-01-02T01:29:27.937Z",
+      "observedAt": "2027-01-02T02:29:32.204Z",
       "model": [
         0.40085,
         0.22939,
@@ -103,7 +103,7 @@
       "away": "Atlético Madrid",
       "start": "2027-01-02T13:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2027-01-02T01:29:27.937Z",
+      "observedAt": "2027-01-02T02:29:32.204Z",
       "model": [
         0.36339,
         0.24247,
@@ -144,7 +144,7 @@
       "away": "Lazio",
       "start": "2027-01-02T14:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2027-01-02T01:29:27.937Z",
+      "observedAt": "2027-01-02T02:29:32.204Z",
       "model": [
         0.44315,
         0.23747,
@@ -185,7 +185,7 @@
       "away": "Venezia",
       "start": "2027-01-02T14:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2027-01-02T01:29:27.937Z",
+      "observedAt": "2027-01-02T02:29:32.204Z",
       "model": [
         0.29199,
         0.25303,
@@ -226,7 +226,7 @@
       "away": "Ipswich Town",
       "start": "2027-01-02T15:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2027-01-02T01:29:27.937Z",
+      "observedAt": "2027-01-02T02:29:32.204Z",
       "model": [
         0.5472,
         0.22046,
@@ -267,7 +267,7 @@
       "away": "Crystal Palace",
       "start": "2027-01-02T15:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2027-01-02T01:29:27.937Z",
+      "observedAt": "2027-01-02T02:29:32.204Z",
       "model": [
         0.53161,
         0.22142,
@@ -308,7 +308,7 @@
       "away": "Coventry City",
       "start": "2027-01-02T15:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2027-01-02T01:29:27.937Z",
+      "observedAt": "2027-01-02T02:29:32.204Z",
       "model": [
         0.5542,
         0.19888,
@@ -349,7 +349,7 @@
       "away": "Fulham",
       "start": "2027-01-02T15:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2027-01-02T01:29:27.937Z",
+      "observedAt": "2027-01-02T02:29:32.204Z",
       "model": [
         0.62337,
         0.18876,
@@ -390,7 +390,7 @@
       "away": "Hull City",
       "start": "2027-01-02T15:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2027-01-02T01:29:27.937Z",
+      "observedAt": "2027-01-02T02:29:32.204Z",
       "model": [
         0.4896,
         0.25202,
@@ -431,7 +431,7 @@
       "away": "Valencia",
       "start": "2027-01-02T15:15:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2027-01-02T01:29:27.937Z",
+      "observedAt": "2027-01-02T02:29:32.204Z",
       "model": [
         0.26167,
         0.26303,
@@ -472,7 +472,7 @@
       "away": "Olympique de Marseille",
       "start": "2027-01-02T16:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2027-01-02T01:29:27.937Z",
+      "observedAt": "2027-01-02T02:29:32.204Z",
       "model": [
         0.39774,
         0.22975,
@@ -513,7 +513,7 @@
       "away": "Frosinone",
       "start": "2027-01-02T17:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2027-01-02T01:29:27.937Z",
+      "observedAt": "2027-01-02T02:29:32.204Z",
       "model": [
         0.41473,
         0.20657,
@@ -554,7 +554,7 @@
       "away": "Aston Villa",
       "start": "2027-01-02T17:30:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2027-01-02T01:29:27.937Z",
+      "observedAt": "2027-01-02T02:29:32.204Z",
       "model": [
         0.35016,
         0.2176,
@@ -595,7 +595,7 @@
       "away": "Osasuna",
       "start": "2027-01-02T17:30:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2027-01-02T01:29:27.937Z",
+      "observedAt": "2027-01-02T02:29:32.204Z",
       "model": [
         0.33362,
         0.2425,
@@ -636,7 +636,7 @@
       "away": "AC Milan",
       "start": "2027-01-02T19:45:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2027-01-02T01:29:27.937Z",
+      "observedAt": "2027-01-02T02:29:32.204Z",
       "model": [
         0.32964,
         0.2564,
@@ -677,7 +677,7 @@
       "away": "OGC Nice",
       "start": "2027-01-02T20:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2027-01-02T01:29:27.937Z",
+      "observedAt": "2027-01-02T02:29:32.204Z",
       "model": [
         0.40076,
         0.25245,
@@ -718,7 +718,7 @@
       "away": "AJ Auxerre",
       "start": "2027-01-02T20:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2027-01-02T01:29:27.937Z",
+      "observedAt": "2027-01-02T02:29:32.204Z",
       "model": [
         0.62362,
         0.20209,
@@ -759,7 +759,7 @@
       "away": "Angers",
       "start": "2027-01-02T20:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2027-01-02T01:29:27.937Z",
+      "observedAt": "2027-01-02T02:29:32.204Z",
       "model": [
         0.491,
         0.24541,
@@ -800,7 +800,7 @@
       "away": "Stade Rennais",
       "start": "2027-01-02T20:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2027-01-02T01:29:27.937Z",
+      "observedAt": "2027-01-02T02:29:32.204Z",
       "model": [
         0.34971,
         0.2407,
@@ -841,7 +841,7 @@
       "away": "FC Barcelona",
       "start": "2027-01-02T20:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2027-01-02T01:29:27.937Z",
+      "observedAt": "2027-01-02T02:29:32.204Z",
       "model": [
         0.19035,
         0.19431,
@@ -882,7 +882,7 @@
       "away": "Santa Clara",
       "start": "2027-01-02T20:30:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2027-01-02T01:29:27.937Z",
+      "observedAt": "2027-01-02T02:29:32.204Z",
       "model": [
         0.45548,
         0.23529,
@@ -923,7 +923,7 @@
       "away": "Sassuolo",
       "start": "2027-01-03T11:30:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2027-01-02T01:29:27.937Z",
+      "observedAt": "2027-01-02T02:29:32.204Z",
       "model": [
         0.5651,
         0.19644,
@@ -964,7 +964,7 @@
       "away": "Sevilla",
       "start": "2027-01-03T13:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2027-01-02T01:29:27.937Z",
+      "observedAt": "2027-01-02T02:29:32.204Z",
       "model": [
         0.32137,
         0.24304,
@@ -1005,7 +1005,7 @@
       "away": "Newcastle United",
       "start": "2027-01-03T14:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2027-01-02T01:29:27.937Z",
+      "observedAt": "2027-01-02T02:29:32.204Z",
       "model": [
         0.52848,
         0.23187,
@@ -1046,7 +1046,7 @@
       "away": "Lecce",
       "start": "2027-01-03T14:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2027-01-02T01:29:27.937Z",
+      "observedAt": "2027-01-02T02:29:32.204Z",
       "model": [
         0.41314,
         0.254,
@@ -1087,7 +1087,7 @@
       "away": "RC Strasbourg",
       "start": "2027-01-03T16:15:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2027-01-02T01:29:27.937Z",
+      "observedAt": "2027-01-02T02:29:32.204Z",
       "model": [
         0.32613,
         0.25059,
@@ -1128,7 +1128,7 @@
       "away": "Juventus",
       "start": "2027-01-03T19:45:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2027-01-02T01:29:27.937Z",
+      "observedAt": "2027-01-02T02:29:32.204Z",
       "model": [
         0.27508,
         0.24309,
@@ -1169,7 +1169,7 @@
       "away": "Monza",
       "start": "2027-01-05T17:30:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2027-01-02T01:29:27.937Z",
+      "observedAt": "2027-01-02T02:29:32.204Z",
       "model": [
         0.30148,
         0.23464,
@@ -1210,7 +1210,7 @@
       "away": "AS Roma",
       "start": "2027-01-05T17:30:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2027-01-02T01:29:27.937Z",
+      "observedAt": "2027-01-02T02:29:32.204Z",
       "model": [
         0.33776,
         0.22614,
@@ -1251,7 +1251,7 @@
       "away": "Brentford",
       "start": "2027-01-05T19:30:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2027-01-02T01:29:27.937Z",
+      "observedAt": "2027-01-02T02:29:32.204Z",
       "model": [
         0.43046,
         0.22069,
@@ -1292,7 +1292,7 @@
       "away": "Bournemouth",
       "start": "2027-01-05T19:30:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2027-01-02T01:29:27.937Z",
+      "observedAt": "2027-01-02T02:29:32.204Z",
       "model": [
         0.46441,
         0.21953,
@@ -1333,7 +1333,7 @@
       "away": "Hull City",
       "start": "2027-01-05T19:30:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2027-01-02T01:29:27.937Z",
+      "observedAt": "2027-01-02T02:29:32.204Z",
       "model": [
         0.58708,
         0.21778,
@@ -1374,7 +1374,7 @@
       "away": "Fiorentina",
       "start": "2027-01-05T19:45:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2027-01-02T01:29:27.937Z",
+      "observedAt": "2027-01-02T02:29:32.204Z",
       "model": [
         0.29713,
         0.27061,
@@ -1415,7 +1415,7 @@
       "away": "Liverpool FC",
       "start": "2027-01-05T20:15:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2027-01-02T01:29:27.937Z",
+      "observedAt": "2027-01-02T02:29:32.204Z",
       "model": [
         0.31021,
         0.2276,
@@ -1456,7 +1456,7 @@
       "away": "Torino",
       "start": "2027-01-06T11:30:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2027-01-02T01:29:27.937Z",
+      "observedAt": "2027-01-02T02:29:32.204Z",
       "model": [
         0.50936,
         0.24632,
@@ -1497,7 +1497,7 @@
       "away": "Bologna",
       "start": "2027-01-06T14:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2027-01-02T01:29:27.937Z",
+      "observedAt": "2027-01-02T02:29:32.204Z",
       "model": [
         0.46801,
         0.21872,
@@ -1538,7 +1538,7 @@
       "away": "Parma",
       "start": "2027-01-06T14:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2027-01-02T01:29:27.937Z",
+      "observedAt": "2027-01-02T02:29:32.204Z",
       "model": [
         0.44781,
         0.2377,
@@ -1579,7 +1579,7 @@
       "away": "Chelsea",
       "start": "2027-01-06T19:30:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2027-01-02T01:29:27.937Z",
+      "observedAt": "2027-01-02T02:29:32.204Z",
       "model": [
         0.1617,
         0.20913,
@@ -1620,7 +1620,7 @@
       "away": "Tottenham Hotspur",
       "start": "2027-01-06T19:30:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2027-01-02T01:29:27.937Z",
+      "observedAt": "2027-01-02T02:29:32.204Z",
       "model": [
         0.18668,
         0.19338,
@@ -1661,7 +1661,7 @@
       "away": "Coventry City",
       "start": "2027-01-06T19:30:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2027-01-02T01:29:27.937Z",
+      "observedAt": "2027-01-02T02:29:32.204Z",
       "model": [
         0.41235,
         0.23705,
@@ -1702,7 +1702,7 @@
       "away": "Inter",
       "start": "2027-01-06T19:45:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2027-01-02T01:29:27.937Z",
+      "observedAt": "2027-01-02T02:29:32.204Z",
       "model": [
         0.3393,
         0.207,
@@ -1743,7 +1743,7 @@
       "away": "Udinese",
       "start": "2027-01-07T17:30:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2027-01-02T01:29:27.937Z",
+      "observedAt": "2027-01-02T02:29:32.204Z",
       "model": [
         0.25186,
         0.24225,
@@ -1784,7 +1784,7 @@
       "away": "Newcastle United",
       "start": "2027-01-07T20:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2027-01-02T01:29:27.937Z",
+      "observedAt": "2027-01-02T02:29:32.204Z",
       "model": [
         0.51503,
         0.23017,
@@ -1825,7 +1825,7 @@
       "away": "Real Racing Club",
       "start": "2027-01-09T13:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2027-01-02T01:29:27.937Z",
+      "observedAt": "2027-01-02T02:29:32.204Z",
       "model": [
         0.4868,
         0.21425,
@@ -1866,7 +1866,7 @@
       "away": "Frosinone",
       "start": "2027-01-09T14:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2027-01-02T01:29:27.937Z",
+      "observedAt": "2027-01-02T02:29:32.204Z",
       "model": [
         0.32199,
         0.21628,
@@ -1907,7 +1907,7 @@
       "away": "AC Milan",
       "start": "2027-01-09T17:00:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2027-01-02T01:29:27.937Z",
+      "observedAt": "2027-01-02T02:29:32.204Z",
       "model": [
         0.43747,
         0.23566,
@@ -1948,7 +1948,7 @@
       "away": "Genoa",
       "start": "2027-01-09T19:45:00.000Z",
       "source": "bzzoiro",
-      "observedAt": "2027-01-02T01:29:27.937Z",
+      "observedAt": "2027-01-02T02:29:32.204Z",
       "model": [
         0.45545,
         0.23939,
@@ -2008,7 +2008,7 @@
       "oddsAt": "2027-01-01T21:35:22.830Z",
       "check": {
         "status": "observed",
-        "at": "2027-01-02T02:05:46.000Z",
+        "at": "2027-01-02T07:00:55.000Z",
         "event": "nfl-401873160",
         "start": "2027-01-02T21:30Z",
         "ids": [
@@ -2046,7 +2046,7 @@
       "oddsAt": "2027-01-01T21:35:22.832Z",
       "check": {
         "status": "observed",
-        "at": "2027-01-02T02:05:46.000Z",
+        "at": "2027-01-02T07:00:55.000Z",
         "event": "ncaaf-401874433",
         "start": "2027-01-02T21:00Z",
         "ids": [
@@ -2054,7 +2054,7 @@
           "235"
         ],
         "book": "DraftKings",
-        "line": 12.5
+        "line": 13.5
       }
     },
     {
@@ -2088,11 +2088,11 @@
           "11",
           "16"
         ],
-        "checkedAt": "2027-01-02T02:05:46.837Z",
-        "officialAt": "2027-01-02T02:00:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-01_09_00PM.pdf",
-        "espnAt": "2027-01-02T02:05:46.000Z",
-        "sleeperAt": "2027-01-02T02:01:20.474Z",
+        "checkedAt": "2027-01-02T07:00:56.405Z",
+        "officialAt": "2027-01-02T07:00:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_02_00AM.pdf",
+        "espnAt": "2027-01-02T07:00:55.000Z",
+        "sleeperAt": "2027-01-02T06:51:53.913Z",
         "teams": [
           {
             "id": "11",
@@ -2204,11 +2204,11 @@
           "3",
           "14"
         ],
-        "checkedAt": "2027-01-02T02:05:46.837Z",
-        "officialAt": "2027-01-02T02:00:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-01_09_00PM.pdf",
-        "espnAt": "2027-01-02T02:05:46.000Z",
-        "sleeperAt": "2027-01-02T02:01:20.474Z",
+        "checkedAt": "2027-01-02T07:00:56.405Z",
+        "officialAt": "2027-01-02T07:00:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_02_00AM.pdf",
+        "espnAt": "2027-01-02T07:00:55.000Z",
+        "sleeperAt": "2027-01-02T06:51:53.913Z",
         "teams": [
           {
             "id": "3",
@@ -2298,6 +2298,781 @@
         "startersListed": false,
         "status": "nba_uncertain"
       }
+    },
+    {
+      "alternative": {
+        "kind": "market",
+        "p": 0.4286110918303602
+      },
+      "event": "nba-401910241",
+      "sport": "nba",
+      "league": "nba",
+      "home": "Charlotte Hornets",
+      "away": "Cleveland Cavaliers",
+      "ids": [
+        "30",
+        "5"
+      ],
+      "start": "2027-01-02T18:00Z",
+      "source": "espn-nba",
+      "observedAt": "2027-01-02T07:00:54.496Z",
+      "model": [
+        0.514,
+        null,
+        0.486
+      ],
+      "book": "Draft Kings",
+      "oddsAt": "2027-01-02T07:00:48.422Z",
+      "availability": {
+        "event": "nba-401910241",
+        "start": "2027-01-02T18:00Z",
+        "ids": [
+          "30",
+          "5"
+        ],
+        "checkedAt": "2027-01-02T07:00:56.405Z",
+        "officialAt": "2027-01-02T07:00:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_02_00AM.pdf",
+        "espnAt": "2027-01-02T07:00:55.000Z",
+        "sleeperAt": "2027-01-02T06:51:53.913Z",
+        "teams": [
+          {
+            "id": "30",
+            "submitted": true,
+            "players": [
+              {
+                "name": "Michael Ajayi",
+                "nba": "Out",
+                "issue": null
+              },
+              {
+                "name": "PJ Hall",
+                "nba": "Out",
+                "issue": null
+              },
+              {
+                "name": "Kon Knueppel",
+                "nba": "Out",
+                "espn": "Out",
+                "sleeper": "Out",
+                "issue": null
+              },
+              {
+                "name": "Coby White",
+                "nba": "Out",
+                "espn": "Out",
+                "sleeper": "Out",
+                "issue": null
+              }
+            ]
+          },
+          {
+            "id": "5",
+            "submitted": true,
+            "players": [
+              {
+                "name": "Jarrett Allen",
+                "nba": "Questionable",
+                "espn": "Day-To-Day",
+                "sleeper": "DTD",
+                "issue": "uncertain"
+              },
+              {
+                "name": "Zack Austin",
+                "nba": "Out",
+                "issue": null
+              },
+              {
+                "name": "Norchad Omier",
+                "nba": "Out",
+                "issue": null
+              },
+              {
+                "name": "Nae'Qwan Tomlin",
+                "nba": "Out",
+                "espn": "Out",
+                "sleeper": "Out",
+                "issue": null
+              },
+              {
+                "name": "Jaylon Tyson",
+                "nba": "Questionable",
+                "espn": "Out",
+                "sleeper": "DTD",
+                "issue": "conflict"
+              },
+              {
+                "name": "Ernest Udeh Jr.",
+                "nba": "Out",
+                "espn": "Day-To-Day",
+                "sleeper": "DTD",
+                "issue": "conflict"
+              }
+            ]
+          }
+        ],
+        "startersListed": false,
+        "status": "nba_conflict"
+      }
+    },
+    {
+      "alternative": {
+        "kind": "market",
+        "p": 0.6754997496437237
+      },
+      "event": "nba-401910245",
+      "sport": "nba",
+      "league": "nba",
+      "home": "Atlanta Hawks",
+      "away": "Dallas Mavericks",
+      "ids": [
+        "1",
+        "6"
+      ],
+      "start": "2027-01-03T00:30Z",
+      "source": "espn-nba",
+      "observedAt": "2027-01-02T07:00:54.496Z",
+      "model": [
+        0.529,
+        null,
+        0.471
+      ],
+      "book": "Draft Kings",
+      "oddsAt": "2027-01-02T07:00:48.422Z",
+      "availability": {
+        "event": "nba-401910245",
+        "start": "2027-01-03T00:30Z",
+        "ids": [
+          "1",
+          "6"
+        ],
+        "checkedAt": "2027-01-02T07:00:56.406Z",
+        "officialAt": "2027-01-02T07:00:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_02_00AM.pdf",
+        "espnAt": "2027-01-02T07:00:56.000Z",
+        "sleeperAt": "2027-01-02T06:51:53.913Z",
+        "teams": [
+          {
+            "id": "1",
+            "submitted": true,
+            "players": [
+              {
+                "name": "Rafael Castro",
+                "nba": "Questionable",
+                "issue": "uncertain"
+              },
+              {
+                "name": "RayJ Dennis",
+                "nba": "Questionable",
+                "issue": "uncertain"
+              },
+              {
+                "name": "Mouhamed Gueye",
+                "nba": "Out",
+                "espn": "Out",
+                "sleeper": "Out",
+                "issue": null
+              },
+              {
+                "name": "Jalen Johnson",
+                "nba": "Out",
+                "espn": "Out",
+                "sleeper": "Out",
+                "issue": null
+              },
+              {
+                "name": "Jock Landale",
+                "nba": "Out",
+                "espn": "Out",
+                "sleeper": "Out",
+                "issue": null
+              },
+              {
+                "name": "Asa Newell",
+                "nba": "Out",
+                "espn": "Out",
+                "sleeper": "Out",
+                "issue": null
+              },
+              {
+                "name": "Henri Veesaar",
+                "nba": "Out",
+                "sleeper": "IR",
+                "issue": null
+              },
+              {
+                "name": "Aaron Wiggins",
+                "nba": "Out",
+                "espn": "Out",
+                "sleeper": "Out",
+                "issue": null
+              },
+              {
+                "name": "Jalen Wilson",
+                "nba": "Questionable",
+                "issue": "uncertain"
+              }
+            ]
+          },
+          {
+            "id": "6",
+            "submitted": false,
+            "players": [
+              {
+                "name": "Daniel Gafford",
+                "espn": "Day-To-Day",
+                "sleeper": "DTD",
+                "issue": "uncertain"
+              },
+              {
+                "name": "Caleb Martin",
+                "espn": "Day-To-Day",
+                "sleeper": "DTD",
+                "issue": "uncertain"
+              },
+              {
+                "name": "Cooper Flagg",
+                "espn": "Day-To-Day",
+                "sleeper": "DTD",
+                "issue": "uncertain"
+              },
+              {
+                "name": "Tobi Lawal",
+                "espn": "Out",
+                "sleeper": "DTD",
+                "issue": "conflict"
+              },
+              {
+                "name": "Kyrie Irving",
+                "espn": "Out",
+                "sleeper": "DTD",
+                "issue": "conflict"
+              },
+              {
+                "name": "P.J. Washington",
+                "sleeper": "Out",
+                "issue": "uncertain"
+              },
+              {
+                "name": "Dereck Lively II",
+                "sleeper": "Out",
+                "issue": "uncertain"
+              },
+              {
+                "name": "Jett Howard",
+                "sleeper": "DTD",
+                "issue": "uncertain"
+              }
+            ]
+          }
+        ],
+        "startersListed": false,
+        "status": "nba_pending"
+      }
+    },
+    {
+      "alternative": {
+        "kind": "market",
+        "p": 0.29021087646715615
+      },
+      "event": "nba-401910246",
+      "sport": "nba",
+      "league": "nba",
+      "home": "Chicago Bulls",
+      "away": "Los Angeles Lakers",
+      "ids": [
+        "4",
+        "13"
+      ],
+      "start": "2027-01-03T01:00Z",
+      "source": "espn-nba",
+      "observedAt": "2027-01-02T07:00:54.496Z",
+      "model": [
+        0.375,
+        null,
+        0.625
+      ],
+      "book": "Draft Kings",
+      "oddsAt": "2027-01-02T07:00:48.422Z",
+      "availability": {
+        "event": "nba-401910246",
+        "start": "2027-01-03T01:00Z",
+        "ids": [
+          "4",
+          "13"
+        ],
+        "checkedAt": "2027-01-02T07:00:56.406Z",
+        "officialAt": "2027-01-02T07:00:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_02_00AM.pdf",
+        "espnAt": "2027-01-02T07:00:55.000Z",
+        "sleeperAt": "2027-01-02T06:51:53.913Z",
+        "teams": [
+          {
+            "id": "4",
+            "submitted": true,
+            "players": [
+              {
+                "name": "Tobe Awaka",
+                "nba": "Out",
+                "espn": "Day-To-Day",
+                "sleeper": "GTD",
+                "issue": "conflict"
+              },
+              {
+                "name": "Josh Giddey",
+                "nba": "Questionable",
+                "espn": "Day-To-Day",
+                "sleeper": "DTD",
+                "issue": "uncertain"
+              },
+              {
+                "name": "Jaylin Sellers",
+                "nba": "Out",
+                "issue": null
+              },
+              {
+                "name": "Jalen Smith",
+                "nba": "Out",
+                "espn": "Out",
+                "sleeper": "Out",
+                "issue": null
+              },
+              {
+                "name": "Dailyn Swain",
+                "nba": "Out",
+                "issue": null
+              }
+            ]
+          },
+          {
+            "id": "13",
+            "submitted": true,
+            "players": [
+              {
+                "name": "Quentin Grimes",
+                "nba": "Available",
+                "issue": null
+              },
+              {
+                "name": "Walker Kessler",
+                "nba": "Questionable",
+                "espn": "Day-To-Day",
+                "sleeper": "DTD",
+                "issue": "uncertain"
+              },
+              {
+                "name": "Adou Thiero",
+                "nba": "Available",
+                "issue": null
+              },
+              {
+                "name": "Chris Manon",
+                "espn": "Day-To-Day",
+                "sleeper": "DTD",
+                "issue": "uncertain"
+              }
+            ]
+          }
+        ],
+        "startersListed": false,
+        "status": "nba_conflict"
+      }
+    },
+    {
+      "alternative": {
+        "kind": "market",
+        "p": 0.8177103113030457
+      },
+      "event": "nba-401910247",
+      "sport": "nba",
+      "league": "nba",
+      "home": "Oklahoma City Thunder",
+      "away": "Utah Jazz",
+      "ids": [
+        "25",
+        "26"
+      ],
+      "start": "2027-01-03T01:00Z",
+      "source": "espn-nba",
+      "observedAt": "2027-01-02T07:00:54.496Z",
+      "model": [
+        0.752,
+        null,
+        0.248
+      ],
+      "book": "Draft Kings",
+      "oddsAt": "2027-01-02T07:00:48.422Z",
+      "availability": {
+        "event": "nba-401910247",
+        "start": "2027-01-03T01:00Z",
+        "ids": [
+          "25",
+          "26"
+        ],
+        "checkedAt": "2027-01-02T07:00:56.406Z",
+        "officialAt": "2027-01-02T07:00:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_02_00AM.pdf",
+        "espnAt": "2027-01-02T07:00:55.000Z",
+        "sleeperAt": "2027-01-02T06:51:53.913Z",
+        "teams": [
+          {
+            "id": "25",
+            "submitted": true,
+            "players": [
+              {
+                "name": "Chet Holmgren",
+                "nba": "Out",
+                "espn": "Out",
+                "sleeper": "Out",
+                "issue": null
+              },
+              {
+                "name": "Ajay Mitchell",
+                "nba": "Out",
+                "espn": "Out",
+                "sleeper": "IR",
+                "issue": null
+              },
+              {
+                "name": "Thomas Sorber",
+                "nba": "Out",
+                "espn": "Out",
+                "sleeper": "Out",
+                "issue": null
+              },
+              {
+                "name": "Cason Wallace",
+                "nba": "Out",
+                "espn": "Out",
+                "sleeper": "Out",
+                "issue": null
+              },
+              {
+                "name": "Jalen Williams",
+                "nba": "Out",
+                "espn": "Out",
+                "sleeper": "Out",
+                "issue": null
+              }
+            ]
+          },
+          {
+            "id": "26",
+            "submitted": false,
+            "players": [
+              {
+                "name": "Jaxson Hayes",
+                "espn": "Day-To-Day",
+                "sleeper": "DTD",
+                "issue": "uncertain"
+              },
+              {
+                "name": "Ace Bailey",
+                "espn": "Day-To-Day",
+                "sleeper": "DTD",
+                "issue": "uncertain"
+              },
+              {
+                "name": "Josh Green",
+                "espn": "Out",
+                "sleeper": "Out",
+                "issue": "uncertain"
+              },
+              {
+                "name": "Jusuf Nurkic",
+                "espn": "Out",
+                "sleeper": "DTD",
+                "issue": "conflict"
+              },
+              {
+                "name": "Chucky Hepburn",
+                "espn": "Day-To-Day",
+                "sleeper": "DTD",
+                "issue": "uncertain"
+              },
+              {
+                "name": "Harrison Ingram",
+                "sleeper": "DTD",
+                "issue": "uncertain"
+              },
+              {
+                "name": "Darryn Peterson",
+                "sleeper": "Out",
+                "issue": "uncertain"
+              }
+            ]
+          }
+        ],
+        "startersListed": false,
+        "status": "nba_pending"
+      }
+    },
+    {
+      "alternative": {
+        "kind": "market",
+        "p": 0.8353328628557987
+      },
+      "event": "nba-401910249",
+      "sport": "nba",
+      "league": "nba",
+      "home": "Phoenix Suns",
+      "away": "Sacramento Kings",
+      "ids": [
+        "21",
+        "23"
+      ],
+      "start": "2027-01-03T02:00Z",
+      "source": "espn-nba",
+      "observedAt": "2027-01-02T07:00:54.496Z",
+      "model": [
+        0.805,
+        null,
+        0.19499999999999995
+      ],
+      "book": "Draft Kings",
+      "oddsAt": "2027-01-02T07:00:48.422Z",
+      "availability": {
+        "event": "nba-401910249",
+        "start": "2027-01-03T02:00Z",
+        "ids": [
+          "21",
+          "23"
+        ],
+        "checkedAt": "2027-01-02T07:00:56.406Z",
+        "officialAt": "2027-01-02T07:00:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_02_00AM.pdf",
+        "espnAt": "2027-01-02T07:00:55.000Z",
+        "sleeperAt": "2027-01-02T06:51:53.913Z",
+        "teams": [
+          {
+            "id": "21",
+            "submitted": true,
+            "players": [
+              {
+                "name": "Dillon Brooks",
+                "nba": "Out",
+                "espn": "Out",
+                "sleeper": "Out",
+                "issue": null
+              },
+              {
+                "name": "Koa Peat",
+                "nba": "Out",
+                "espn": "Out",
+                "sleeper": "Out",
+                "issue": null
+              },
+              {
+                "name": "Mark Williams",
+                "nba": "Out",
+                "espn": "Out",
+                "sleeper": "Out",
+                "issue": null
+              }
+            ]
+          },
+          {
+            "id": "23",
+            "submitted": true,
+            "players": [
+              {
+                "name": "Leaky Black",
+                "nba": "Out",
+                "espn": "Out",
+                "sleeper": "Out",
+                "issue": null
+              },
+              {
+                "name": "De'Andre Hunter",
+                "nba": "Questionable",
+                "espn": "Day-To-Day",
+                "sleeper": "DTD",
+                "issue": "uncertain"
+              },
+              {
+                "name": "Ben Simmons",
+                "nba": "Out",
+                "espn": "Out",
+                "sleeper": "IR",
+                "issue": null
+              },
+              {
+                "name": "Gabe Vincent",
+                "nba": "Out",
+                "espn": "Out",
+                "sleeper": "Out",
+                "issue": null
+              }
+            ]
+          }
+        ],
+        "startersListed": false,
+        "status": "nba_uncertain"
+      }
+    },
+    {
+      "alternative": {
+        "kind": "market",
+        "p": 0.46964106004696404
+      },
+      "event": "nba-401910250",
+      "sport": "nba",
+      "league": "nba",
+      "home": "Portland Trail Blazers",
+      "away": "Boston Celtics",
+      "ids": [
+        "22",
+        "2"
+      ],
+      "start": "2027-01-03T03:00Z",
+      "source": "espn-nba",
+      "observedAt": "2027-01-02T07:00:54.496Z",
+      "model": [
+        0.381,
+        null,
+        0.619
+      ],
+      "book": "Draft Kings",
+      "oddsAt": "2027-01-02T07:00:48.422Z",
+      "availability": {
+        "event": "nba-401910250",
+        "start": "2027-01-03T03:00Z",
+        "ids": [
+          "22",
+          "2"
+        ],
+        "checkedAt": "2027-01-02T07:00:56.406Z",
+        "officialAt": "2027-01-02T07:00:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_02_00AM.pdf",
+        "espnAt": "2027-01-02T07:00:55.000Z",
+        "sleeperAt": "2027-01-02T06:51:53.913Z",
+        "teams": [
+          {
+            "id": "22",
+            "submitted": true,
+            "players": [
+              {
+                "name": "Branden Carlson",
+                "nba": "Questionable",
+                "issue": "uncertain"
+              },
+              {
+                "name": "Jayson Kent",
+                "nba": "Questionable",
+                "issue": "uncertain"
+              },
+              {
+                "name": "Vit Krejci",
+                "nba": "Out",
+                "espn": "Out",
+                "sleeper": "Out",
+                "issue": null
+              },
+              {
+                "name": "Ja Morant",
+                "nba": "Questionable",
+                "espn": "Day-To-Day",
+                "sleeper": "DTD",
+                "issue": "uncertain"
+              },
+              {
+                "name": "Shaedon Sharpe",
+                "nba": "Out",
+                "espn": "Out",
+                "sleeper": "Out",
+                "issue": null
+              },
+              {
+                "name": "John Tonje",
+                "nba": "Questionable",
+                "issue": "uncertain"
+              },
+              {
+                "name": "Hansen Yang",
+                "nba": "Questionable",
+                "issue": "uncertain"
+              },
+              {
+                "name": "Chris Youngblood",
+                "nba": "Out",
+                "espn": "Day-To-Day",
+                "sleeper": "DTD",
+                "issue": "conflict"
+              }
+            ]
+          },
+          {
+            "id": "2",
+            "submitted": false,
+            "players": [
+              {
+                "name": "Paul George",
+                "espn": "Day-To-Day",
+                "sleeper": "DTD",
+                "issue": "uncertain"
+              },
+              {
+                "name": "Jayson Tatum",
+                "espn": "Day-To-Day",
+                "sleeper": "DTD",
+                "issue": "uncertain"
+              },
+              {
+                "name": "Mitchell Robinson",
+                "espn": "Day-To-Day",
+                "sleeper": "DTD",
+                "issue": "uncertain"
+              },
+              {
+                "name": "Devin Carter",
+                "espn": "Day-To-Day",
+                "sleeper": "DTD",
+                "issue": "uncertain"
+              }
+            ]
+          }
+        ],
+        "startersListed": false,
+        "status": "nba_pending"
+      }
+    },
+    {
+      "alternative": {
+        "kind": "defense",
+        "p": 0.47200000000000003
+      },
+      "event": "ncaaf-401874395",
+      "sport": "ncaaf",
+      "league": "ncaaf",
+      "home": "LSU Tigers",
+      "away": "Iowa State Cyclones",
+      "ids": [
+        "99",
+        "66"
+      ],
+      "start": "2027-01-03T00:30Z",
+      "source": "espn-ncaaf",
+      "observedAt": "2027-01-02T07:00:54.496Z",
+      "model": [
+        0.304,
+        null,
+        0.696
+      ],
+      "line": -6.5,
+      "book": "Draft Kings",
+      "oddsAt": "2027-01-02T07:00:47.263Z",
+      "check": {
+        "status": "observed",
+        "at": "2027-01-02T07:00:55.000Z",
+        "event": "ncaaf-401874395",
+        "start": "2027-01-03T00:30Z",
+        "ids": [
+          "99",
+          "66"
+        ],
+        "book": "Draft Kings",
+        "line": -6.5
+      }
     }
   ],
   "tickets": [
@@ -2317,7 +3092,7 @@
           "home": "Arsenal",
           "away": "Ipswich Town",
           "source": "bzzoiro",
-          "observedAt": "2027-01-02T01:29:27.937Z",
+          "observedAt": "2027-01-02T02:29:32.204Z",
           "ids": [
             18,
             200
@@ -2336,7 +3111,7 @@
           "home": "Liverpool FC",
           "away": "Coventry City",
           "source": "bzzoiro",
-          "observedAt": "2027-01-02T01:29:27.937Z",
+          "observedAt": "2027-01-02T02:29:32.204Z",
           "ids": [
             1,
             203
@@ -2355,7 +3130,7 @@
           "home": "Levante UD",
           "away": "Valencia",
           "source": "bzzoiro",
-          "observedAt": "2027-01-02T01:29:27.937Z",
+          "observedAt": "2027-01-02T02:29:32.204Z",
           "ids": [
             46,
             47
@@ -2374,7 +3149,7 @@
           "home": "Torino",
           "away": "Venezia",
           "source": "bzzoiro",
-          "observedAt": "2027-01-02T01:29:27.937Z",
+          "observedAt": "2027-01-02T02:29:32.204Z",
           "ids": [
             78,
             1285
@@ -2463,7 +3238,7 @@
           "home": "Arsenal",
           "away": "Ipswich Town",
           "source": "bzzoiro",
-          "observedAt": "2027-01-02T01:29:27.937Z",
+          "observedAt": "2027-01-02T02:29:32.204Z",
           "ids": [
             18,
             200
@@ -2482,7 +3257,7 @@
           "home": "Arsenal",
           "away": "Ipswich Town",
           "source": "bzzoiro",
-          "observedAt": "2027-01-02T01:29:27.937Z",
+          "observedAt": "2027-01-02T02:29:32.204Z",
           "ids": [
             18,
             200
@@ -2551,7 +3326,7 @@
           "home": "Arsenal",
           "away": "Ipswich Town",
           "source": "bzzoiro",
-          "observedAt": "2027-01-02T01:29:27.937Z",
+          "observedAt": "2027-01-02T02:29:32.204Z",
           "ids": [
             18,
             200
@@ -2570,7 +3345,7 @@
           "home": "Liverpool FC",
           "away": "Coventry City",
           "source": "bzzoiro",
-          "observedAt": "2027-01-02T01:29:27.937Z",
+          "observedAt": "2027-01-02T02:29:32.204Z",
           "ids": [
             1,
             203
@@ -2589,7 +3364,7 @@
           "home": "Levante UD",
           "away": "Valencia",
           "source": "bzzoiro",
-          "observedAt": "2027-01-02T01:29:27.937Z",
+          "observedAt": "2027-01-02T02:29:32.204Z",
           "ids": [
             46,
             47
@@ -2668,7 +3443,7 @@
           "home": "Arsenal",
           "away": "Ipswich Town",
           "source": "bzzoiro",
-          "observedAt": "2027-01-02T01:29:27.937Z",
+          "observedAt": "2027-01-02T02:29:32.204Z",
           "ids": [
             18,
             200
@@ -2687,7 +3462,7 @@
           "home": "Liverpool FC",
           "away": "Coventry City",
           "source": "bzzoiro",
-          "observedAt": "2027-01-02T01:29:27.937Z",
+          "observedAt": "2027-01-02T02:29:32.204Z",
           "ids": [
             1,
             203
@@ -2742,6 +3517,94 @@
     },
     {
       "version": "parlay-shadow-v1",
+      "id": "0475dbc3c03f",
+      "revision": "f95a3a9d594756f27c1ec264a010ba72fc0c7d39",
+      "date": "2027-01-02",
+      "kind": "mixed",
+      "createdAt": "2027-01-02T07:00:56.406Z",
+      "legs": [
+        {
+          "event": "bz-210566",
+          "sport": "football",
+          "league": 6,
+          "start": "2027-01-02T20:00:00.000Z",
+          "home": "Lorient",
+          "away": "AJ Auxerre",
+          "source": "bzzoiro",
+          "observedAt": "2027-01-02T02:29:32.204Z",
+          "ids": [
+            110,
+            109
+          ],
+          "market": "dc",
+          "side": "home",
+          "line": null,
+          "p": 0.82571,
+          "period": "90min"
+        },
+        {
+          "event": "ncaaf-401874395",
+          "sport": "ncaaf",
+          "league": "ncaaf",
+          "start": "2027-01-03T00:30Z",
+          "home": "LSU Tigers",
+          "away": "Iowa State Cyclones",
+          "source": "espn-ncaaf",
+          "observedAt": "2027-01-02T07:00:54.496Z",
+          "ids": [
+            "99",
+            "66"
+          ],
+          "market": "spread",
+          "side": "away",
+          "line": 6.5,
+          "p": 0.696,
+          "period": "incl_ot"
+        }
+      ],
+      "p": 0.574694,
+      "without": [
+        0.696,
+        0.82571
+      ],
+      "method": "independence",
+      "offeredOdds": null,
+      "ev": null,
+      "stake": null,
+      "approved": false,
+      "initial": 0.574694,
+      "audit": {
+        "impact": [
+          {
+            "index": 0,
+            "event": "bz-210566",
+            "selection": "Lorient o empate",
+            "without": 0.696,
+            "conditionalLoss": 0.17429,
+            "gainPP": 12.1306,
+            "dependent": false
+          },
+          {
+            "index": 1,
+            "event": "ncaaf-401874395",
+            "selection": "Iowa State Cyclones +6.5 puntos",
+            "without": 0.82571,
+            "conditionalLoss": 0.304,
+            "gainPP": 25.1016,
+            "dependent": false
+          }
+        ],
+        "largest": [
+          1
+        ],
+        "method": "independence",
+        "approved": false,
+        "offeredOdds": null,
+        "ev": null
+      }
+    },
+    {
+      "version": "parlay-shadow-v1",
       "id": "398c66a5704d",
       "revision": "d8f842bcec49c0aec89172ae001d9c11df50eb34",
       "date": "2027-01-02",
@@ -2756,7 +3619,7 @@
           "home": "Lorient",
           "away": "AJ Auxerre",
           "source": "bzzoiro",
-          "observedAt": "2027-01-02T01:29:27.937Z",
+          "observedAt": "2027-01-02T02:29:32.204Z",
           "ids": [
             110,
             109
@@ -2844,7 +3707,7 @@
           "home": "Chelsea",
           "away": "Newcastle United",
           "source": "bzzoiro",
-          "observedAt": "2027-01-02T01:29:27.937Z",
+          "observedAt": "2027-01-02T02:29:32.204Z",
           "ids": [
             13,
             4
@@ -2863,7 +3726,7 @@
           "home": "Chelsea",
           "away": "Newcastle United",
           "source": "bzzoiro",
-          "observedAt": "2027-01-02T01:29:27.937Z",
+          "observedAt": "2027-01-02T02:29:32.204Z",
           "ids": [
             13,
             4
@@ -2932,7 +3795,7 @@
           "home": "Brighton & Hove Albion",
           "away": "Bournemouth",
           "source": "bzzoiro",
-          "observedAt": "2027-01-02T01:29:27.937Z",
+          "observedAt": "2027-01-02T02:29:32.204Z",
           "ids": [
             5,
             2
@@ -2951,7 +3814,7 @@
           "home": "Arsenal",
           "away": "Brentford",
           "source": "bzzoiro",
-          "observedAt": "2027-01-02T01:29:27.937Z",
+          "observedAt": "2027-01-02T02:29:32.204Z",
           "ids": [
             18,
             16
@@ -2970,7 +3833,7 @@
           "home": "Sunderland",
           "away": "Liverpool FC",
           "source": "bzzoiro",
-          "observedAt": "2027-01-02T01:29:27.937Z",
+          "observedAt": "2027-01-02T02:29:32.204Z",
           "ids": [
             7,
             1
@@ -3049,7 +3912,7 @@
           "home": "Brighton & Hove Albion",
           "away": "Bournemouth",
           "source": "bzzoiro",
-          "observedAt": "2027-01-02T01:29:27.937Z",
+          "observedAt": "2027-01-02T02:29:32.204Z",
           "ids": [
             5,
             2
@@ -3068,7 +3931,7 @@
           "home": "Arsenal",
           "away": "Brentford",
           "source": "bzzoiro",
-          "observedAt": "2027-01-02T01:29:27.937Z",
+          "observedAt": "2027-01-02T02:29:32.204Z",
           "ids": [
             18,
             16
@@ -3137,7 +4000,7 @@
           "home": "Arsenal",
           "away": "Brentford",
           "source": "bzzoiro",
-          "observedAt": "2027-01-02T01:29:27.937Z",
+          "observedAt": "2027-01-02T02:29:32.204Z",
           "ids": [
             18,
             16
@@ -3156,7 +4019,7 @@
           "home": "Arsenal",
           "away": "Brentford",
           "source": "bzzoiro",
-          "observedAt": "2027-01-02T01:29:27.937Z",
+          "observedAt": "2027-01-02T02:29:32.204Z",
           "ids": [
             18,
             16
@@ -3225,7 +4088,7 @@
           "home": "Crystal Palace",
           "away": "Chelsea",
           "source": "bzzoiro",
-          "observedAt": "2027-01-02T01:29:27.937Z",
+          "observedAt": "2027-01-02T02:29:32.204Z",
           "ids": [
             14,
             13
@@ -3244,7 +4107,7 @@
           "home": "Fulham",
           "away": "Tottenham Hotspur",
           "source": "bzzoiro",
-          "observedAt": "2027-01-02T01:29:27.937Z",
+          "observedAt": "2027-01-02T02:29:32.204Z",
           "ids": [
             6,
             9
@@ -3263,7 +4126,7 @@
           "home": "Juventus",
           "away": "Torino",
           "source": "bzzoiro",
-          "observedAt": "2027-01-02T01:29:27.937Z",
+          "observedAt": "2027-01-02T02:29:32.204Z",
           "ids": [
             73,
             78
@@ -3282,7 +4145,7 @@
           "home": "Frosinone",
           "away": "Bologna",
           "source": "bzzoiro",
-          "observedAt": "2027-01-02T01:29:27.937Z",
+          "observedAt": "2027-01-02T02:29:32.204Z",
           "ids": [
             1277,
             66
@@ -3371,7 +4234,7 @@
           "home": "Crystal Palace",
           "away": "Chelsea",
           "source": "bzzoiro",
-          "observedAt": "2027-01-02T01:29:27.937Z",
+          "observedAt": "2027-01-02T02:29:32.204Z",
           "ids": [
             14,
             13
@@ -3390,7 +4253,7 @@
           "home": "Fulham",
           "away": "Tottenham Hotspur",
           "source": "bzzoiro",
-          "observedAt": "2027-01-02T01:29:27.937Z",
+          "observedAt": "2027-01-02T02:29:32.204Z",
           "ids": [
             6,
             9
@@ -3409,7 +4272,7 @@
           "home": "Juventus",
           "away": "Torino",
           "source": "bzzoiro",
-          "observedAt": "2027-01-02T01:29:27.937Z",
+          "observedAt": "2027-01-02T02:29:32.204Z",
           "ids": [
             73,
             78
@@ -3488,7 +4351,7 @@
           "home": "Crystal Palace",
           "away": "Chelsea",
           "source": "bzzoiro",
-          "observedAt": "2027-01-02T01:29:27.937Z",
+          "observedAt": "2027-01-02T02:29:32.204Z",
           "ids": [
             14,
             13
@@ -3507,7 +4370,7 @@
           "home": "Fulham",
           "away": "Tottenham Hotspur",
           "source": "bzzoiro",
-          "observedAt": "2027-01-02T01:29:27.937Z",
+          "observedAt": "2027-01-02T02:29:32.204Z",
           "ids": [
             6,
             9
@@ -3576,7 +4439,7 @@
           "home": "Crystal Palace",
           "away": "Chelsea",
           "source": "bzzoiro",
-          "observedAt": "2027-01-02T01:29:27.937Z",
+          "observedAt": "2027-01-02T02:29:32.204Z",
           "ids": [
             14,
             13
@@ -3595,7 +4458,7 @@
           "home": "Crystal Palace",
           "away": "Chelsea",
           "source": "bzzoiro",
-          "observedAt": "2027-01-02T01:29:27.937Z",
+          "observedAt": "2027-01-02T02:29:32.204Z",
           "ids": [
             14,
             13
@@ -3664,7 +4527,7 @@
           "home": "Sassuolo",
           "away": "Udinese",
           "source": "bzzoiro",
-          "observedAt": "2027-01-02T01:29:27.937Z",
+          "observedAt": "2027-01-02T02:29:32.204Z",
           "ids": [
             61,
             75
@@ -3683,7 +4546,7 @@
           "home": "Manchester United",
           "away": "Newcastle United",
           "source": "bzzoiro",
-          "observedAt": "2027-01-02T01:29:27.937Z",
+          "observedAt": "2027-01-02T02:29:32.204Z",
           "ids": [
             17,
             4
@@ -3752,7 +4615,7 @@
           "home": "Manchester United",
           "away": "Newcastle United",
           "source": "bzzoiro",
-          "observedAt": "2027-01-02T01:29:27.937Z",
+          "observedAt": "2027-01-02T02:29:32.204Z",
           "ids": [
             17,
             4
@@ -3771,7 +4634,7 @@
           "home": "Manchester United",
           "away": "Newcastle United",
           "source": "bzzoiro",
-          "observedAt": "2027-01-02T01:29:27.937Z",
+          "observedAt": "2027-01-02T02:29:32.204Z",
           "ids": [
             17,
             4
@@ -3840,7 +4703,7 @@
           "home": "Atlético Madrid",
           "away": "Real Racing Club",
           "source": "bzzoiro",
-          "observedAt": "2027-01-02T01:29:27.937Z",
+          "observedAt": "2027-01-02T02:29:32.204Z",
           "ids": [
             54,
             1400
@@ -3859,7 +4722,7 @@
           "home": "Bologna",
           "away": "Genoa",
           "source": "bzzoiro",
-          "observedAt": "2027-01-02T01:29:27.937Z",
+          "observedAt": "2027-01-02T02:29:32.204Z",
           "ids": [
             66,
             59
@@ -3878,7 +4741,7 @@
           "home": "Monza",
           "away": "Frosinone",
           "source": "bzzoiro",
-          "observedAt": "2027-01-02T01:29:27.937Z",
+          "observedAt": "2027-01-02T02:29:32.204Z",
           "ids": [
             1286,
             1277
@@ -3897,7 +4760,7 @@
           "home": "AS Roma",
           "away": "AC Milan",
           "source": "bzzoiro",
-          "observedAt": "2027-01-02T01:29:27.937Z",
+          "observedAt": "2027-01-02T02:29:32.204Z",
           "ids": [
             65,
             63
@@ -3986,7 +4849,7 @@
           "home": "Atlético Madrid",
           "away": "Real Racing Club",
           "source": "bzzoiro",
-          "observedAt": "2027-01-02T01:29:27.937Z",
+          "observedAt": "2027-01-02T02:29:32.204Z",
           "ids": [
             54,
             1400
@@ -4005,7 +4868,7 @@
           "home": "Bologna",
           "away": "Genoa",
           "source": "bzzoiro",
-          "observedAt": "2027-01-02T01:29:27.937Z",
+          "observedAt": "2027-01-02T02:29:32.204Z",
           "ids": [
             66,
             59
@@ -4024,7 +4887,7 @@
           "home": "Monza",
           "away": "Frosinone",
           "source": "bzzoiro",
-          "observedAt": "2027-01-02T01:29:27.937Z",
+          "observedAt": "2027-01-02T02:29:32.204Z",
           "ids": [
             1286,
             1277
@@ -4103,7 +4966,7 @@
           "home": "Monza",
           "away": "Frosinone",
           "source": "bzzoiro",
-          "observedAt": "2027-01-02T01:29:27.937Z",
+          "observedAt": "2027-01-02T02:29:32.204Z",
           "ids": [
             1286,
             1277
@@ -4122,7 +4985,7 @@
           "home": "AS Roma",
           "away": "AC Milan",
           "source": "bzzoiro",
-          "observedAt": "2027-01-02T01:29:27.937Z",
+          "observedAt": "2027-01-02T02:29:32.204Z",
           "ids": [
             65,
             63
@@ -4191,7 +5054,7 @@
           "home": "Monza",
           "away": "Frosinone",
           "source": "bzzoiro",
-          "observedAt": "2027-01-02T01:29:27.937Z",
+          "observedAt": "2027-01-02T02:29:32.204Z",
           "ids": [
             1286,
             1277
@@ -4210,7 +5073,7 @@
           "home": "Monza",
           "away": "Frosinone",
           "source": "bzzoiro",
-          "observedAt": "2027-01-02T01:29:27.937Z",
+          "observedAt": "2027-01-02T02:29:32.204Z",
           "ids": [
             1286,
             1277
@@ -4354,7 +5217,7 @@
   ],
   "diverse": {
     "2027-01-02": [
-      "398c66a5704d",
+      "0475dbc3c03f",
       "64f448c0e735"
     ],
     "2027-01-03": [
