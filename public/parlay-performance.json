@@ -485,13 +485,27 @@
           "count": 2
         }
       ]
+    },
+    "2027-01-10": {
+      "tickets": 2,
+      "games": 2,
+      "total": 4,
+      "unique": 3,
+      "shared": [
+        {
+          "event": "bz-210244",
+          "home": "Parma",
+          "away": "Venezia",
+          "count": 2
+        }
+      ]
     }
   },
   "total": {
-    "registered": 94,
+    "registered": 96,
     "confirmed": 94,
     "settled": 68,
-    "pending": 26,
+    "pending": 28,
     "wins": 44,
     "losses": 24,
     "hitRate": 0.6470588235294118,
@@ -603,10 +617,10 @@
       "roi": null
     },
     "double": {
-      "registered": 12,
+      "registered": 13,
       "confirmed": 12,
       "settled": 6,
-      "pending": 6,
+      "pending": 7,
       "wins": 4,
       "losses": 2,
       "hitRate": 0.6666666666666666,
@@ -617,10 +631,10 @@
       "roi": null
     },
     "same": {
-      "registered": 14,
+      "registered": 15,
       "confirmed": 14,
       "settled": 7,
-      "pending": 7,
+      "pending": 8,
       "wins": 6,
       "losses": 1,
       "hitRate": 0.8571428571428571,
