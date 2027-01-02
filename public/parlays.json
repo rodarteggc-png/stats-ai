@@ -1,7 +1,7 @@
 {
   "version": "parlay-shadow-v1",
-  "asOf": "2027-01-02T16:58:24.915Z",
-  "revision": "7aaac8d7a82ff50dfc6e634d61df1f46c92137b3",
+  "asOf": "2027-01-02T17:43:23.151Z",
+  "revision": "2dee17b65b39553028cba2fdcc9bdafb31e6f9da",
   "mode": "experimental",
   "timezone": "America/Mexico_City",
   "coverage": {
@@ -40,7 +40,7 @@
       "oddsAt": "2027-01-01T21:35:22.830Z",
       "check": {
         "status": "observed",
-        "at": "2027-01-02T16:58:24.000Z",
+        "at": "2027-01-02T17:43:23.000Z",
         "event": "nfl-401873160",
         "start": "2027-01-02T21:30Z",
         "ids": [
@@ -78,7 +78,7 @@
       "oddsAt": "2027-01-01T21:35:22.832Z",
       "check": {
         "status": "observed",
-        "at": "2027-01-02T16:58:24.000Z",
+        "at": "2027-01-02T17:43:22.000Z",
         "event": "ncaaf-401874433",
         "start": "2027-01-02T21:00Z",
         "ids": [
@@ -86,7 +86,7 @@
           "235"
         ],
         "book": "DraftKings",
-        "line": 14.5
+        "line": 16.5
       }
     },
     {
@@ -120,11 +120,11 @@
           "11",
           "16"
         ],
-        "checkedAt": "2027-01-02T16:58:24.913Z",
-        "officialAt": "2027-01-02T16:45:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_11_45AM.pdf",
-        "espnAt": "2027-01-02T16:58:24.000Z",
-        "sleeperAt": "2027-01-02T16:52:39.823Z",
+        "checkedAt": "2027-01-02T17:43:23.149Z",
+        "officialAt": "2027-01-02T17:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_12_30PM.pdf",
+        "espnAt": "2027-01-02T17:43:22.000Z",
+        "sleeperAt": "2027-01-02T17:42:49.770Z",
         "teams": [
           {
             "id": "11",
@@ -236,11 +236,11 @@
           "3",
           "14"
         ],
-        "checkedAt": "2027-01-02T16:58:24.914Z",
-        "officialAt": "2027-01-02T16:45:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_11_45AM.pdf",
-        "espnAt": "2027-01-02T16:58:24.000Z",
-        "sleeperAt": "2027-01-02T16:52:39.823Z",
+        "checkedAt": "2027-01-02T17:43:23.150Z",
+        "officialAt": "2027-01-02T17:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_12_30PM.pdf",
+        "espnAt": "2027-01-02T17:43:22.000Z",
+        "sleeperAt": "2027-01-02T17:42:49.770Z",
         "teams": [
           {
             "id": "3",
@@ -248,10 +248,8 @@
             "players": [
               {
                 "name": "Saddiq Bey",
-                "nba": "Probable",
-                "espn": "Day-To-Day",
-                "sleeper": "GTD",
-                "issue": "uncertain"
+                "nba": "Available",
+                "issue": null
               },
               {
                 "name": "Malik Dia",
@@ -265,22 +263,18 @@
               },
               {
                 "name": "Herbert Jones",
-                "nba": "Questionable",
-                "espn": "Day-To-Day",
-                "sleeper": "GTD",
-                "issue": "uncertain"
+                "nba": "Available",
+                "issue": null
               },
               {
                 "name": "Jaron Pierre Jr.",
-                "nba": "Questionable",
-                "issue": "uncertain"
+                "nba": "Out",
+                "issue": null
               },
               {
                 "name": "Michael Porter Jr.",
-                "nba": "Questionable",
-                "espn": "Day-To-Day",
-                "sleeper": "GTD",
-                "issue": "uncertain"
+                "nba": "Available",
+                "issue": null
               },
               {
                 "name": "Julian Reese",
@@ -289,10 +283,8 @@
               },
               {
                 "name": "Zion Williamson",
-                "nba": "Probable",
-                "espn": "Day-To-Day",
-                "sleeper": "GTD",
-                "issue": "uncertain"
+                "nba": "Available",
+                "issue": null
               }
             ]
           },
@@ -362,11 +354,11 @@
           "30",
           "5"
         ],
-        "checkedAt": "2027-01-02T16:58:24.914Z",
-        "officialAt": "2027-01-02T16:45:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_11_45AM.pdf",
-        "espnAt": "2027-01-02T16:58:24.000Z",
-        "sleeperAt": "2027-01-02T16:52:39.823Z",
+        "checkedAt": "2027-01-02T17:43:23.150Z",
+        "officialAt": "2027-01-02T17:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_12_30PM.pdf",
+        "espnAt": "2027-01-02T17:43:22.000Z",
+        "sleeperAt": "2027-01-02T17:42:49.770Z",
         "teams": [
           {
             "id": "30",
@@ -380,6 +372,13 @@
               {
                 "name": "PJ Hall",
                 "nba": "Out",
+                "issue": null
+              },
+              {
+                "name": "Ryan Kalkbrenner",
+                "nba": "Out",
+                "espn": "Out",
+                "sleeper": "Out",
                 "issue": null
               },
               {
@@ -404,10 +403,10 @@
             "players": [
               {
                 "name": "Jarrett Allen",
-                "nba": "Questionable",
-                "espn": "Day-To-Day",
-                "sleeper": "GTD",
-                "issue": "uncertain"
+                "nba": "Out",
+                "espn": "Out",
+                "sleeper": "Out",
+                "issue": null
               },
               {
                 "name": "Zack Austin",
@@ -421,10 +420,10 @@
               },
               {
                 "name": "Craig Porter Jr.",
-                "nba": "Questionable",
-                "espn": "Day-To-Day",
-                "sleeper": "GTD",
-                "issue": "uncertain"
+                "nba": "Out",
+                "espn": "Out",
+                "sleeper": "Out",
+                "issue": null
               },
               {
                 "name": "Nae'Qwan Tomlin",
@@ -435,10 +434,8 @@
               },
               {
                 "name": "Jaylon Tyson",
-                "nba": "Questionable",
-                "espn": "Out",
-                "sleeper": "GTD",
-                "issue": "conflict"
+                "nba": "Available",
+                "issue": null
               },
               {
                 "name": "Ernest Udeh Jr.",
@@ -485,11 +482,11 @@
           "1",
           "6"
         ],
-        "checkedAt": "2027-01-02T16:58:24.914Z",
-        "officialAt": "2027-01-02T16:45:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_11_45AM.pdf",
-        "espnAt": "2027-01-02T16:58:24.000Z",
-        "sleeperAt": "2027-01-02T16:52:39.823Z",
+        "checkedAt": "2027-01-02T17:43:23.150Z",
+        "officialAt": "2027-01-02T17:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_12_30PM.pdf",
+        "espnAt": "2027-01-02T17:43:22.000Z",
+        "sleeperAt": "2027-01-02T17:42:49.770Z",
         "teams": [
           {
             "id": "1",
@@ -502,7 +499,7 @@
               },
               {
                 "name": "RayJ Dennis",
-                "nba": "Questionable",
+                "nba": "Doubtful",
                 "issue": "uncertain"
               },
               {
@@ -520,6 +517,13 @@
                 "issue": null
               },
               {
+                "name": "Corey Kispert",
+                "nba": "Out",
+                "espn": "Out",
+                "sleeper": "Out",
+                "issue": null
+              },
+              {
                 "name": "Jock Landale",
                 "nba": "Out",
                 "espn": "Out",
@@ -529,7 +533,6 @@
               {
                 "name": "Asa Newell",
                 "nba": "Out",
-                "espn": "Out",
                 "sleeper": "Out",
                 "issue": null
               },
@@ -640,11 +643,11 @@
           "4",
           "13"
         ],
-        "checkedAt": "2027-01-02T16:58:24.914Z",
-        "officialAt": "2027-01-02T16:45:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_11_45AM.pdf",
-        "espnAt": "2027-01-02T16:58:24.000Z",
-        "sleeperAt": "2027-01-02T16:52:39.823Z",
+        "checkedAt": "2027-01-02T17:43:23.150Z",
+        "officialAt": "2027-01-02T17:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_12_30PM.pdf",
+        "espnAt": "2027-01-02T17:43:22.000Z",
+        "sleeperAt": "2027-01-02T17:42:49.770Z",
         "teams": [
           {
             "id": "4",
@@ -659,14 +662,14 @@
               },
               {
                 "name": "Josh Giddey",
-                "nba": "Questionable",
+                "nba": "Doubtful",
                 "espn": "Day-To-Day",
                 "sleeper": "GTD",
                 "issue": "uncertain"
               },
               {
                 "name": "Jaylin Sellers",
-                "nba": "Out",
+                "nba": "Available",
                 "issue": null
               },
               {
@@ -679,6 +682,7 @@
               {
                 "name": "Dailyn Swain",
                 "nba": "Out",
+                "espn": "Out",
                 "issue": null
               }
             ]
@@ -748,11 +752,11 @@
           "25",
           "26"
         ],
-        "checkedAt": "2027-01-02T16:58:24.914Z",
-        "officialAt": "2027-01-02T16:45:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_11_45AM.pdf",
-        "espnAt": "2027-01-02T16:58:24.000Z",
-        "sleeperAt": "2027-01-02T16:52:39.823Z",
+        "checkedAt": "2027-01-02T17:43:23.151Z",
+        "officialAt": "2027-01-02T17:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_12_30PM.pdf",
+        "espnAt": "2027-01-02T17:43:22.000Z",
+        "sleeperAt": "2027-01-02T17:42:49.770Z",
         "teams": [
           {
             "id": "25",
@@ -877,11 +881,11 @@
           "21",
           "23"
         ],
-        "checkedAt": "2027-01-02T16:58:24.914Z",
-        "officialAt": "2027-01-02T16:45:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_11_45AM.pdf",
-        "espnAt": "2027-01-02T16:58:24.000Z",
-        "sleeperAt": "2027-01-02T16:52:39.823Z",
+        "checkedAt": "2027-01-02T17:43:23.151Z",
+        "officialAt": "2027-01-02T17:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_12_30PM.pdf",
+        "espnAt": "2027-01-02T17:43:22.000Z",
+        "sleeperAt": "2027-01-02T17:42:49.770Z",
         "teams": [
           {
             "id": "21",
@@ -980,11 +984,11 @@
           "22",
           "2"
         ],
-        "checkedAt": "2027-01-02T16:58:24.914Z",
-        "officialAt": "2027-01-02T16:45:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_11_45AM.pdf",
-        "espnAt": "2027-01-02T16:58:24.000Z",
-        "sleeperAt": "2027-01-02T16:52:39.823Z",
+        "checkedAt": "2027-01-02T17:43:23.151Z",
+        "officialAt": "2027-01-02T17:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_12_30PM.pdf",
+        "espnAt": "2027-01-02T17:43:22.000Z",
+        "sleeperAt": "2027-01-02T17:42:49.770Z",
         "teams": [
           {
             "id": "22",
@@ -1102,7 +1106,7 @@
       "oddsAt": "2027-01-02T14:23:15.874Z",
       "check": {
         "status": "observed",
-        "at": "2027-01-02T16:58:24.000Z",
+        "at": "2027-01-02T17:43:22.000Z",
         "event": "ncaaf-401874395",
         "start": "2027-01-03T00:50Z",
         "ids": [
