@@ -330,10 +330,10 @@
       ]
     },
     "2027-01-03": {
-      "tickets": 4,
-      "games": 4,
-      "total": 11,
-      "unique": 5,
+      "tickets": 5,
+      "games": 6,
+      "total": 13,
+      "unique": 7,
       "shared": [
         {
           "event": "bz-209719",
@@ -527,10 +527,10 @@
     }
   },
   "total": {
-    "registered": 99,
+    "registered": 100,
     "confirmed": 99,
     "settled": 68,
-    "pending": 31,
+    "pending": 32,
     "wins": 44,
     "losses": 24,
     "hitRate": 0.6470588235294118,
@@ -726,10 +726,10 @@
       "roi": null
     },
     "nfl": {
-      "registered": 2,
+      "registered": 3,
       "confirmed": 2,
       "settled": 2,
-      "pending": 0,
+      "pending": 1,
       "wins": 0,
       "losses": 2,
       "hitRate": 0,

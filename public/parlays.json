@@ -1,14 +1,14 @@
 {
   "version": "parlay-shadow-v1",
-  "asOf": "2027-01-02T18:35:29.297Z",
-  "revision": "6ce84f05a4586d9eaffbe637635216094cb26578",
+  "asOf": "2027-01-02T19:34:30.228Z",
+  "revision": "7d6e7e25fbee2b447bf475f900b07bc0a274d4a0",
   "mode": "experimental",
   "timezone": "America/Mexico_City",
   "coverage": {
     "football": 0,
     "nba": 0,
-    "nfl": 1,
-    "ncaaf": 0,
+    "nfl": 8,
+    "ncaaf": 1,
     "mlb": 0,
     "combinedQuotes": 0
   },
@@ -40,7 +40,7 @@
       "oddsAt": "2027-01-01T21:35:22.830Z",
       "check": {
         "status": "observed",
-        "at": "2027-01-02T18:35:29.000Z",
+        "at": "2027-01-02T19:34:29.000Z",
         "event": "nfl-401873160",
         "start": "2027-01-02T21:30Z",
         "ids": [
@@ -54,7 +54,7 @@
     {
       "alternative": {
         "kind": "defense",
-        "p": 0.642
+        "p": 0.725
       },
       "event": "ncaaf-401874433",
       "sport": "ncaaf",
@@ -67,18 +67,18 @@
       ],
       "start": "2027-01-02T21:00Z",
       "source": "espn-ncaaf",
-      "observedAt": "2027-01-01T21:35:30.240Z",
+      "observedAt": "2027-01-02T19:34:26.839Z",
       "model": [
-        0.503,
+        0.606,
         null,
-        0.497
+        0.394
       ],
-      "line": 11.5,
+      "line": 16.5,
       "book": "DraftKings",
-      "oddsAt": "2027-01-01T21:35:22.832Z",
+      "oddsAt": "2027-01-02T19:34:24.449Z",
       "check": {
         "status": "observed",
-        "at": "2027-01-02T18:35:29.000Z",
+        "at": "2027-01-02T19:34:30.000Z",
         "event": "ncaaf-401874433",
         "start": "2027-01-02T21:00Z",
         "ids": [
@@ -120,11 +120,11 @@
           "11",
           "16"
         ],
-        "checkedAt": "2027-01-02T18:35:29.295Z",
-        "officialAt": "2027-01-02T18:30:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_01_30PM.pdf",
-        "espnAt": "2027-01-02T18:35:29.000Z",
-        "sleeperAt": "2027-01-02T18:32:59.002Z",
+        "checkedAt": "2027-01-02T19:34:30.225Z",
+        "officialAt": "2027-01-02T19:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_02_30PM.pdf",
+        "espnAt": "2027-01-02T19:34:30.000Z",
+        "sleeperAt": "2027-01-02T19:33:11.968Z",
         "teams": [
           {
             "id": "11",
@@ -149,6 +149,11 @@
                 "nba": "Out",
                 "espn": "Out",
                 "sleeper": "Out",
+                "issue": null
+              },
+              {
+                "name": "Pascal Siakam",
+                "nba": "Out",
                 "issue": null
               }
             ]
@@ -236,11 +241,11 @@
           "3",
           "14"
         ],
-        "checkedAt": "2027-01-02T18:35:29.295Z",
-        "officialAt": "2027-01-02T18:30:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_01_30PM.pdf",
-        "espnAt": "2027-01-02T18:35:29.000Z",
-        "sleeperAt": "2027-01-02T18:32:59.002Z",
+        "checkedAt": "2027-01-02T19:34:30.226Z",
+        "officialAt": "2027-01-02T19:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_02_30PM.pdf",
+        "espnAt": "2027-01-02T19:34:29.000Z",
+        "sleeperAt": "2027-01-02T19:33:11.968Z",
         "teams": [
           {
             "id": "3",
@@ -357,11 +362,11 @@
           "1",
           "6"
         ],
-        "checkedAt": "2027-01-02T18:35:29.296Z",
-        "officialAt": "2027-01-02T18:30:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_01_30PM.pdf",
-        "espnAt": "2027-01-02T18:35:29.000Z",
-        "sleeperAt": "2027-01-02T18:32:59.002Z",
+        "checkedAt": "2027-01-02T19:34:30.226Z",
+        "officialAt": "2027-01-02T19:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_02_30PM.pdf",
+        "espnAt": "2027-01-02T19:34:30.000Z",
+        "sleeperAt": "2027-01-02T19:33:11.968Z",
         "teams": [
           {
             "id": "1",
@@ -526,11 +531,11 @@
           "4",
           "13"
         ],
-        "checkedAt": "2027-01-02T18:35:29.296Z",
-        "officialAt": "2027-01-02T18:30:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_01_30PM.pdf",
-        "espnAt": "2027-01-02T18:35:29.000Z",
-        "sleeperAt": "2027-01-02T18:32:59.002Z",
+        "checkedAt": "2027-01-02T19:34:30.227Z",
+        "officialAt": "2027-01-02T19:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_02_30PM.pdf",
+        "espnAt": "2027-01-02T19:34:29.000Z",
+        "sleeperAt": "2027-01-02T19:33:11.968Z",
         "teams": [
           {
             "id": "4",
@@ -582,7 +587,7 @@
               },
               {
                 "name": "Walker Kessler",
-                "nba": "Questionable",
+                "nba": "Probable",
                 "espn": "Day-To-Day",
                 "sleeper": "GTD",
                 "issue": "uncertain"
@@ -636,11 +641,11 @@
           "25",
           "26"
         ],
-        "checkedAt": "2027-01-02T18:35:29.296Z",
-        "officialAt": "2027-01-02T18:30:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_01_30PM.pdf",
-        "espnAt": "2027-01-02T18:35:29.000Z",
-        "sleeperAt": "2027-01-02T18:32:59.002Z",
+        "checkedAt": "2027-01-02T19:34:30.227Z",
+        "officialAt": "2027-01-02T19:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_02_30PM.pdf",
+        "espnAt": "2027-01-02T19:34:29.000Z",
+        "sleeperAt": "2027-01-02T19:33:11.968Z",
         "teams": [
           {
             "id": "25",
@@ -685,53 +690,59 @@
           },
           {
             "id": "26",
-            "submitted": false,
+            "submitted": true,
             "players": [
               {
-                "name": "Jaxson Hayes",
-                "espn": "Day-To-Day",
-                "sleeper": "GTD",
-                "issue": "uncertain"
-              },
-              {
                 "name": "Ace Bailey",
-                "espn": "Day-To-Day",
-                "sleeper": "GTD",
-                "issue": "uncertain"
+                "nba": "Out",
+                "espn": "Out",
+                "sleeper": "Out",
+                "issue": null
               },
               {
                 "name": "Josh Green",
-                "espn": "Out",
-                "sleeper": "Out",
-                "issue": "uncertain"
-              },
-              {
-                "name": "Jusuf Nurkic",
+                "nba": "Questionable",
                 "espn": "Out",
                 "sleeper": "GTD",
                 "issue": "conflict"
               },
               {
-                "name": "Chucky Hepburn",
+                "name": "Jaxson Hayes",
+                "nba": "Questionable",
                 "espn": "Day-To-Day",
                 "sleeper": "GTD",
                 "issue": "uncertain"
               },
               {
-                "name": "Harrison Ingram",
+                "name": "Chucky Hepburn",
+                "nba": "Out",
+                "espn": "Day-To-Day",
                 "sleeper": "GTD",
-                "issue": "uncertain"
+                "issue": "conflict"
+              },
+              {
+                "name": "Jusuf Nurkic",
+                "nba": "Out",
+                "espn": "Out",
+                "sleeper": "Out",
+                "issue": null
               },
               {
                 "name": "Darryn Peterson",
+                "nba": "Out",
                 "sleeper": "Out",
+                "issue": null
+              },
+              {
+                "name": "Harrison Ingram",
+                "sleeper": "GTD",
                 "issue": "uncertain"
               }
             ]
           }
         ],
         "startersListed": false,
-        "status": "nba_pending"
+        "status": "nba_conflict"
       }
     },
     {
@@ -765,11 +776,11 @@
           "21",
           "23"
         ],
-        "checkedAt": "2027-01-02T18:35:29.296Z",
-        "officialAt": "2027-01-02T18:30:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_01_30PM.pdf",
-        "espnAt": "2027-01-02T18:35:29.000Z",
-        "sleeperAt": "2027-01-02T18:32:59.002Z",
+        "checkedAt": "2027-01-02T19:34:30.227Z",
+        "officialAt": "2027-01-02T19:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_02_30PM.pdf",
+        "espnAt": "2027-01-02T19:34:30.000Z",
+        "sleeperAt": "2027-01-02T19:33:11.968Z",
         "teams": [
           {
             "id": "21",
@@ -868,11 +879,11 @@
           "22",
           "2"
         ],
-        "checkedAt": "2027-01-02T18:35:29.296Z",
-        "officialAt": "2027-01-02T18:30:00.000Z",
-        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_01_30PM.pdf",
-        "espnAt": "2027-01-02T18:35:29.000Z",
-        "sleeperAt": "2027-01-02T18:32:59.002Z",
+        "checkedAt": "2027-01-02T19:34:30.227Z",
+        "officialAt": "2027-01-02T19:30:00.000Z",
+        "url": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2027-01-02_02_30PM.pdf",
+        "espnAt": "2027-01-02T19:34:30.000Z",
+        "sleeperAt": "2027-01-02T19:33:11.968Z",
         "teams": [
           {
             "id": "22",
@@ -990,7 +1001,7 @@
       "oddsAt": "2027-01-02T14:23:15.874Z",
       "check": {
         "status": "observed",
-        "at": "2027-01-02T18:35:29.000Z",
+        "at": "2027-01-02T19:34:30.000Z",
         "event": "ncaaf-401874395",
         "start": "2027-01-03T00:50Z",
         "ids": [
@@ -1000,9 +1011,364 @@
         "book": "DraftKings",
         "line": -3.5
       }
+    },
+    {
+      "alternative": {
+        "kind": "defense",
+        "p": 0.603
+      },
+      "event": "nfl-401873164",
+      "sport": "nfl",
+      "league": "nfl",
+      "home": "Atlanta Falcons",
+      "away": "New Orleans Saints",
+      "ids": [
+        "1",
+        "18"
+      ],
+      "start": "2027-01-03T18:00Z",
+      "source": "espn-nfl",
+      "observedAt": "2027-01-02T19:34:26.839Z",
+      "model": [
+        0.607,
+        null,
+        0.393
+      ],
+      "line": 2.5,
+      "book": "DraftKings",
+      "oddsAt": "2027-01-02T19:34:24.446Z",
+      "check": {
+        "status": "observed",
+        "at": "2027-01-02T19:34:29.000Z",
+        "event": "nfl-401873164",
+        "start": "2027-01-03T18:00Z",
+        "ids": [
+          "1",
+          "18"
+        ],
+        "book": "DraftKings",
+        "line": 2.5
+      }
+    },
+    {
+      "alternative": {
+        "kind": "defense",
+        "p": 0.5579999999999999
+      },
+      "event": "nfl-401873162",
+      "sport": "nfl",
+      "league": "nfl",
+      "home": "Cleveland Browns",
+      "away": "Indianapolis Colts",
+      "ids": [
+        "5",
+        "11"
+      ],
+      "start": "2027-01-03T18:00Z",
+      "source": "espn-nfl",
+      "observedAt": "2027-01-02T19:34:26.839Z",
+      "model": [
+        0.542,
+        null,
+        0.45799999999999996
+      ],
+      "line": -6.5,
+      "book": "DraftKings",
+      "oddsAt": "2027-01-02T19:34:24.446Z",
+      "check": {
+        "status": "observed",
+        "at": "2027-01-02T19:34:29.000Z",
+        "event": "nfl-401873162",
+        "start": "2027-01-03T18:00Z",
+        "ids": [
+          "5",
+          "11"
+        ],
+        "book": "DraftKings",
+        "line": -6.5
+      }
+    },
+    {
+      "alternative": {
+        "kind": "defense",
+        "p": 0.516
+      },
+      "event": "nfl-401873166",
+      "sport": "nfl",
+      "league": "nfl",
+      "home": "Tennessee Titans",
+      "away": "Pittsburgh Steelers",
+      "ids": [
+        "10",
+        "23"
+      ],
+      "start": "2027-01-03T18:00Z",
+      "source": "espn-nfl",
+      "observedAt": "2027-01-02T19:34:26.839Z",
+      "model": [
+        0.6,
+        null,
+        0.4
+      ],
+      "line": 2.5,
+      "book": "DraftKings",
+      "oddsAt": "2027-01-02T19:34:24.446Z",
+      "check": {
+        "status": "observed",
+        "at": "2027-01-02T19:34:29.000Z",
+        "event": "nfl-401873166",
+        "start": "2027-01-03T18:00Z",
+        "ids": [
+          "10",
+          "23"
+        ],
+        "book": "DraftKings",
+        "line": 2.5
+      }
+    },
+    {
+      "alternative": {
+        "kind": "defense",
+        "p": 0.8240000000000001
+      },
+      "event": "nfl-401873161",
+      "sport": "nfl",
+      "league": "nfl",
+      "home": "Miami Dolphins",
+      "away": "Buffalo Bills",
+      "ids": [
+        "15",
+        "2"
+      ],
+      "start": "2027-01-03T18:00Z",
+      "source": "espn-nfl",
+      "observedAt": "2027-01-02T19:34:26.839Z",
+      "model": [
+        0.764,
+        null,
+        0.236
+      ],
+      "line": 15.5,
+      "book": "DraftKings",
+      "oddsAt": "2027-01-02T19:34:24.446Z",
+      "check": {
+        "status": "observed",
+        "at": "2027-01-02T19:34:29.000Z",
+        "event": "nfl-401873161",
+        "start": "2027-01-03T18:00Z",
+        "ids": [
+          "15",
+          "2"
+        ],
+        "book": "DraftKings",
+        "line": 15.5
+      }
+    },
+    {
+      "alternative": {
+        "kind": "defense",
+        "p": 0.674
+      },
+      "event": "nfl-401873163",
+      "sport": "nfl",
+      "league": "nfl",
+      "home": "New York Jets",
+      "away": "Minnesota Vikings",
+      "ids": [
+        "20",
+        "16"
+      ],
+      "start": "2027-01-03T18:00Z",
+      "source": "espn-nfl",
+      "observedAt": "2027-01-02T19:34:26.839Z",
+      "model": [
+        0.716,
+        null,
+        0.28400000000000003
+      ],
+      "line": 3.5,
+      "book": "DraftKings",
+      "oddsAt": "2027-01-02T19:34:24.446Z",
+      "check": {
+        "status": "observed",
+        "at": "2027-01-02T19:34:29.000Z",
+        "event": "nfl-401873163",
+        "start": "2027-01-03T18:00Z",
+        "ids": [
+          "20",
+          "16"
+        ],
+        "book": "DraftKings",
+        "line": 3.5
+      }
+    },
+    {
+      "alternative": {
+        "kind": "defense",
+        "p": 0.598
+      },
+      "event": "nfl-401873159",
+      "sport": "nfl",
+      "league": "nfl",
+      "home": "Tampa Bay Buccaneers",
+      "away": "Los Angeles Rams",
+      "ids": [
+        "27",
+        "14"
+      ],
+      "start": "2027-01-03T18:00Z",
+      "source": "espn-nfl",
+      "observedAt": "2027-01-02T19:34:26.839Z",
+      "model": [
+        0.598,
+        null,
+        0.402
+      ],
+      "line": 3.5,
+      "book": "DraftKings",
+      "oddsAt": "2027-01-02T19:34:24.446Z",
+      "check": {
+        "status": "observed",
+        "at": "2027-01-02T19:34:29.000Z",
+        "event": "nfl-401873159",
+        "start": "2027-01-03T18:00Z",
+        "ids": [
+          "27",
+          "14"
+        ],
+        "book": "DraftKings",
+        "line": 3.5
+      }
+    },
+    {
+      "alternative": {
+        "kind": "defense",
+        "p": 0.596
+      },
+      "event": "nfl-401873167",
+      "sport": "nfl",
+      "league": "nfl",
+      "home": "Carolina Panthers",
+      "away": "Seattle Seahawks",
+      "ids": [
+        "29",
+        "26"
+      ],
+      "start": "2027-01-03T18:00Z",
+      "source": "espn-nfl",
+      "observedAt": "2027-01-02T19:34:26.839Z",
+      "model": [
+        0.693,
+        null,
+        0.30700000000000005
+      ],
+      "line": 3.5,
+      "book": "DraftKings",
+      "oddsAt": "2027-01-02T19:34:24.446Z",
+      "check": {
+        "status": "observed",
+        "at": "2027-01-02T19:34:29.000Z",
+        "event": "nfl-401873167",
+        "start": "2027-01-03T18:00Z",
+        "ids": [
+          "29",
+          "26"
+        ],
+        "book": "DraftKings",
+        "line": 3.5
+      }
     }
   ],
-  "tickets": [],
+  "tickets": [
+    {
+      "version": "parlay-shadow-v1",
+      "id": "b5b3c72f8ed3",
+      "revision": "7d6e7e25fbee2b447bf475f900b07bc0a274d4a0",
+      "date": "2027-01-03",
+      "kind": "nfl",
+      "createdAt": "2027-01-02T19:34:30.228Z",
+      "legs": [
+        {
+          "event": "nfl-401873161",
+          "sport": "nfl",
+          "league": "nfl",
+          "start": "2027-01-03T18:00Z",
+          "home": "Miami Dolphins",
+          "away": "Buffalo Bills",
+          "source": "espn-nfl",
+          "observedAt": "2027-01-02T19:34:26.839Z",
+          "ids": [
+            "15",
+            "2"
+          ],
+          "market": "spread",
+          "side": "home",
+          "line": 15.5,
+          "p": 0.764,
+          "period": "incl_ot"
+        },
+        {
+          "event": "nfl-401873163",
+          "sport": "nfl",
+          "league": "nfl",
+          "start": "2027-01-03T18:00Z",
+          "home": "New York Jets",
+          "away": "Minnesota Vikings",
+          "source": "espn-nfl",
+          "observedAt": "2027-01-02T19:34:26.839Z",
+          "ids": [
+            "20",
+            "16"
+          ],
+          "market": "spread",
+          "side": "home",
+          "line": 3.5,
+          "p": 0.716,
+          "period": "incl_ot"
+        }
+      ],
+      "p": 0.547024,
+      "without": [
+        0.716,
+        0.764
+      ],
+      "method": "independence",
+      "offeredOdds": null,
+      "ev": null,
+      "stake": null,
+      "approved": false,
+      "initial": 0.547024,
+      "audit": {
+        "impact": [
+          {
+            "index": 0,
+            "event": "nfl-401873161",
+            "selection": "Miami Dolphins +15.5 puntos",
+            "without": 0.716,
+            "conditionalLoss": 0.236,
+            "gainPP": 16.8976,
+            "dependent": false
+          },
+          {
+            "index": 1,
+            "event": "nfl-401873163",
+            "selection": "New York Jets +3.5 puntos",
+            "without": 0.764,
+            "conditionalLoss": 0.284,
+            "gainPP": 21.6976,
+            "dependent": false
+          }
+        ],
+        "largest": [
+          1
+        ],
+        "method": "independence",
+        "approved": false,
+        "offeredOdds": null,
+        "ev": null
+      }
+    }
+  ],
   "withdrawn": [
     {
       "id": "1e7ac1a7348e",
@@ -1090,6 +1456,11 @@
       "end": "2027-01-09T14:00:00.000Z"
     },
     {
+      "id": "c9e54ff9a0fa",
+      "date": "2027-01-02",
+      "end": "2027-01-02T21:00:00.000Z"
+    },
+    {
       "id": "398c66a5704d",
       "date": "2027-01-02",
       "end": "2027-01-02T20:00:00.000Z"
@@ -1135,66 +1506,10 @@
       "end": "2027-01-10T13:00:00.000Z"
     }
   ],
-  "paused": [
-    {
-      "version": "parlay-shadow-v1",
-      "id": "c9e54ff9a0fa",
-      "revision": "ec2a607a649cb443534c8361a0bfcc18434991e4",
-      "date": "2027-01-02",
-      "kind": "mixed",
-      "createdAt": "2027-01-01T21:35:31.993Z",
-      "legs": [
-        {
-          "event": "nfl-401873160",
-          "sport": "nfl",
-          "league": "nfl",
-          "start": "2027-01-02T21:30Z",
-          "home": "Jacksonville Jaguars",
-          "away": "Washington Commanders",
-          "source": "espn-nfl",
-          "observedAt": "2027-01-01T21:35:30.240Z",
-          "ids": [
-            "30",
-            "28"
-          ],
-          "market": "spread",
-          "side": "away",
-          "line": 6.5,
-          "p": 0.629,
-          "period": "incl_ot"
-        },
-        {
-          "event": "ncaaf-401874433",
-          "sport": "ncaaf",
-          "league": "ncaaf",
-          "start": "2027-01-02T21:00Z",
-          "home": "Louisiana Tech Bulldogs",
-          "away": "Memphis Tigers",
-          "source": "espn-ncaaf",
-          "observedAt": "2027-01-01T21:35:30.240Z",
-          "ids": [
-            "2348",
-            "235"
-          ],
-          "market": "spread",
-          "side": "home",
-          "line": 11.5,
-          "p": 0.503,
-          "period": "incl_ot"
-        }
-      ],
-      "p": 0.316387,
-      "without": [
-        0.503,
-        0.629
-      ],
-      "method": "independence",
-      "offeredOdds": null,
-      "ev": null,
-      "stake": null,
-      "approved": false,
-      "initial": 0.316387
-    }
-  ],
-  "diverse": {}
+  "paused": [],
+  "diverse": {
+    "2027-01-03": [
+      "b5b3c72f8ed3"
+    ]
+  }
 }
